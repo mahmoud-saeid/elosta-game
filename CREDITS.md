@@ -1,0 +1,85 @@
+# جاتا6 المصرية (Gata 6 Egyptian) - Credits and licences (prototype)
+
+The game was renamed by the project owner from "الأسطى / El Osta" to "جاتا6 المصرية". The new name is the one used in the app label, the launcher icon and the title screen.
+- Hero character "James" and animations (Idle, Walk, Run, Punch, Kick): Mixamo / Adobe. Free with an Adobe ID, royalty-free, commercial use allowed in games. The raw files must not be redistributed standalone.
+- Pedestrian characters: Mixamo (Remy, Kate, Megan, Alex) plus their animations. Same Mixamo terms as above.
+- Launcher icon (icon.png) and the title-screen wordmark: drawn for this project by a small Python/Pillow script (gradient sky, Cairo skyline silhouette, Cairo Tower, Arabic wordmark in Noto Kufi Bold). No third-party artwork. Released with the rest of the project under CC BY-SA 4.0.
+- Font: Noto Kufi Arabic (SIL Open Font Licence 1.1), Google / Noto Project.
+- Streets, buildings, signs and textures: generated in code for this project.
+- Engine: Godot 4.4 (MIT).
+- Vehicles (taxi, microbus, tuktuk, sedan, hatchback, compact, police car): Grab3D, https://grab3d.com/models/vehicles/ - CC0 1.0 Universal Public Domain Dedication (no attribution required, commercial use allowed). Each model file carries its own LICENSE.txt: assets/v2/<name>.LICENSE.txt. Files used: 1990s-taxi.glb, 1990s-minivan.glb, tuk-tuk.glb, 1990s-sedan.glb, 1990s-hatchback.glb, 1990s-compact-car.glb, 1990s-police-car.glb. Grab3D states the geometry and textures are procedural (Blender scripts), not generative-AI output. The taxi's two-tone paint is a modification of the body mesh for this project.
+
+## Audio (assets/sfx/)
+All sourced from OpenGameArt.org, downloaded and converted to mono Ogg Vorbis for the game.
+- street.ogg - "City Ambience - Traffic - Street - Cars and Tram" by Gregor Quendel, CC BY-SA 4.0. https://opengameart.org/content/free-general-ambience-sounds
+- crowd.ogg - "Crowd Shouting/Speaking Ambience" by StarNinjas, CC0. https://opengameart.org/content/crowd-shoutingspeaking-ambience
+- horn.ogg - "Car Signal" (car2.wav) by Yaroslav_Novikov, CC0. https://opengameart.org/content/car-signal
+- siren.ogg - "Sirens and Alarm Noise" by aquinn, CC0. https://opengameart.org/content/sirens-and-alarm-noise
+- engine.ogg - "Car Engine Loop 96kHz, 4s" by qubodup, CC BY 3.0 (also offered under GPL 3.0). https://opengameart.org/content/car-engine-loop-96khz-4s
+- punch.ogg - "37 hits/punches" (hit.mp3, trimmed), CC0. https://opengameart.org/content/37-hitspunches
+- kick.ogg, hit2.ogg - "75 CC0 breaking / falling / hit sfx" by rubberduck, CC0. https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+- adhan.ogg - "Adhan" by Aishatu98, CC0 1.0. Downloaded from Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Adhan.ogg (original: https://upload.wikimedia.org/wikipedia/commons/e/e7/Adhan.ogg). Played once at sunset in game as the call to prayer.
+- step1.ogg, step2.ogg - "100 CC0 SFX #2" by rubberduck, CC0. https://opengameart.org/content/100-cc0-sfx-2
+
+## Removed: files with no provenance line (2 Dec)
+
+1.4 MB of art was in the project with no record of where it came from. It has been deleted and every
+surface that used it now has a procedural material generated in code, so the game carries no asset it
+cannot credit. Nothing in this section is in the build.
+
+| Removed file | Was used for | Replaced by |
+| --- | --- | --- |
+| assets/t/sky.jpg | panoramic sky | `ProceduralSkyMaterial` in `_env()`, desert palette, sun disc |
+| assets/t/asphalt.jpg | road surface | `make_asphalt()`, seeded aggregate and chips |
+| assets/t/plaster.jpg | facade detail layer | `make_plaster()` |
+| assets/t/facade_a.jpg, facade_b.jpg | building facades | `make_facade()`, the procedural facade builder that was already in the project |
+| assets/t/shutter.jpg | shop shutters | procedural louvre slats and rust streaks in `make_shop()` |
+| assets/t/bark.jpg | tree trunks | `make_bark()`, vertical grain streaks |
+| assets/t/foliage.jpg | tree crowns | `make_foliage()`, mottled leaf clusters |
+| assets/boss/Boss.gltf, buffer.bin, Boss_diffuse.jpg, Boss_normal.jpg | the boss character | the credited Mixamo `assets/c/suit.glb`, same rig and bone posing |
+
+
+Everything else in assets/ has a named source above, or is procedural code in main.gd.
+
+assets/c (casual_2, casual_hoodie, punk, suit, worker and the A_* animation clips) are Mixamo
+characters, recorded as such in ASSETS.md at download time, and fall under the same Mixamo terms
+as the other characters. There is no page URL for them because Mixamo has no per-asset page.
+
+## Lion statue (Qasr el-Nil bridge)
+
+- File: `assets/models/lion_statue.glb` (1,263,632 bytes, glTF 2.0, 13,908 triangles, 13 meshes, one material with a 2048 px sandstone texture).
+- Title: "Lion statue" (seated lion on a chamfered socle).
+- Author: Innerscene Corp (innerscene.com), built from MakeHuman/MPFB CC0 assets.
+- Licence: CC0 1.0 Universal (public domain dedication). The GLB's own `asset.copyright` field states the dedication in full.
+- Source: https://www.innerscene.com/tools/library/3d-parts/lion-statue-6115b7b8
+- Downloaded 2 December 2026. No credit is required by the licence; it is credited here anyway.
+- Not yet placed in the scene.
+
+## Sky HDRI
+
+- File: `assets/sky/aristea_1k.hdr` (1,453,254 bytes, 1k equirectangular HDR).
+- Title: "Aristea Wreck (Pure Sky)".
+- Authors: Greg Zaal (original), Jarod Guest (sky edits).
+- Licence: CC0 1.0 Universal (public domain). https://polyhaven.com/license
+- Source: https://polyhaven.com/a/aristea_wreck_puresky
+- Downloaded 2 December 2026; md5 af70994dfdd8a5d6850665540a637c31 matches the md5 Poly Haven publishes for that file.
+- Rendered through `assets/sky/panorama_sky.gdshader`, which samples the panorama above the horizon and blends to a warm desert horizon colour below it, because the HDRI's own lower hemisphere is a grey gradient that showed as a blue wash over open ground.
+
+## Generated voice (assets/sfx/voice/)
+Text-to-speech lines generated for this project. No third-party recording and no attribution is owed for them; they are not CC-licensed files.
+- cop1.ogg - police bark, "اقف مكانك يا واد هنجيبك"
+- cop2.ogg - police bark, "شايفك يا ولد، اقف مكانك"
+- npc1.ogg - punched man, "ايه ده يا مجنون؟ انت عبيطي"
+- npc2.ogg - punched man, "انت مالك يا ابني؟"
+- vend1.ogg - kiosk vendor, "فول وطعمية، فول وطعمية سخنة"
+- vend2.ogg - kiosk vendor, "اتفضل يا بيه، فول ولا طعمية؟"
+- vend3.ogg - kiosk vendor, "الطعمية لسه طالعة سخنة من الزيت"
+- vend4.ogg - kiosk vendor, "تعالى يا باشا، أحلى فول في الحي"
+- taxi1.ogg - taxi driver, "رايح فين يا باشا؟"
+- taxi2.ogg - taxi driver, "الشوارع زحمة النهاردة، اقعد مستريح"
+- taxi3.ogg - taxi driver, "أنا واخد طريق تاني أسرع، متقلقش"
+- taxi4.ogg - taxi driver, "العربية مكيفة يا بيه، ارتاح"
+- assets/sfx/boom.ogg: generated for this project with ffmpeg (filtered noise burst). No third-party material.
+- assets/sfx/music_calm.ogg, assets/sfx/music_chase.ogg: original music bed synthesised for this project by a Python script (plucked Hijaz-scale phrase, bass, darbuka-style hits). No samples, no third-party material. Released under CC BY-SA 4.0 with the rest of the project.
+- assets/signs/sign_*.png (16 files): AI-generated image created for this project, no third-party attribution.
+- assets/f/cairo.ttf (Cairo, The Cairo Project Authors) and assets/f/amiri_b.ttf (Amiri Bold, The Amiri Project Authors): SIL Open Font License 1.1, from https://github.com/google/fonts (ofl/cairo, ofl/amiri). Used for in-world landmark and shop lettering.
