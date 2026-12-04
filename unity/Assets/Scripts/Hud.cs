@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class HudState
+{
+    public float health = 100f;
+    public int stars = 0;
+    public float stars_flash_t = 0f;
+    public int cash = 0;
+    public string mode = "";
+    public bool run_toggle = false;
+    public string prompt = "";
+    public string msg = "";
+    public float msg_t = 0f;
+    public bool title_on = false;
+    public bool stick_on = false;
+    public Vector2 stick_origin = Vector2.zero;
+    public Vector2 stick_pos = Vector2.zero;
+    public float dead_t = 0f;
+}
+
+// Port of hud.gd. Coordinates are Godot canvas units (1280x720 reference, y down).
+public class Hud : MonoBehaviour
+{
+    public MeshFilter mf;
+    public MeshRenderer mr;
+    public HudState st = new HudState();
+    Mesh mesh;
+    public int screenW = 1280, screenH = 720;
+
+    static readonly string[] ARD = { "٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩" };
+
+    public static string ArNum(int n)
+    {
+        int v = n < 0 ? -n : n;
+        if (v == 0) return "٠";
+        string o = "";
+        while (v > 0) { o = ARD[v % 10] + o; v /= 10; }
+        return o;
+    }
+
+    public static string ArTime(int sec)
+    {
+        int m = Mathf.Max(0, sec) / 60;
+        int s2 = Mathf.Max(0, sec) % 60;
+        string ss = ArNum(s2);
+        if (s2 < 10) ss = "٠" + ss;
+        return ArNum(m) + ":" + ss;
+    }
+
+    static Color32 C(float r, float g, float b) { return new Color(r, g, b, 1f); }
+    static Color32 C(float r, float g, float b, float a) { return new Color(r, g, b, a); }
+
+    public void Rebuild(int w, int h)
+    {
+        screenW = w; screenH = h;
+        if (mf == null) mf = GetComponent<MeshFilter>();
+        if (mesh == null) { mesh = new Mesh(); mesh.name = "hud"; mesh.MarkDynamic(); }
+        float uiScale = Mathf.Min(w / 1280f, h / 720f);
+        Vector2 s = new Vector2(w / uiScale, h / uiScale);
+        var m2 = new Mesh2(uiScale, w, h);
+        Draw(m2, s);
+        mesh.Clear();
+        if (m2.v.Count > 0)
+        {
+            mesh.SetVertices(m2.v);
+            mesh.SetColors(m2.c);
+            mesh.SetUVs(0, m2.uv);
+            mesh.SetTriangles(m2.t, 0);
+        }
+        if (mf != null) mf.sharedMesh = mesh;
+    }
+
+    void Update() { Rebuild(Screen.width, Screen.height); }
+
+    void TopBox(Mesh2 m2, float y, float hgt)
+    {
+        m2.Rect(20, y, 264, hgt, C(0, 0, 0, 0.72f));
+        m2.RectOutline(20, y, 264, hgt, 2f, C(1, 1, 1, 0.16f));
+    }
+
+    void Star(Mesh2 m2, float cx, float cy, float r, Color32 col)
+    {
+        var pts = new Vector2[10];
+        for (int i = 0; i < 10; i++)
+        {
+            float a = -Mathf.PI / 2f + i * Mathf.PI / 5f;
+            float rr = (i % 2 == 0) ? r : r * 0.42f;
+            pts[i] = new Vector2(cx + Mathf.Cos(a) * rr, cy + Mathf.Sin(a) * rr);
+        }
+        m2.Poly(pts, col);
+    }
+
+    public struct Btn { public string key; public Vector2 c; public float r; }
+
+    List<Btn> Centers(Vector2 s)
+    {
+        var d = new List<Btn>();
+        var m = st;
+        if (m.mode == "seated")
+        {
+            d.Add(new Btn { key = "tea", c = new Vector2(s.x / 2f - 150, s.y - 110), r = 60 });
+            d.Add(new Btn { key = "shisha", c = new Vector2(s.x / 2f, s.y - 110), r = 60 });
+            d.Add(new Btn { key = "stand", c = new Vector2(s.x / 2f + 150, s.y - 110), r = 60 });
+            d.Add(new Btn { key = "phone", c = new Vector2(70, 300), r = 52 });
+            d.Add(new Btn { key = "punch", c = new Vector2(s.x - 140, s.y - 150), r = 72 });
+            return d;
+        }
+        if (m.mode == "car")
+        {
+            if (!string.IsNullOrEmpty(m.prompt)) d.Add(new Btn { key = "act", c = new Vector2(s.x - 140, s.y - 150), r = 72 });
+            return d;
+        }
+        d.Add(new Btn { key = "punch", c = new Vector2(s.x - 140, s.y - 150), r = 72 });
+        d.Add(new Btn { key = "kick", c = new Vector2(s.x - 290, s.y - 100), r = 58 });
+        d.Add(new Btn { key = "run", c = new Vector2(s.x - 110, s.y - 310), r = 50 });
+        d.Add(new Btn { key = "phone", c = new Vector2(70, 300), r = 52 });
+        if (!string.IsNullOrEmpty(m.prompt)) d.Add(new Btn { key = "act", c = new Vector2(s.x - 300, s.y - 240), r = 62 });
+        return d;
+    }
+
+    void Draw(Mesh2 m2, Vector2 s)
+    {
+        var m = st;
+        if (m.title_on) { DrawTitle(m2, s); return; }
+
+        TopBox(m2, 12, 46);
+        m2.Text(20, 45, "حي الباشوات", 27, C(1, 0.85f, 0.4f), 1, 264);
+
+        float fl = Mathf.Clamp01(m.stars_flash_t / 0.4f);
+        float plateX = s.x - 40 - 4 * 52 - 30;
+        m2.Rect(plateX, 22, 4 * 52 + 60, 58, C(0, 0, 0, 0.55f));
+        m2.RectOutline(plateX, 22, 4 * 52 + 60, 58, 1.5f, C(1, 1, 1, 0.18f));
+        if (fl > 0f && m.stars > 0) m2.Circle(s.x - 40 - (m.stars - 1) * 52, 52, 38f * fl, C(1f, 0.55f, 0.1f, 0.4f * fl));
+        for (int i = 0; i < 5; i++)
+        {
+            bool on = i < m.stars;
+            float rr = (on && fl > 0f) ? 22f * (1f + 0.5f * fl) : 22f;
+            if (on) Star(m2, s.x - 40 - i * 52, 52, rr + 3f, C(0, 0, 0, 0.8f));
+            Star(m2, s.x - 40 - i * 52, 52, rr, on ? C(1f, 0.85f, 0.1f) : C(1, 1, 1, 0.28f));
+        }
+
+        TopBox(m2, 68, 30);
+        m2.Rect(26, 74, 252f * Mathf.Clamp(m.health / 100f, 0f, 1f), 18, C(0.85f, 0.2f, 0.15f));
+        m2.RectOutline(26, 74, 252, 18, 1.5f, C(0, 0, 0, 0.35f));
+
+        TopBox(m2, 108, 40);
+        m2.Text(20, 137, ArNum(m.cash) + " ج", 26, C(0.62f, 1f, 0.52f), 1, 264);
+
+        if (m.stick_on)
+        {
+            m2.Circle(m.stick_origin.x, m.stick_origin.y, 70, C(1, 1, 1, 0.14f));
+            Vector2 d = m.stick_pos - m.stick_origin;
+            if (d.magnitude > 70f) d = d.normalized * 70f;
+            m2.Circle(m.stick_origin.x + d.x, m.stick_origin.y + d.y, 32, C(1, 1, 1, 0.4f));
+        }
+        else m2.Circle(150, s.y - 140, 70, C(1, 1, 1, 0.1f));
+
+        var labels = new Dictionary<string, string>();
+        labels["punch"] = "ضرب"; labels["kick"] = "ركل"; labels["run"] = "جري"; labels["act"] = "تفاعل";
+        labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل";
+        if (m.mode == "car") labels["act"] = "انزل";
+        var btns = Centers(s);
+        for (int i = 0; i < btns.Count; i++)
+        {
+            var b = btns[i];
+            Color col = new Color(0.8f, 0.15f, 0.1f, 0.55f);
+            if (b.key == "kick") col = new Color(0.9f, 0.55f, 0.1f, 0.55f);
+            else if (b.key == "run") col = new Color(0.15f, 0.5f, 0.7f, 0.55f);
+            else if (b.key == "act") col = new Color(0.15f, 0.65f, 0.3f, 0.7f);
+            else if (b.key == "tea" || b.key == "shisha" || b.key == "stand") col = new Color(0.5f, 0.3f, 0.1f, 0.75f);
+            if (b.key == "run" && m.run_toggle) col = new Color(0.2f, 0.8f, 0.4f, 0.8f);
+            m2.Circle(b.c.x, b.c.y, b.r, col);
+            m2.Arc(b.c.x, b.c.y, b.r, 3f, C(1, 1, 1, 0.6f), 40);
+            m2.Text(b.c.x - b.r, b.c.y + 11, labels[b.key], 30, C(1, 1, 1), 1, b.r * 2);
+        }
+
+        if (!string.IsNullOrEmpty(m.prompt))
+        {
+            m2.Rect(s.x / 2f - 190, s.y - 250, 380, 46, C(0, 0, 0, 0.6f));
+            m2.Text(s.x / 2f - 190, s.y - 217, m.prompt, 28, C(1, 0.9f, 0.5f), 1, 380);
+        }
+
+        if (m.msg_t > 0f && !string.IsNullOrEmpty(m.msg))
+        {
+            float tw = Mesh2.TextWidth(m.msg, 24);
+            float ww = tw + 44f;
+            m2.Rect(s.x * 0.5f - ww * 0.5f, s.y - 386, ww, 42, C(0, 0, 0, 0.62f));
+            m2.Text(s.x * 0.5f - ww * 0.5f + 22, s.y - 357, m.msg, 24, C(1, 1, 1), 2, ww - 44);
+        }
+
+        if (m.dead_t > 0f)
+        {
+            m2.Rect(0, 0, s.x, s.y, C(0.3f, 0, 0, 0.6f));
+            m2.Text(0, s.y / 2f, "مُتّ!", 80, C(1, 0.3f, 0.2f), 1, s.x);
+        }
+    }
+
+    void DrawTitle(Mesh2 m2, Vector2 s)
+    {
+        // vertical shade gradient (GradientTexture2D in hud.gd)
+        int bands = 40;
+        for (int i = 0; i < bands; i++)
+        {
+            float t = i / (float)bands;
+            float a;
+            if (t < 0.35f) a = Mathf.Lerp(0f, 0.35f, t / 0.35f);
+            else if (t < 0.70f) a = Mathf.Lerp(0.35f, 0.70f, (t - 0.35f) / 0.35f);
+            else a = Mathf.Lerp(0.70f, 0.90f, (t - 0.70f) / 0.30f);
+            m2.Rect(0, s.y * i / bands, s.x, s.y / bands + 1f, C(0.02f, 0.01f, 0f, a));
+        }
+        m2.Rect(0, 0, s.x, s.y * 0.14f, C(0, 0, 0, 0.35f));
+        float ty = s.y * 0.30f;
+        m2.Text(2, ty + 2, "جاتا6 المصرية", 88, C(0.12f, 0.04f, 0f, 0.65f), 1, s.x);
+        m2.Text(0, ty, "جاتا6 المصرية", 88, C(1, 0.84f, 0.34f), 1, s.x);
+        m2.Rect(s.x * 0.28f, ty + 22, s.x * 0.44f, 4, C(1, 0.82f, 0.45f));
+        m2.Text(0, ty + 66, "حي الباشوات — الجيزة", 30, C(1, 1, 1, 0.9f), 1, s.x);
+        float bx = s.x / 2f - 170, by = s.y * 0.62f;
+        m2.Rect(bx + 4, by + 5, 340, 88, C(0, 0, 0, 0.5f));
+        m2.Rect(bx, by, 340, 88, C(0.98f, 0.78f, 0.24f));
+        m2.Rect(bx, by, 340, 5, C(1, 0.92f, 0.62f));
+        m2.Text(bx, by + 60, "ابدأ", 42, C(0.12f, 0.06f, 0.02f), 1, 340);
+        m2.Text(0, s.y - 34, "نسخة تجريبية — ٢٠٢٦", 20, C(1, 1, 1, 0.55f), 1, s.x);
+    }
+}

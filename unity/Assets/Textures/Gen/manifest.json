@@ -1,0 +1,4546 @@
+[
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@8",
+    "node_name": "@MeshInstance3D@8",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.0,
+      30.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3006398356.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@16",
+    "node_name": "@MeshInstance3D@16",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.04908680915833,
+      8.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@16",
+    "node_name": "@MeshInstance3D@16",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.04908680915833,
+      8.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_678546997.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@17",
+    "node_name": "@MeshInstance3D@17",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.09817361831665,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_110404462.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@40",
+    "node_name": "@MeshInstance3D@40",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.99554097652435,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@40",
+    "node_name": "@MeshInstance3D@40",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.99554097652435,
+      5.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3787910930.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@41",
+    "node_name": "@MeshInstance3D@41",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.99108195304871,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_756313539.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@65",
+    "node_name": "@MeshInstance3D@65",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.99117863178253,
+      8.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@65",
+    "node_name": "@MeshInstance3D@65",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.99117863178253,
+      8.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_4244390854.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@66",
+    "node_name": "@MeshInstance3D@66",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.99117863178253,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1734914664.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@82",
+    "node_name": "@MeshInstance3D@82",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.17225790023804,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@82",
+    "node_name": "@MeshInstance3D@82",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.17225790023804,
+      5.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_2118157540.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@83",
+    "node_name": "@MeshInstance3D@83",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.34451580047607,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3493609309.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@101",
+    "node_name": "@MeshInstance3D@101",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.13279366493225,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@101",
+    "node_name": "@MeshInstance3D@101",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.13279366493225,
+      5.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1290637271.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@102",
+    "node_name": "@MeshInstance3D@102",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.2655873298645,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1754205183.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@126",
+    "node_name": "@MeshInstance3D@126",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.87769687175751,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@126",
+    "node_name": "@MeshInstance3D@126",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.87769687175751,
+      6.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_4161266811.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@127",
+    "node_name": "@MeshInstance3D@127",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.87769687175751,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_640907960.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@146",
+    "node_name": "@MeshInstance3D@146",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.09416389465332,
+      7.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@146",
+    "node_name": "@MeshInstance3D@146",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.09416389465332,
+      7.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_294203555.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@147",
+    "node_name": "@MeshInstance3D@147",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.18832778930664,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3931276742.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@168",
+    "node_name": "@MeshInstance3D@168",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.88697016239166,
+      7.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@168",
+    "node_name": "@MeshInstance3D@168",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.88697016239166,
+      7.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_4184243298.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@169",
+    "node_name": "@MeshInstance3D@169",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.77394032478333,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1033652195.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@191",
+    "node_name": "@MeshInstance3D@191",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.87843024730682,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@191",
+    "node_name": "@MeshInstance3D@191",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.87843024730682,
+      5.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3327591365.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@192",
+    "node_name": "@MeshInstance3D@192",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.75686049461365,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2449431297.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@214",
+    "node_name": "@MeshInstance3D@214",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.98704278469086,
+      9.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@214",
+    "node_name": "@MeshInstance3D@214",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.98704278469086,
+      9.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_416918978.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@215",
+    "node_name": "@MeshInstance3D@215",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.97408556938171,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3950528173.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@237",
+    "node_name": "@MeshInstance3D@237",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.0103759765625,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@237",
+    "node_name": "@MeshInstance3D@237",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.0103759765625,
+      6.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3123692114.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@238",
+    "node_name": "@MeshInstance3D@238",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.020751953125,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2841260893.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@261",
+    "node_name": "@MeshInstance3D@261",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.27939534187317,
+      8.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@261",
+    "node_name": "@MeshInstance3D@261",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.27939534187317,
+      8.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1718303602.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@262",
+    "node_name": "@MeshInstance3D@262",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.55879068374634,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1187941103.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@286",
+    "node_name": "@MeshInstance3D@286",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.02212166786194,
+      9.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@286",
+    "node_name": "@MeshInstance3D@286",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.02212166786194,
+      9.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_79527629.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@287",
+    "node_name": "@MeshInstance3D@287",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.02212166786194,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_628217314.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@306",
+    "node_name": "@MeshInstance3D@306",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.28549337387085,
+      7.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@306",
+    "node_name": "@MeshInstance3D@306",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.28549337387085,
+      7.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1040858341.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@307",
+    "node_name": "@MeshInstance3D@307",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.28549337387085,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_978631996.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@323",
+    "node_name": "@MeshInstance3D@323",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.07481718063354,
+      9.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@323",
+    "node_name": "@MeshInstance3D@323",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.07481718063354,
+      9.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_2875792721.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@324",
+    "node_name": "@MeshInstance3D@324",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.07481718063354,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2837019368.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@339",
+    "node_name": "@MeshInstance3D@339",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.84182369709015,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@339",
+    "node_name": "@MeshInstance3D@339",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.84182369709015,
+      6.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3159463528.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@340",
+    "node_name": "@MeshInstance3D@340",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.84182369709015,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_438326484.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@360",
+    "node_name": "@MeshInstance3D@360",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.98545837402344,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@360",
+    "node_name": "@MeshInstance3D@360",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.98545837402344,
+      6.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1980940514.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@361",
+    "node_name": "@MeshInstance3D@361",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.97091674804688,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3062076194.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@386",
+    "node_name": "@MeshInstance3D@386",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.88941335678101,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@386",
+    "node_name": "@MeshInstance3D@386",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.88941335678101,
+      5.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1147730933.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@387",
+    "node_name": "@MeshInstance3D@387",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.77882671356201,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2093268464.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@407",
+    "node_name": "@MeshInstance3D@407",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.18067336082458,
+      9.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@407",
+    "node_name": "@MeshInstance3D@407",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.18067336082458,
+      9.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3533339106.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@408",
+    "node_name": "@MeshInstance3D@408",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.36134672164917,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3646589577.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@432",
+    "node_name": "@MeshInstance3D@432",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.10347628593445,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@432",
+    "node_name": "@MeshInstance3D@432",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.10347628593445,
+      6.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_2987295686.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@433",
+    "node_name": "@MeshInstance3D@433",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.2069525718689,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2932888347.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@455",
+    "node_name": "@MeshInstance3D@455",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.0708110332489,
+      9.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@455",
+    "node_name": "@MeshInstance3D@455",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.0708110332489,
+      9.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1243754486.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@456",
+    "node_name": "@MeshInstance3D@456",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.1416220664978,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_630696133.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@477",
+    "node_name": "@MeshInstance3D@477",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.89408874511719,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@477",
+    "node_name": "@MeshInstance3D@477",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.89408874511719,
+      5.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_1075356253.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@478",
+    "node_name": "@MeshInstance3D@478",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.78817749023438,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_974291725.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@499",
+    "node_name": "@MeshInstance3D@499",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.85013008117676,
+      9.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@499",
+    "node_name": "@MeshInstance3D@499",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.85013008117676,
+      9.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_4198918416.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@500",
+    "node_name": "@MeshInstance3D@500",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.85013008117676,
+      1.39999997615814
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1718918576.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@517",
+    "node_name": "@MeshInstance3D@517",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.22953057289124,
+      8.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4191263318.png",
+    "h": 128,
+    "kind": "detail",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@517",
+    "node_name": "@MeshInstance3D@517",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.22953057289124,
+      8.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3604733320.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@MeshInstance3D@518",
+    "node_name": "@MeshInstance3D@518",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.45906114578247,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@549/@MeshInstance3D@550",
+    "node_name": "@MeshInstance3D@550",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@549/@MeshInstance3D@553",
+    "node_name": "@MeshInstance3D@553",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@549/@MeshInstance3D@554",
+    "node_name": "@MeshInstance3D@554",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@549/@MeshInstance3D@555",
+    "node_name": "@MeshInstance3D@555",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@558/@MeshInstance3D@559",
+    "node_name": "@MeshInstance3D@559",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@558/@MeshInstance3D@562",
+    "node_name": "@MeshInstance3D@562",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@558/@MeshInstance3D@563",
+    "node_name": "@MeshInstance3D@563",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@558/@MeshInstance3D@564",
+    "node_name": "@MeshInstance3D@564",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@567/@MeshInstance3D@568",
+    "node_name": "@MeshInstance3D@568",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@567/@MeshInstance3D@571",
+    "node_name": "@MeshInstance3D@571",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@567/@MeshInstance3D@572",
+    "node_name": "@MeshInstance3D@572",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@567/@MeshInstance3D@573",
+    "node_name": "@MeshInstance3D@573",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@576/@MeshInstance3D@577",
+    "node_name": "@MeshInstance3D@577",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@576/@MeshInstance3D@580",
+    "node_name": "@MeshInstance3D@580",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@576/@MeshInstance3D@581",
+    "node_name": "@MeshInstance3D@581",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@576/@MeshInstance3D@582",
+    "node_name": "@MeshInstance3D@582",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@585/@MeshInstance3D@586",
+    "node_name": "@MeshInstance3D@586",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@585/@MeshInstance3D@589",
+    "node_name": "@MeshInstance3D@589",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@585/@MeshInstance3D@590",
+    "node_name": "@MeshInstance3D@590",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@585/@MeshInstance3D@591",
+    "node_name": "@MeshInstance3D@591",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@594/@MeshInstance3D@595",
+    "node_name": "@MeshInstance3D@595",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@594/@MeshInstance3D@598",
+    "node_name": "@MeshInstance3D@598",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@594/@MeshInstance3D@599",
+    "node_name": "@MeshInstance3D@599",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@594/@MeshInstance3D@600",
+    "node_name": "@MeshInstance3D@600",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@603/@MeshInstance3D@604",
+    "node_name": "@MeshInstance3D@604",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@603/@MeshInstance3D@607",
+    "node_name": "@MeshInstance3D@607",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@603/@MeshInstance3D@608",
+    "node_name": "@MeshInstance3D@608",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@603/@MeshInstance3D@609",
+    "node_name": "@MeshInstance3D@609",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@612/@MeshInstance3D@613",
+    "node_name": "@MeshInstance3D@613",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@612/@MeshInstance3D@616",
+    "node_name": "@MeshInstance3D@616",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@612/@MeshInstance3D@617",
+    "node_name": "@MeshInstance3D@617",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@612/@MeshInstance3D@618",
+    "node_name": "@MeshInstance3D@618",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@621/@MeshInstance3D@622",
+    "node_name": "@MeshInstance3D@622",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@621/@MeshInstance3D@625",
+    "node_name": "@MeshInstance3D@625",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@621/@MeshInstance3D@626",
+    "node_name": "@MeshInstance3D@626",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@621/@MeshInstance3D@627",
+    "node_name": "@MeshInstance3D@627",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@630/@MeshInstance3D@631",
+    "node_name": "@MeshInstance3D@631",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@630/@MeshInstance3D@634",
+    "node_name": "@MeshInstance3D@634",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@630/@MeshInstance3D@635",
+    "node_name": "@MeshInstance3D@635",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@630/@MeshInstance3D@636",
+    "node_name": "@MeshInstance3D@636",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@639/@MeshInstance3D@640",
+    "node_name": "@MeshInstance3D@640",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@639/@MeshInstance3D@643",
+    "node_name": "@MeshInstance3D@643",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@639/@MeshInstance3D@644",
+    "node_name": "@MeshInstance3D@644",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@639/@MeshInstance3D@645",
+    "node_name": "@MeshInstance3D@645",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@648/@MeshInstance3D@649",
+    "node_name": "@MeshInstance3D@649",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@648/@MeshInstance3D@652",
+    "node_name": "@MeshInstance3D@652",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@648/@MeshInstance3D@653",
+    "node_name": "@MeshInstance3D@653",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@648/@MeshInstance3D@654",
+    "node_name": "@MeshInstance3D@654",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_957964615.png",
+    "h": 192,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@657/@MeshInstance3D@658",
+    "node_name": "@MeshInstance3D@658",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.0,
+      2.0
+    ],
+    "w": 96
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@657/@MeshInstance3D@661",
+    "node_name": "@MeshInstance3D@661",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@657/@MeshInstance3D@662",
+    "node_name": "@MeshInstance3D@662",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_3316738643.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/Street/@Node3D@657/@MeshInstance3D@663",
+    "node_name": "@MeshInstance3D@663",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0,
+      2.0
+    ],
+    "w": 128
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@707",
+    "node_name": "@MeshInstance3D@707",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      6.85714292526245,
+      4.2857141494751
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@708",
+    "node_name": "@MeshInstance3D@708",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      58.8571434020996,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@754",
+    "node_name": "@MeshInstance3D@754",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.28571438789368,
+      6.57142877578735
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@755",
+    "node_name": "@MeshInstance3D@755",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.0,
+      24.2857151031494
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@774",
+    "node_name": "@MeshInstance3D@774",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      14.2857141494751,
+      1.71428573131561
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@786",
+    "node_name": "@MeshInstance3D@786",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.71428573131561,
+      3.42857146263123
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1166098315.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@876",
+    "node_name": "@MeshInstance3D@876",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.89878964424133,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1166098315.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@877",
+    "node_name": "@MeshInstance3D@877",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.89878964424133,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1166098315.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@878",
+    "node_name": "@MeshInstance3D@878",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1166098315.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@879",
+    "node_name": "@MeshInstance3D@879",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3392605137.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@880",
+    "node_name": "@MeshInstance3D@880",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.79757928848267,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2796937339.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@893",
+    "node_name": "@MeshInstance3D@893",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.3132164478302,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2796937339.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@894",
+    "node_name": "@MeshInstance3D@894",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.3132164478302,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2796937339.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@895",
+    "node_name": "@MeshInstance3D@895",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2796937339.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@896",
+    "node_name": "@MeshInstance3D@896",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3553039488.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@897",
+    "node_name": "@MeshInstance3D@897",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.6264328956604,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1204746181.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@910",
+    "node_name": "@MeshInstance3D@910",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.59801006317139,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1204746181.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@911",
+    "node_name": "@MeshInstance3D@911",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.59801006317139,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1204746181.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@912",
+    "node_name": "@MeshInstance3D@912",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1204746181.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@913",
+    "node_name": "@MeshInstance3D@913",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2460281955.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@914",
+    "node_name": "@MeshInstance3D@914",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.19602012634277,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_94280132.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@927",
+    "node_name": "@MeshInstance3D@927",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.52688598632812,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_94280132.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@928",
+    "node_name": "@MeshInstance3D@928",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.52688598632812,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_94280132.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@929",
+    "node_name": "@MeshInstance3D@929",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_94280132.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@930",
+    "node_name": "@MeshInstance3D@930",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1878171651.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@931",
+    "node_name": "@MeshInstance3D@931",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.05377197265625,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2895011111.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@944",
+    "node_name": "@MeshInstance3D@944",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0042085647583,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2895011111.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@945",
+    "node_name": "@MeshInstance3D@945",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.0042085647583,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2895011111.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@946",
+    "node_name": "@MeshInstance3D@946",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_2895011111.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@947",
+    "node_name": "@MeshInstance3D@947",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_144055727.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@948",
+    "node_name": "@MeshInstance3D@948",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      6.0084171295166,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@961",
+    "node_name": "@MeshInstance3D@961",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.20841288566589,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@962",
+    "node_name": "@MeshInstance3D@962",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.20841288566589,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@963",
+    "node_name": "@MeshInstance3D@963",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@964",
+    "node_name": "@MeshInstance3D@964",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1749866416.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@965",
+    "node_name": "@MeshInstance3D@965",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.41682577133179,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@978",
+    "node_name": "@MeshInstance3D@978",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.03487110137939,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@979",
+    "node_name": "@MeshInstance3D@979",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      3.03487110137939,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@980",
+    "node_name": "@MeshInstance3D@980",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@981",
+    "node_name": "@MeshInstance3D@981",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      6.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_183179201.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@982",
+    "node_name": "@MeshInstance3D@982",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      6.06974220275879,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@995",
+    "node_name": "@MeshInstance3D@995",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.60463166236877,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@996",
+    "node_name": "@MeshInstance3D@996",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.60463166236877,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@997",
+    "node_name": "@MeshInstance3D@997",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@998",
+    "node_name": "@MeshInstance3D@998",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_39308489.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@999",
+    "node_name": "@MeshInstance3D@999",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.20926332473755,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1012",
+    "node_name": "@MeshInstance3D@1012",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.93725490570068,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1013",
+    "node_name": "@MeshInstance3D@1013",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.93725490570068,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1014",
+    "node_name": "@MeshInstance3D@1014",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1015",
+    "node_name": "@MeshInstance3D@1015",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3571975546.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1016",
+    "node_name": "@MeshInstance3D@1016",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.87450981140137,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1735743393.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1029",
+    "node_name": "@MeshInstance3D@1029",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.46845078468323,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1735743393.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1030",
+    "node_name": "@MeshInstance3D@1030",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.46845078468323,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1735743393.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1031",
+    "node_name": "@MeshInstance3D@1031",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1735743393.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1032",
+    "node_name": "@MeshInstance3D@1032",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      4.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1033",
+    "node_name": "@MeshInstance3D@1033",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.419999986886978,
+      0.419999986886978
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1036",
+    "node_name": "@MeshInstance3D@1036",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_2416987181.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1077",
+    "node_name": "@MeshInstance3D@1077",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.93690156936646,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3921864910.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1090",
+    "node_name": "@MeshInstance3D@1090",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.78792500495911,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3921864910.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1091",
+    "node_name": "@MeshInstance3D@1091",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.78792500495911,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3921864910.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1092",
+    "node_name": "@MeshInstance3D@1092",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_3921864910.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1093",
+    "node_name": "@MeshInstance3D@1093",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1094",
+    "node_name": "@MeshInstance3D@1094",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.419999986886978,
+      0.419999986886978
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1097",
+    "node_name": "@MeshInstance3D@1097",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_3001863452.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1128",
+    "node_name": "@MeshInstance3D@1128",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.57585000991821,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1092318007.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1141",
+    "node_name": "@MeshInstance3D@1141",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.45557832717896,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1092318007.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1142",
+    "node_name": "@MeshInstance3D@1142",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.45557832717896,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1092318007.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1143",
+    "node_name": "@MeshInstance3D@1143",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1092318007.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1144",
+    "node_name": "@MeshInstance3D@1144",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      3.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1757147535.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1145",
+    "node_name": "@MeshInstance3D@1145",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      4.91115665435791,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_879805889.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1158",
+    "node_name": "@MeshInstance3D@1158",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.92718482017517,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_879805889.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1159",
+    "node_name": "@MeshInstance3D@1159",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.92718482017517,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_879805889.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1160",
+    "node_name": "@MeshInstance3D@1160",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_879805889.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1161",
+    "node_name": "@MeshInstance3D@1161",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.83333337306976,
+      5.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_696791081.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1162",
+    "node_name": "@MeshInstance3D@1162",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      5.85436964035034,
+      1.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1173",
+    "node_name": "@MeshInstance3D@1173",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      12.8571424484253,
+      1.14285719394684
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1174",
+    "node_name": "@MeshInstance3D@1174",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      12.8571424484253,
+      1.14285719394684
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1175",
+    "node_name": "@MeshInstance3D@1175",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.14285719394684,
+      6.2857141494751
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4019122037.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1176",
+    "node_name": "@MeshInstance3D@1176",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.14285719394684,
+      6.2857141494751
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1357/@MeshInstance3D@1448",
+    "node_name": "@MeshInstance3D@1448",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1450",
+    "node_name": "@MeshInstance3D@1450",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.219999998807907,
+      0.219999998807907
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1453",
+    "node_name": "@MeshInstance3D@1453",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.449999988079071,
+      0.449999988079071
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1454",
+    "node_name": "@MeshInstance3D@1454",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1455",
+    "node_name": "@MeshInstance3D@1455",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1456",
+    "node_name": "@MeshInstance3D@1456",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1457",
+    "node_name": "@MeshInstance3D@1457",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1458",
+    "node_name": "@MeshInstance3D@1458",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1459",
+    "node_name": "@MeshInstance3D@1459",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1460",
+    "node_name": "@MeshInstance3D@1460",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1461",
+    "node_name": "@MeshInstance3D@1461",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1462",
+    "node_name": "@MeshInstance3D@1462",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1463",
+    "node_name": "@MeshInstance3D@1463",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1464",
+    "node_name": "@MeshInstance3D@1464",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1465",
+    "node_name": "@MeshInstance3D@1465",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1466",
+    "node_name": "@MeshInstance3D@1466",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1467",
+    "node_name": "@MeshInstance3D@1467",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1468",
+    "node_name": "@MeshInstance3D@1468",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1469",
+    "node_name": "@MeshInstance3D@1469",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.550000011920929,
+      0.550000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1470",
+    "node_name": "@MeshInstance3D@1470",
+    "uv_offset": [
+      -3.70000004768372,
+      1.29999995231628
+    ],
+    "uv_scale": [
+      0.319999992847443,
+      0.319999992847443
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1473",
+    "node_name": "@MeshInstance3D@1473",
+    "uv_offset": [
+      1.89999997615814,
+      2.40000009536743
+    ],
+    "uv_scale": [
+      0.349999994039536,
+      0.349999994039536
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1476",
+    "node_name": "@MeshInstance3D@1476",
+    "uv_offset": [
+      3.70000004768372,
+      1.29999995231628
+    ],
+    "uv_scale": [
+      0.319999992847443,
+      0.319999992847443
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1479",
+    "node_name": "@MeshInstance3D@1479",
+    "uv_offset": [
+      0.699999988079071,
+      0.0
+    ],
+    "uv_scale": [
+      0.310000002384186,
+      0.310000002384186
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1482",
+    "node_name": "@MeshInstance3D@1482",
+    "uv_offset": [
+      2.20000004768372,
+      1.70000004768372
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1485",
+    "node_name": "@MeshInstance3D@1485",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1488",
+    "node_name": "@MeshInstance3D@1488",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1491",
+    "node_name": "@MeshInstance3D@1491",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1493",
+    "node_name": "@MeshInstance3D@1493",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1495",
+    "node_name": "@MeshInstance3D@1495",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1497",
+    "node_name": "@MeshInstance3D@1497",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1499",
+    "node_name": "@MeshInstance3D@1499",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1501",
+    "node_name": "@MeshInstance3D@1501",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1503",
+    "node_name": "@MeshInstance3D@1503",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1505",
+    "node_name": "@MeshInstance3D@1505",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1507",
+    "node_name": "@MeshInstance3D@1507",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1509",
+    "node_name": "@MeshInstance3D@1509",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1511",
+    "node_name": "@MeshInstance3D@1511",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1513",
+    "node_name": "@MeshInstance3D@1513",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1515",
+    "node_name": "@MeshInstance3D@1515",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1517",
+    "node_name": "@MeshInstance3D@1517",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1520",
+    "node_name": "@MeshInstance3D@1520",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1581",
+    "node_name": "@MeshInstance3D@1581",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.300000011920929,
+      0.300000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1584",
+    "node_name": "@MeshInstance3D@1584",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1585",
+    "node_name": "@MeshInstance3D@1585",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1586",
+    "node_name": "@MeshInstance3D@1586",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1587",
+    "node_name": "@MeshInstance3D@1587",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1588",
+    "node_name": "@MeshInstance3D@1588",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1589",
+    "node_name": "@MeshInstance3D@1589",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.5,
+      0.5
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1592",
+    "node_name": "@MeshInstance3D@1592",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1593",
+    "node_name": "@MeshInstance3D@1593",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.5,
+      0.5
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1675233887.png",
+    "h": 256,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1596",
+    "node_name": "@MeshInstance3D@1596",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.340000003576279,
+      0.340000003576279
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1597",
+    "node_name": "@MeshInstance3D@1597",
+    "uv_offset": [
+      1.29999995231628,
+      0.0
+    ],
+    "uv_scale": [
+      0.300000011920929,
+      0.300000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1600",
+    "node_name": "@MeshInstance3D@1600",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.300000011920929,
+      0.300000011920929
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1601",
+    "node_name": "@MeshInstance3D@1601",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1602",
+    "node_name": "@MeshInstance3D@1602",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1603",
+    "node_name": "@MeshInstance3D@1603",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1604",
+    "node_name": "@MeshInstance3D@1604",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1605",
+    "node_name": "@MeshInstance3D@1605",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1606",
+    "node_name": "@MeshInstance3D@1606",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.400000005960464,
+      0.400000005960464
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_1186310458.png",
+    "h": 512,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@Node3D@1449/@MeshInstance3D@1607",
+    "node_name": "@MeshInstance3D@1607",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      0.449999988079071,
+      0.449999988079071
+    ],
+    "w": 512
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1634",
+    "node_name": "@MeshInstance3D@1634",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1635",
+    "node_name": "@MeshInstance3D@1635",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1636",
+    "node_name": "@MeshInstance3D@1636",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_776677290.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1637",
+    "node_name": "@MeshInstance3D@1637",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1644",
+    "node_name": "@MeshInstance3D@1644",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1645",
+    "node_name": "@MeshInstance3D@1645",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1646",
+    "node_name": "@MeshInstance3D@1646",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_532492692.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1647",
+    "node_name": "@MeshInstance3D@1647",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1654",
+    "node_name": "@MeshInstance3D@1654",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1655",
+    "node_name": "@MeshInstance3D@1655",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1656",
+    "node_name": "@MeshInstance3D@1656",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_4206613205.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1657",
+    "node_name": "@MeshInstance3D@1657",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1664",
+    "node_name": "@MeshInstance3D@1664",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1665",
+    "node_name": "@MeshInstance3D@1665",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1666",
+    "node_name": "@MeshInstance3D@1666",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_1865174607.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1667",
+    "node_name": "@MeshInstance3D@1667",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_596788764.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1674",
+    "node_name": "@MeshInstance3D@1674",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_596788764.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1675",
+    "node_name": "@MeshInstance3D@1675",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      2.33333325386047,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_596788764.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1676",
+    "node_name": "@MeshInstance3D@1676",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  },
+  {
+    "file": "gen_596788764.png",
+    "h": 128,
+    "kind": "albedo",
+    "node": "/root/Bake/Main/@MeshInstance3D@1677",
+    "node_name": "@MeshInstance3D@1677",
+    "uv_offset": [
+      0.0,
+      0.0
+    ],
+    "uv_scale": [
+      1.66666662693024,
+      2.0
+    ],
+    "w": 256
+  }
+]

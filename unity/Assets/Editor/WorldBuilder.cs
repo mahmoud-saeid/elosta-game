@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEditor.SceneManagement;
+
+// Builds the street scene from world.json (dumped from the Godot game after its own boot).
+// Handedness: Godot is right-handed (-Z forward), Unity left-handed (+Z forward).
+// Convert once, here: position (x,y,z)->(x,y,-z); quaternion (x,y,z,w)->(-x,-y,z,w).
+public static class WorldBuilder
+{
+    [Serializable] class XF { public float[] p; public float[] q; public float[] s; }
+    [Serializable] class Mat { public float[] color; public float rough; public string tex; public float[] uvs; public float[] uvo; public float[] emis; public float alpha; public int detail; }
+    [Serializable] class Node { public string kind, name, mesh, path, shape, text, res; public float[] size; public XF xf; public Mat mat; public float[] color; public float energy, range, px; public int fs; }
+    [Serializable] class World { public Node[] nodes; }
+
+    static Dictionary<string, Material> matCache = new Dictionary<string, Material>();
+    static Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
+
+    public static Vector3 P(float[] p) { return new Vector3(p[0], p[1], -p[2]); }
+    public static Quaternion Q(float[] q) { return new Quaternion(-q[0], -q[1], q[2], q[3]); }
+
+    static string TexPath(string t)
+    {
+        if (t.StartsWith("gen://")) return "Assets/Textures/Gen/" + t.Substring(6);
+        if (t.StartsWith("res://assets/")) return "Assets/Game/" + t.Substring(13);
+        return null;
+    }
+
+    static Material GetMat(Mat m)
+    {
+        if (m == null || m.color == null) m = new Mat { color = new float[] { 0.8f, 0.8f, 0.8f, 1f }, rough = 0.9f };
+        string key = string.Join(",", m.color) + "|" + m.rough + "|" + m.tex + "|" + (m.uvs != null ? string.Join(",", m.uvs) : "") + "|" + (m.uvo != null ? string.Join(",", m.uvo) : "") + "|" + (m.emis != null ? string.Join(",", m.emis) : "") + "|" + m.alpha;
+        Material mat;
+        if (matCache.TryGetValue(key, out mat)) return mat;
+        mat = new Material(Shader.Find("Standard"));
+        mat.color = new Color(m.color[0], m.color[1], m.color[2], 1f);
+        mat.SetFloat("_Glossiness", Mathf.Clamp01(1f - m.rough) * 0.5f);
+        mat.SetFloat("_Metallic", 0f);
+        if (!string.IsNullOrEmpty(m.tex))
+        {
+            var tp = TexPath(m.tex);
+            if (tp != null)
+            {
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(tp);
+                if (t != null)
+                {
+                    mat.mainTexture = t;
+                    if (m.uvs != null) mat.mainTextureScale = new Vector2(m.uvs[0], m.uvs[1]);
+                    if (m.uvo != null) mat.mainTextureOffset = new Vector2(m.uvo[0], m.uvo[1]);
+                }
+                else Debug.LogWarning("missing tex " + tp);
+            }
+        }
+        else if (m.uvs != null) { }
+        if (m.emis != null) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(m.emis[0], m.emis[1], m.emis[2])); }
+        if (m.alpha > 0f && m.alpha < 0.999f)
+        {
+            mat.SetFloat("_Mode", 3);
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.renderQueue = 3000;
+            var c = mat.color; c.a = m.alpha; mat.color = c;
+        }
+        matCache[key] = mat;
+        return mat;
+    }
+
+    // Godot CylinderMesh: top_radius, bottom_radius, height, centred on origin, Y up.
+    static Mesh Cylinder(float rt, float rb, float h)
+    {
+        string key = "cyl" + rt + "," + rb + "," + h;
+        Mesh m;
+        if (meshCache.TryGetValue(key, out m)) return m;
+        int seg = 24;
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+        float hh = h / 2f;
+        float slope = (rb - rt) / h;
+        for (int i = 0; i <= seg; i++)
+        {
+            float a = (float)i / seg * Mathf.PI * 2f;
+            float cx = Mathf.Cos(a), sz = Mathf.Sin(a);
+            var nn = new Vector3(cx, slope, sz).normalized;
+            v.Add(new Vector3(cx * rt, hh, sz * rt)); n.Add(nn); uv.Add(new Vector2((float)i / seg, 1));
+            v.Add(new Vector3(cx * rb, -hh, sz * rb)); n.Add(nn); uv.Add(new Vector2((float)i / seg, 0));
+        }
+        for (int i = 0; i < seg; i++)
+        {
+            int a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            tri.Add(a); tri.Add(c); tri.Add(b);
+            tri.Add(b); tri.Add(c); tri.Add(d);
+        }
+        for (int cap = 0; cap < 2; cap++)
+        {
+            float r = cap == 0 ? rt : rb; float y = cap == 0 ? hh : -hh; float ny = cap == 0 ? 1 : -1;
+            if (r <= 0.0001f) continue;
+            int center = v.Count; v.Add(new Vector3(0, y, 0)); n.Add(new Vector3(0, ny, 0)); uv.Add(new Vector2(0.5f, 0.5f));
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = (float)i / seg * Mathf.PI * 2f;
+                v.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r)); n.Add(new Vector3(0, ny, 0)); uv.Add(new Vector2(0.5f + Mathf.Cos(a) * 0.5f, 0.5f + Mathf.Sin(a) * 0.5f));
+            }
+            for (int i = 0; i < seg; i++)
+            {
+                if (cap == 0) { tri.Add(center); tri.Add(center + 2 + i); tri.Add(center + 1 + i); }
+                else { tri.Add(center); tri.Add(center + 1 + i); tri.Add(center + 2 + i); }
+            }
+        }
+        m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
+        meshCache[key] = m; return m;
+    }
+
+    static Mesh Prim(PrimitiveType t)
+    {
+        string key = "prim" + t; Mesh m;
+        if (meshCache.TryGetValue(key, out m)) return m;
+        var go = GameObject.CreatePrimitive(t); m = go.GetComponent<MeshFilter>().sharedMesh; UnityEngine.Object.DestroyImmediate(go);
+        meshCache[key] = m; return m;
+    }
+
+    public static void Build()
+    {
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        var json = File.ReadAllText("Assets/world.json.txt");
+        var world = JsonUtility.FromJson<World>(json);
+        var root = new GameObject("Street");
+        int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0;
+        foreach (var n in world.nodes)
+        {
+            if (n.xf == null || n.xf.p == null) continue;
+            if (n.kind == "mesh")
+            {
+                var go = new GameObject(n.name);
+                go.transform.SetParent(root.transform, false);
+                go.transform.position = P(n.xf.p);
+                go.transform.rotation = Q(n.xf.q);
+                Vector3 s = new Vector3(n.xf.s[0], n.xf.s[1], n.xf.s[2]);
+                Mesh mesh = null; Vector3 extra = Vector3.one;
+                switch (n.mesh)
+                {
+                    case "box": mesh = Prim(PrimitiveType.Cube); extra = new Vector3(n.size[0], n.size[1], n.size[2]); break;
+                    case "quad": mesh = Prim(PrimitiveType.Quad); extra = new Vector3(n.size[0], n.size[1], 1); break;
+                    case "plane": mesh = Prim(PrimitiveType.Plane); extra = new Vector3(n.size[0] / 10f, 1, n.size[1] / 10f); break;
+                    case "sphere": mesh = Prim(PrimitiveType.Sphere); extra = new Vector3(n.size[0] * 2, n.size[1], n.size[0] * 2); break;
+                    case "cyl": mesh = Cylinder(n.size[0], n.size[1], n.size[2]); break;
+                }
+                if (mesh == null) { Debug.LogWarning("skip mesh " + n.mesh); UnityEngine.Object.DestroyImmediate(go); continue; }
+                go.transform.localScale = Vector3.Scale(s, extra);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GetMat(n.mat);
+                nm++;
+            }
+            else if (n.kind == "col")
+            {
+                // Collision is sparse primitives in the original; ported 1:1 later in the game scene build.
+                nc++;
+            }
+            else if (n.kind == "light")
+            {
+                var go = new GameObject("L"); go.transform.SetParent(root.transform, false); go.transform.position = P(n.xf.p);
+                var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(n.color[0], n.color[1], n.color[2]); l.range = n.range; l.intensity = n.energy * 1.5f; l.shadows = LightShadows.None;
+                nl++;
+            }
+            else if (n.kind == "scene") ns++;
+            else if (n.kind == "label") nlab++;
+        }
+        Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " cols=" + nc + " scenes=" + ns + " labels=" + nlab);
+
+        // Environment (main.gd _env): sun rot(-48,-28), energy 0.88, colour (1,.92,.78); fog exp 0.0035; ambient 0.66
+        var sunGo = new GameObject("Sun");
+        var sun = sunGo.AddComponent<Light>(); sun.type = LightType.Directional; sun.color = new Color(1f, 0.92f, 0.78f); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.6f;
+        var gq = Quaternion.Euler(0, -28, 0) * Quaternion.Euler(-48, 0, 0); // Godot YXZ order, right-handed
+        var gdir = gq * new Vector3(0, 0, -1); // godot light travels along -Z
+        var udir = new Vector3(gdir.x, gdir.y, -gdir.z);
+        sunGo.transform.rotation = Quaternion.LookRotation(udir);
+        QualitySettings.shadowDistance = 40f;
+
+        var sky = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Game/sky/aristea_1k.hdr");
+        var skyMat = new Material(Shader.Find("Game/GodotSky"));
+        if (sky != null) skyMat.SetTexture("_MainTex", sky);
+        skyMat.SetColor("_HorizonCol", new Color(0.86f, 0.79f, 0.67f));
+        skyMat.SetFloat("_Soft", 0.10f);
+        AssetDatabase.CreateAsset(skyMat, "Assets/Scenes/Sky.mat");
+        RenderSettings.skybox = skyMat;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+        RenderSettings.ambientIntensity = 0.66f;
+        RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential;
+        RenderSettings.fogColor = new Color(0.88f, 0.8f, 0.66f); RenderSettings.fogDensity = 0.0035f;
+        DynamicGI.UpdateEnvironment();
+
+        var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
+        var cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 60; cam.nearClipPlane = 0.05f; cam.farClipPlane = 220; cam.clearFlags = CameraClearFlags.Skybox;
+        camGo.transform.position = P(new float[] { 0, 8, 45 });
+        camGo.transform.LookAt(P(new float[] { 0, 2, -20 }));
+        // ---- HUD ----
+        FixAtlas();
+        var uiTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/UiAtlasTex.png");
+        var uiMat = new Material(Shader.Find("Game/Ui"));
+        uiMat.mainTexture = uiTex;
+        AssetDatabase.CreateAsset(uiMat, "Assets/Scenes/UiMat.mat");
+
+        var uiCamGo = new GameObject("UI Camera"); uiCamGo.layer = 5;
+        var uiCam = uiCamGo.AddComponent<Camera>();
+        uiCam.orthographic = true; uiCam.orthographicSize = 360f;
+        uiCam.nearClipPlane = 0.1f; uiCam.farClipPlane = 100f;
+        uiCam.clearFlags = CameraClearFlags.Depth; uiCam.cullingMask = 1 << 5; uiCam.depth = 10;
+        uiCam.transform.position = new Vector3(0, 0, -10); uiCam.transform.rotation = Quaternion.identity;
+
+        var hudGo = new GameObject("HUD"); hudGo.layer = 5;
+        var hudMf = hudGo.AddComponent<MeshFilter>();
+        var hudMr = hudGo.AddComponent<MeshRenderer>();
+        hudMr.sharedMaterial = uiMat;
+        hudMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        hudMr.receiveShadows = false;
+        var hud = hudGo.AddComponent<Hud>();
+        hud.mf = hudMf; hud.mr = hudMr;
+        hud.st.cash = 250; hud.st.health = 78f; hud.st.stars = 2;
+
+        // Materials created at runtime must be saved with the scene
+        EditorSceneManager.SaveScene(scene, "Assets/Scenes/Street.unity");
+        RenderShot(cam, uiCam, hud, "/tmp/unity_street.png", 640, 360);
+        RenderShot(cam, uiCam, hud, "/tmp/unity_hud.png", 1280, 720);
+    }
+
+    static void FixAtlas()
+    {
+        var ti = AssetImporter.GetAtPath("Assets/Resources/UiAtlasTex.png") as TextureImporter;
+        if (ti == null) { Debug.LogWarning("atlas importer not found"); return; }
+        bool changed = false;
+        if (ti.textureCompression != TextureImporterCompression.Uncompressed) { ti.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+        if (!ti.mipmapEnabled) { ti.mipmapEnabled = true; changed = true; }
+        if (ti.filterMode != FilterMode.Bilinear) { ti.filterMode = FilterMode.Bilinear; changed = true; }
+        if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; changed = true; }
+        if (ti.sRGBTexture) { ti.sRGBTexture = false; changed = true; }
+        if (ti.alphaSource != TextureImporterAlphaSource.FromGrayScale) { ti.alphaSource = TextureImporterAlphaSource.FromGrayScale; changed = true; }
+        if (changed) ti.SaveAndReimport();
+    }
+
+    public static void RenderShot(Camera cam, Camera uiCam, Hud hud, string path, int w, int h)
+    {
+        var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+        cam.targetTexture = rt; cam.Render();
+        if (uiCam != null && hud != null)
+        {
+            hud.Rebuild(w, h);
+            uiCam.orthographicSize = h * 0.5f;
+            uiCam.targetTexture = rt;
+            uiCam.Render();
+        }
+        RenderTexture.active = rt;
+        var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        RenderTexture.active = null; cam.targetTexture = null; if (uiCam != null) uiCam.targetTexture = null;
+        Debug.Log("SHOT saved " + path);
+    }
+}
