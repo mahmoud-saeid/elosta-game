@@ -1,0 +1,66 @@
+name: Build Android APK
+
+# Builds the Unity project in unity/ into an Android APK on GitHub's runners.
+# Local builds are impossible on the authoring machine (IL2CPP needs more memory
+# than it has), so this is the only build path for the game.
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          large-packages: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: Library-Android-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Build APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity
+          targetPlatform: Android
+          androidExportType: androidPackage
+          androidTargetSdkVersion: 35
+          buildMethod: Elosta.BuildAndroid.Build
+
+      - name: Read the APK's own manifest
+        run: |
+          set -euo pipefail
+          APK=$(ls build/Android/*.apk | head -1)
+          echo "APK: $APK"
+          ls -l "$APK"
+          BT=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          if [ -x "$BT/aapt" ]; then AAPT="$BT/aapt"; else AAPT="$BT/aapt2"; fi
+          echo "=== badging ==="
+          "$AAPT" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|uses-feature|application-label)" || true
+          echo "=== glEsVersion / vulkan in the manifest ==="
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -iE "glEs|vulkan|openGl" || true
+          echo "=== native libraries inside the APK ==="
+          unzip -l "$APK" | grep -E "lib/" || true
+          echo "=== boot.config ==="
+          unzip -p "$APK" assets/bin/Data/boot.config || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elosta-apk
+          path: build/Android/*.apk
+          if-no-files-found: error
