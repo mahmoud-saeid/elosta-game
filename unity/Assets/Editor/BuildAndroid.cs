@@ -1,0 +1,84 @@
+// Android build entry point for game-ci.
+// Sets the player settings this project needs (64-bit ARM, IL2CPP, GLES3 only),
+// makes sure the build scene exists, then builds the APK to the path game-ci asks for.
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine.Rendering;
+
+namespace Elosta
+{
+    public static class BuildAndroid
+    {
+        const string ScenePath = "Assets/Scenes/Empty.unity";
+
+        public static void Build()
+        {
+            ConfigurePlayer();
+            EnsureScene();
+
+            string buildPath = GetArg("-buildPath") ?? GetArg("-customBuildPath") ?? "build/Android/elosta.apk";
+            string full = Path.GetFullPath(buildPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(full));
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = full,
+                target = BuildTarget.Android,
+                options = BuildOptions.None,
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildSummary s = report.summary;
+            Console.WriteLine("[elosta] result=" + s.result + " size=" + s.totalSize + " path=" + full);
+
+            if (s.result != BuildResult.Succeeded)
+            {
+                EditorApplication.Exit(1);
+            }
+        }
+
+        static void ConfigurePlayer()
+        {
+            PlayerSettings.companyName = "Elosta";
+            PlayerSettings.productName = "Elosta";
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.elosta.game");
+            PlayerSettings.bundleVersion = "1.0";
+            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetApiCompatibilityLevel(BuildTargetGroup.Android, ApiCompatibilityLevel.NET_Standard);
+
+            // GLES3 only. This device's PowerVR driver crashes in the Vulkan path, so Vulkan must not be in the list.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+
+            PlayerSettings.Android.useCustomKeystore = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+            AssetDatabase.SaveAssets();
+        }
+
+        static void EnsureScene()
+        {
+            if (File.Exists(ScenePath)) return;
+            Directory.CreateDirectory("Assets/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.Refresh();
+        }
+
+        static string GetArg(string name)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == name) return args[i + 1];
+            }
+            return null;
+        }
+    }
+}
