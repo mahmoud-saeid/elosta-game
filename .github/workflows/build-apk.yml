@@ -57,7 +57,7 @@ jobs:
               APK=/project/build/Android/elosta.apk
               LOG=/project/build/unity-build.log
               rm -f "$APK"; : > "$LOG"
-              echo "=== world build: the street from world.json plus the modeller's kit ==="
+              echo "=== world build: street from world.json plus the street kit ==="
               timeout 900 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
                 -projectPath /project/unity \
                 -executeMethod WorldBuilder.Build \

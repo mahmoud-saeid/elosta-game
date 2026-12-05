@@ -1,0 +1,68 @@
+name: Frame
+
+# Renders the street frames only: no APK, no Gradle. The world build and the
+# render both run before packaging in the main workflow, so when the APK step
+# is what is broken this still gets a real frame out of the current commit.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [ci-log]
+
+jobs:
+  frame:
+    name: Frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          large-packages: true
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - name: Render the street
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          docker pull unityci/editor:ubuntu-6000.3.10f1-android-4
+          docker run --rm \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -v "$PWD":/project -w /project \
+            unityci/editor:ubuntu-6000.3.10f1-android-4 \
+            bash -lc '
+              set -uo pipefail
+              red() { sed -E "s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email-redacted]/g"; }
+              LC=$(find / -name "Unity.Licensing.Client" -type f 2>/dev/null | head -1)
+              if [ -n "$LC" ]; then
+                "$LC" --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" --activate-all --include-personal 2>&1 | red | tail -3 || true
+              fi
+              mkdir -p build
+              echo "=== world build ==="
+              timeout 900 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project/unity \
+                -executeMethod WorldBuilder.Build \
+                -quit -logFile /project/build/world.log || echo "world build exited with $?"
+              grep -aE "WORLD |KIT |error CS|Exception" /project/build/world.log | red | tail -25 || true
+              echo "=== frames ==="
+              timeout 600 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project/unity \
+                -executeMethod Elosta.SceneSetup.Shot \
+                -quit -logFile /project/build/shot.log || echo "shot exited with $?"
+              grep -aE "SETUP|SHOT|KIT|WORLD|error CS|Exception" /project/build/shot.log | red | tail -25 || true
+              for f in unity_player unity_drive unity_mission unity_zone3 unity_zone4 unity_compound unity_phone_home unity_phone_map unity_phone_cam unity_phone_taxi unity_phone_photo unity_hud_1600; do
+                cp -f /tmp/$f.png /project/build/$f.png 2>/dev/null || true
+              done
+              ls -l /project/build/*.png || true
+            '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elosta-frames
+          path: build/*.png
+          if-no-files-found: error
