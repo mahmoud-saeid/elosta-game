@@ -216,6 +216,7 @@ public static class WorldBuilder
         // on the same foot after the node loop.
         var treeBases = new List<Vector3>();
         int treeParts = 0;
+        int ncaps = 0;
 
         // ---- the modeller's street kit replaces the avenue blocks ----
         // A block is the body box, the facade and shop quads in front of it, the shop fittings,
@@ -336,7 +337,34 @@ public static class WorldBuilder
             }
             else if (n.kind == "col")
             {
-                // Collision is sparse primitives in the original; ported 1:1 later in the game scene build.
+                // His collision primitives, 1:1 from the dump: one 80 x 1 x 200 ground box under the
+                // street, a box per building, a cylinder per tree trunk. Without them the scene has
+                // no surface at all - the player's CharacterController has nothing to stand on, and
+                // the moment physics runs (on the phone, never in an editor frame) he falls out of
+                // the world and the camera follows him into empty sky.
+                //
+                // The 42 capsules are the pedestrians' bodies. The port spawns its own Npc objects
+                // and moves them, so a static copy of a dumped capsule would be an invisible wall
+                // standing in the road where a walker happened to be when the dump was taken.
+                if (n.shape == "capsule") { ncaps++; continue; }
+                var cgo = new GameObject("col" + nc);
+                cgo.transform.SetParent(root.transform, false);
+                cgo.transform.position = P(n.xf.p);
+                cgo.transform.rotation = Q(n.xf.q);
+                Vector3 cs = new Vector3(n.xf.s[0], n.xf.s[1], n.xf.s[2]);
+                if (n.shape == "box" && n.size != null && n.size.Length >= 3)
+                {
+                    var bc = cgo.AddComponent<BoxCollider>();
+                    bc.size = Vector3.Scale(new Vector3(n.size[0], n.size[1], n.size[2]), cs);
+                }
+                else if (n.shape == "cyl" && n.size != null && n.size.Length >= 2)
+                {
+                    var cc = cgo.AddComponent<CapsuleCollider>();
+                    cc.radius = n.size[0] * Mathf.Max(cs.x, cs.z);
+                    cc.height = Mathf.Max(n.size[1] * cs.y, cc.radius * 2f);
+                    cc.direction = 1;
+                }
+                else { UnityEngine.Object.DestroyImmediate(cgo); continue; }
                 nc++;
             }
             else if (n.kind == "light")
@@ -348,7 +376,8 @@ public static class WorldBuilder
             else if (n.kind == "scene") ns++;
             else if (n.kind == "label") nlab++;
         }
-        Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " cols=" + nc + " scenes=" + ns + " labels=" + nlab);
+        Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
+            + " pedcaps skipped=" + ncaps);
 
         // ---- his trees, as a tree ----
         // Both ficus models carry their own LOD1, which stays off: thirteen trees at 712

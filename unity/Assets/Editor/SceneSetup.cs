@@ -1008,6 +1008,13 @@ namespace Elosta
                     Debug.Log("SETUP wide HUD frame 1600x720");
                 }
             }
+            // the frame this build can be checked on is a phone screenshot, so the facts that
+            // explain a wrong frame are printed into the frame
+            var diagGo = new GameObject("Diag");
+            var diag = diagGo.AddComponent<Diag>();
+            diag.gameCam = cam;
+            diag.player = pc;
+
             Debug.Log("SETUP done");
             return playerGo;
         }

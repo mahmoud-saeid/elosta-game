@@ -26,6 +26,10 @@ namespace Elosta
         [System.NonSerialized] public float comboT, hitT;
         public GameRoot root;
 
+        // read by the on-screen diagnostic in a device build
+        public bool Grounded { get { return cc != null && cc.isGrounded; } }
+        public float VertSpeed { get { return vy; } }
+
         CharacterController cc;
         Animator animator;
         float vy;
