@@ -768,18 +768,12 @@ namespace Elosta
             zone3 = true;
             var wall = new Color(0.5f, 0.46f, 0.4f);
             // alley: x 98..102, walls 7 m high on both sides
-            Solid(new Vector3(91f, 3.5f, 226f), new Vector3(14f, 7f, 36f), wall);
-            Solid(new Vector3(109f, 3.5f, 226f), new Vector3(14f, 7f, 36f), wall);
-            // the alley walls are building faces, so they get the windows his facades have
-            Windows(new Vector3(91f, 3.5f, 226f), new Vector3(14f, 7f, 36f), 0, 1f);
-            Windows(new Vector3(109f, 3.5f, 226f), new Vector3(14f, 7f, 36f), 0, -1f);
+            FacadeBlock(91f, 226f, 14f, 36f, 7f, 21);
+            FacadeBlock(109f, 226f, 14f, 36f, 7f, 22);
             // yard behind the alley, a low side wall so the way on is clear
-            Solid(new Vector3(90f, 3f, 262f), new Vector3(10f, 6f, 20f), wall);
-            Windows(new Vector3(90f, 3f, 262f), new Vector3(10f, 6f, 20f), 0, 1f);
+            FacadeBlock(90f, 262f, 10f, 20f, 6f, 23);
             // roof block: rooftop at y = 5, reached by a ramp from the ground
-            Solid(new Vector3(123f, 2.5f, 254f), new Vector3(30f, 5f, 12f), new Color(0.52f, 0.47f, 0.41f));
-            Windows(new Vector3(123f, 2.5f, 254f), new Vector3(30f, 5f, 12f), 1, 1f);
-            Windows(new Vector3(123f, 2.5f, 254f), new Vector3(30f, 5f, 12f), 1, -1f);
+            FacadeBlock(123f, 254f, 30f, 12f, 5f, 24);
             Ramp(new Vector3(103f, 0f, 254f), new Vector3(109f, 5f, 254f), 3f);
             Ramp(new Vector3(145f, 0f, 254f), new Vector3(139f, 5f, 254f), 3f);
             // parapet rails to read as rooftops
@@ -811,36 +805,114 @@ namespace Elosta
             return go;
         }
 
-        // a grid of dark windows on one face of a block, so a wall reads as a building
-        void Windows(Vector3 c, Vector3 size, int axis, float sign)
+        // _facade_block from main.gd: a wall box in one of three plaster colours, with his
+        // facade texture on all four sides above the 4.2 m ground floor.
+        // (cx, cz) are Unity coordinates: the Godot z with its sign flipped.
+        void FacadeBlock(float cx, float cz, float w, float d, float h, int seed)
         {
-            float half = (axis == 0 ? size.x : size.z) * 0.5f;
-            float span = axis == 0 ? size.z : size.x;
-            int cols = Mathf.Max(1, Mathf.FloorToInt(span / 3.0f));
-            int rows = Mathf.Max(1, Mathf.FloorToInt((size.y - 1.2f) / 2.7f));
-            float cs = span / cols, rs = (size.y - 1.2f) / rows;
-            var winMat = new Material(Shader.Find("Standard"));
-            winMat.color = new Color(0.13f, 0.15f, 0.19f);
-            for (int r = 0; r < rows; r++)
+            Color[] walls = { new Color(0.72f, 0.64f, 0.5f), new Color(0.66f, 0.58f, 0.46f), new Color(0.6f, 0.56f, 0.5f) };
+            Color[] shuts = { new Color(0.18f, 0.4f, 0.32f), new Color(0.4f, 0.26f, 0.15f), new Color(0.2f, 0.38f, 0.5f) };
+            Color wallc = walls[seed % 3];
+            Color trim = new Color(0.42f, 0.34f, 0.24f);
+            Solid(new Vector3(cx, h * 0.5f, cz), new Vector3(w, h, d), wallc * 0.9f);
+            if (h <= 4.2f) return;
+            int floors = Mathf.Max(2, Mathf.RoundToInt((h - 4.2f) / 3f));
+            var tex = MakeFacade(wallc, trim, shuts[seed % 3], seed * 7 + 3);
+            float midy = 4.2f + (h - 4.2f) * 0.5f;
+            float fh = h - 4.2f;
+            FacadeQuad(new Vector3(cx, midy, cz - d * 0.5f - 0.02f), new Vector2(w, fh), tex, new Vector2(w / 6f, floors), new Vector3(0, 0, -1));
+            FacadeQuad(new Vector3(cx, midy, cz + d * 0.5f + 0.02f), new Vector2(w, fh), tex, new Vector2(w / 6f, floors), new Vector3(0, 0, 1));
+            FacadeQuad(new Vector3(cx - w * 0.5f - 0.02f, midy, cz), new Vector2(d, fh), tex, new Vector2(d / 6f, floors), new Vector3(-1, 0, 0));
+            FacadeQuad(new Vector3(cx + w * 0.5f + 0.02f, midy, cz), new Vector2(d, fh), tex, new Vector2(d / 6f, floors), new Vector3(1, 0, 0));
+        }
+
+        void FacadeQuad(Vector3 pos, Vector2 size, Texture2D tex, Vector2 uv, Vector3 outward)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "z3_facade";
+            var c = go.GetComponent<Collider>();
+            if (c != null) Object.Destroy(c);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.LookRotation(-outward);
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var mat = new Material(Shader.Find("Standard"));
+            mat.mainTexture = tex;
+            mat.mainTextureScale = uv;
+            mat.SetFloat("_Glossiness", 0.05f);
+            mat.SetFloat("_Metallic", 0f);
+            go.GetComponent<MeshRenderer>().material = mat;
+        }
+
+        static void FillRect(Color32[] px, int W, int H, int x, int y, int w, int h, Color col)
+        {
+            Color32 c = col;
+            for (int yy = y; yy < y + h && yy < H; yy++)
             {
-                for (int k = 0; k < cols; k++)
+                if (yy < 0) continue;
+                int row = (H - 1 - yy) * W;       // his image rows run top down
+                for (int xx = x; xx < x + w && xx < W; xx++)
+                    if (xx >= 0) px[row + xx] = c;
+            }
+        }
+
+        // make_facade in main.gd, rect for rect. Godot's random stream is not reproducible
+        // here, so the scatter of plaster streaks and the window styles differ per seed,
+        // but every size, position and colour rule is his.
+        static Texture2D MakeFacade(Color wall, Color trim, Color shutter, int seed)
+        {
+            const int W = 256, H = 128;
+            var px = new Color32[W * H];
+            FillRect(px, W, H, 0, 0, W, H, wall);
+            var r = new System.Random(seed);
+            for (int i = 0; i < 500; i++)
+            {
+                int x = r.Next(W), y = r.Next(H);
+                float dk = 0.03f + (float)r.NextDouble() * 0.09f;
+                FillRect(px, W, H, x, y, r.Next(2, 17), r.Next(1, 6), wall * (1f - dk));
+            }
+            FillRect(px, W, H, 0, H - 14, W, 14, trim);
+            FillRect(px, W, H, 0, H - 14, W, 3, trim * 0.65f);
+            for (int k = 0; k < 2; k++)
+            {
+                int wx = 28 + k * 128;
+                Color tl = trim + (Color.white - trim) * 0.15f;
+                FillRect(px, W, H, wx - 3, 10, 62, 88, tl);
+                FillRect(px, W, H, wx, 13, 56, 82, new Color(0.06f, 0.08f, 0.09f));
+                int v = r.Next(4);
+                if (v == 0)
                 {
-                    float along = -span * 0.5f + cs * (k + 0.5f);
-                    float y = c.y - size.y * 0.5f + 1.0f + rs * (r + 0.5f);
-                    Vector3 p = axis == 0
-                        ? new Vector3(c.x + sign * (half + 0.05f), y, c.z + along)
-                        : new Vector3(c.x + along, y, c.z + sign * (half + 0.05f));
-                    var win = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    win.name = "win";
-                    var wc2 = win.GetComponent<Collider>();
-                    if (wc2 != null) Object.Destroy(wc2);
-                    win.transform.position = p;
-                    win.transform.localScale = axis == 0
-                        ? new Vector3(0.06f, rs * 0.55f, cs * 0.5f)
-                        : new Vector3(cs * 0.5f, rs * 0.55f, 0.06f);
-                    win.GetComponent<MeshRenderer>().material = winMat;
+                    for (int yy = 13; yy < 93; yy += 7) FillRect(px, W, H, wx, yy, 56, 4, shutter);
+                }
+                else if (v == 1)
+                {
+                    FillRect(px, W, H, wx, 13, 26, 82, shutter * 0.9f);
+                    FillRect(px, W, H, wx + 30, 13, 24, 46, new Color(0.86f, 0.83f, 0.76f));
+                }
+                else if (v == 2)
+                {
+                    FillRect(px, W, H, wx, 13, 56, 82, new Color(0.28f, 0.36f, 0.44f));
+                    FillRect(px, W, H, wx, 13, 56, 20, new Color(0.5f, 0.6f, 0.68f));
+                }
+                else
+                {
+                    FillRect(px, W, H, wx, 13, 56, 82, new Color(0.12f, 0.1f, 0.08f));
+                    FillRect(px, W, H, wx + 8, 60, 22, 30, new Color(0.55f, 0.2f, 0.15f));
+                }
+                int bx = wx - 8;
+                FillRect(px, W, H, bx, H - 36, 72, 3, new Color(0.1f, 0.1f, 0.1f));
+                for (int q = 0; q < 9; q++) FillRect(px, W, H, bx + q * 8 + 2, H - 33, 2, 19, new Color(0.1f, 0.1f, 0.1f));
+                if (r.Next(3) == 0)
+                {
+                    FillRect(px, W, H, wx + 62, 28, 22, 18, new Color(0.8f, 0.8f, 0.78f));
+                    FillRect(px, W, H, wx + 64, 34, 18, 3, new Color(0.4f, 0.4f, 0.4f));
                 }
             }
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true);
+            t.SetPixels32(px);
+            t.wrapMode = TextureWrapMode.Repeat;
+            t.filterMode = FilterMode.Bilinear;
+            t.Apply(true);
+            return t;
         }
 
         void Ramp(Vector3 a, Vector3 b, float width)
