@@ -19,6 +19,9 @@ namespace Elosta
         [System.NonSerialized] public bool arrested;
         [System.NonSerialized] public string mode = "foot";
         [System.NonSerialized] public string curAnim = "";
+        [System.NonSerialized] public float health = 100f;
+        [System.NonSerialized] public float attackT;
+        [System.NonSerialized] public string attackName = "";
 
         CharacterController cc;
         Animation anim;
@@ -31,6 +34,14 @@ namespace Elosta
             if (model != null) anim = model.GetComponent<Animation>();
             if (rig == null) rig = FindObjectOfType<CameraRig>();
             if (pad == null) pad = FindObjectOfType<TouchPad>();
+        }
+
+        public void Attack(string kind)
+        {
+            if (mode != "foot" || dead || arrested || attackT > 0f) return;
+            attackName = kind;
+            attackT = kind == "Kick" ? 0.55f : 0.42f;
+            Play(kind);
         }
 
         public void Play(string n, float speed = 1f)
@@ -56,6 +67,11 @@ namespace Elosta
             if (sv.magnitude > 0.15f && !dead && !arrested && mode == "foot")
                 move = Quaternion.Euler(0f, yawDeg, 0f) * new Vector3(sv.x, 0f, -sv.y);
 
+            if (attackT > 0f)
+            {
+                attackT -= dt;
+                if (attackT <= 0f) { attackName = ""; curAnim = ""; }
+            }
             bool run = runToggle || sv.magnitude > 0.85f || Input.GetKey(KeyCode.LeftShift);
             float speed = 0f;
             if (move.magnitude > 0.1f)

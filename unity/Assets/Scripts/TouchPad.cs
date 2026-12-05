@@ -2,23 +2,29 @@ using UnityEngine;
 
 namespace Elosta
 {
-    // Touch controls from main.gd _input: a stick anywhere in the left 45% of the
-    // screen, look-drag anywhere else. Keyboard kept for desktop checks.
+    // Touch controls from main.gd _input: title button first, then HUD buttons, then
+    // a stick anywhere in the left 45% of the screen, then look-drag anywhere else.
     public class TouchPad : MonoBehaviour
     {
         public Vector2 move;
-        public Vector2 lookDelta;
         public CameraRig rig;
+        public Hud hud;
+        public GameRoot root;
 
-        int stickId = -1, lookId = -1;
+        int stickId = -1, lookId = -1, btnId = -1;
         Vector2 stickOrigin, stickPos;
 
-        void Awake() { if (rig == null) rig = FindObjectOfType<CameraRig>(); }
+        void Awake()
+        {
+            if (rig == null) rig = FindObjectOfType<CameraRig>();
+            if (hud == null) hud = FindObjectOfType<Hud>();
+            if (root == null) root = FindObjectOfType<GameRoot>();
+        }
 
         void Update()
         {
             float dt = Time.deltaTime;
-            Vector2 vp = new Vector2(Screen.width, Screen.height);
+            float vpX = Screen.width, vpY = Screen.height;
 
             if (Input.touchCount > 0)
             {
@@ -28,9 +34,22 @@ namespace Elosta
                     Vector2 p = t.position;
                     if (t.phase == TouchPhase.Began)
                     {
-                        if (p.x < vp.x * 0.45f && stickId == -1)
+                        if (hud != null && hud.st.title_on)
+                        {
+                            if (hud.StartRect(p)) hud.st.title_on = false;
+                            continue;
+                        }
+                        string b = hud != null ? hud.ButtonAt(p) : "";
+                        if (!string.IsNullOrEmpty(b))
+                        {
+                            btnId = t.fingerId;
+                            if (root != null) root.Button(b);
+                            continue;
+                        }
+                        if (p.x < vpX * 0.45f && stickId == -1)
                         {
                             stickId = t.fingerId; stickOrigin = p; stickPos = p; move = Vector2.zero;
+                            if (hud != null) { hud.st.stick_on = true; hud.st.stick_origin = hud.ToCanvas(stickOrigin); hud.st.stick_pos = hud.st.stick_origin; }
                         }
                         else if (lookId == -1) lookId = t.fingerId;
                     }
@@ -39,9 +58,9 @@ namespace Elosta
                         if (t.fingerId == stickId)
                         {
                             stickPos = p;
-                            Vector2 off = stickPos - stickOrigin;
-                            Vector2 v = off / 90f;
+                            Vector2 v = (stickPos - stickOrigin) / 90f;
                             move = Vector2.ClampMagnitude(v, 1f);
+                            if (hud != null) hud.st.stick_pos = hud.ToCanvas(stickPos);
                         }
                         else if (t.fingerId == lookId && rig != null)
                         {
@@ -51,8 +70,9 @@ namespace Elosta
                     }
                     else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
                     {
-                        if (t.fingerId == stickId) { stickId = -1; move = Vector2.zero; }
+                        if (t.fingerId == stickId) { stickId = -1; move = Vector2.zero; if (hud != null) hud.st.stick_on = false; }
                         if (t.fingerId == lookId) lookId = -1;
+                        if (t.fingerId == btnId) btnId = -1;
                     }
                 }
             }
@@ -66,6 +86,10 @@ namespace Elosta
                     if (Input.GetKey(KeyCode.Q)) rig.yaw += dt * 1.8f;
                     if (Input.GetKey(KeyCode.E)) rig.yaw -= dt * 1.8f;
                 }
+                if (Input.GetKeyDown(KeyCode.J) && root != null) root.Button("punch");
+                if (Input.GetKeyDown(KeyCode.K) && root != null) root.Button("kick");
+                if (Input.GetKeyDown(KeyCode.R) && root != null) root.Button("run");
+                if (Input.GetKeyDown(KeyCode.Space) && hud != null && hud.st.title_on) hud.st.title_on = false;
             }
         }
     }

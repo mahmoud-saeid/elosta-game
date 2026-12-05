@@ -91,6 +91,33 @@ public class Hud : MonoBehaviour
         m2.Poly(pts, col);
     }
 
+    public float UiScale { get { return Mathf.Max(0.0001f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f)); } }
+
+    public Vector2 CanvasSize { get { float k = UiScale; return new Vector2(Screen.width / k, Screen.height / k); } }
+
+    // Unity touch points are y-up; the HUD draws in Godot canvas units with y down.
+    public Vector2 ToCanvas(Vector2 screen) { float k = UiScale; return new Vector2(screen.x / k, (Screen.height - screen.y) / k); }
+
+    // Port of hud.gd button_at: a tap inside a button circle, with a little slack for a thumb.
+    public string ButtonAt(Vector2 screen)
+    {
+        Vector2 p = ToCanvas(screen);
+        Vector2 s = CanvasSize;
+        var btns = Centers(s);
+        for (int i = 0; i < btns.Count; i++)
+            if ((p - btns[i].c).magnitude <= btns[i].r * 1.15f) return btns[i].key;
+        return "";
+    }
+
+    // The start button on the title screen.
+    public bool StartRect(Vector2 screen)
+    {
+        Vector2 p = ToCanvas(screen);
+        Vector2 s = CanvasSize;
+        float bx = s.x / 2f - 170f, by = s.y * 0.62f;
+        return p.x >= bx && p.x <= bx + 340f && p.y >= by && p.y <= by + 88f;
+    }
+
     public struct Btn { public string key; public Vector2 c; public float r; }
 
     List<Btn> Centers(Vector2 s)

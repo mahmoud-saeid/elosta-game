@@ -96,10 +96,18 @@ namespace Elosta
             }
             pad.rig = rig;
 
+            var hud = Object.FindObjectOfType<Hud>();
+            var rootGo = new GameObject("Game");
+            var root = rootGo.AddComponent<GameRoot>();
+            root.hud = hud;
+            root.rig = rig;
+            root.pad = pad;
+
             var pc = playerGo.AddComponent<PlayerController>();
             pc.model = model != null ? model.transform : null;
             pc.rig = rig;
             pc.pad = pad;
+            root.player = pc;
             pc.Play("Idle");
 
             if (save)
@@ -112,7 +120,6 @@ namespace Elosta
             // ---- frame check ----
             var uiCam = GameObject.Find("UI Camera");
             var ui = uiCam != null ? uiCam.GetComponent<Camera>() : null;
-            var hud = Object.FindObjectOfType<Hud>();
             var rigT = rig.transform;
             rigT.position = playerGo.transform.position + new Vector3(0f, 1.5f, 0f)
                 + new Vector3(0f, Mathf.Sin(0.30f), -Mathf.Cos(0.30f)) * 5.2f;
