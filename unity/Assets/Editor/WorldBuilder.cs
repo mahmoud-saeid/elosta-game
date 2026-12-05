@@ -61,7 +61,7 @@ public static class WorldBuilder
         if (hint == "asphalt" && mat.mainTexture != null)
         {
             var c1 = Color.Lerp(new Color(m.color[0], m.color[1], m.color[2]), Color.white, 0.75f);
-            mat.color = new Color(c1.r * 1.15f, c1.g * 1.15f, c1.b * 1.18f, 1f);
+            mat.color = new Color(c1.r * 1.35f, c1.g * 1.35f, c1.b * 1.40f, 1f);
             mat.SetFloat("_Glossiness", 0.12f);
         }
         if (m.emis != null) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(m.emis[0], m.emis[1], m.emis[2])); }

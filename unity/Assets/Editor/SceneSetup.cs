@@ -658,7 +658,26 @@ namespace Elosta
             QualitySettings.shadowCascades = 2;
             QualitySettings.shadowDistance = 70f;
             QualitySettings.antiAliasing = 2;
-            if (todC.sun != null) { todC.sun.shadows = LightShadows.Soft; todC.sun.shadowStrength = 0.95f; }
+            if (todC.sun != null) { todC.sun.shadows = LightShadows.Soft; todC.sun.shadowStrength = 0.95f; todC.sun.renderMode = LightRenderMode.ForcePixel; }
+            // shadows are on in the settings and on the light, and no frame has ever shown one.
+            // Count what is actually casting near the camera and print the light's own direction.
+            int casters = 0, total = 0;
+            var camPos = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+            foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (mr == null) continue;
+                total++;
+                if (mr.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off
+                    && Vector3.Distance(mr.bounds.center, camPos) < 80f) casters++;
+            }
+            Debug.Log("SETUP shadowcasters near=" + casters + " of " + total
+                + " sunShadows=" + (todC.sun != null ? todC.sun.shadows.ToString() : "-")
+                + " renderMode=" + (todC.sun != null ? todC.sun.renderMode.ToString() : "-")
+                + " fwd=" + (todC.sun != null ? todC.sun.transform.forward.ToString("F2") : "-")
+                + " qsShadows=" + QualitySettings.shadows
+                + " cascades=" + QualitySettings.shadowCascades
+                + " shadowDist=" + QualitySettings.shadowDistance
+                + " pixelLights=" + QualitySettings.pixelLightCount);
             Debug.Log("SETUP tod wired lamps=" + todC.lamps.Count + " sun=" + (todC.sun != null)
                 + " shadowQuality=" + QualitySettings.shadows + " strength=" + (todC.sun != null ? todC.sun.shadowStrength : -1f)
                 + " dist=" + QualitySettings.shadowDistance + " azimuth=" + todC.sunAzimuth + " sunI=" + (todC.sun != null ? todC.sun.intensity : -1f)
