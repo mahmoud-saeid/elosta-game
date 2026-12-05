@@ -55,7 +55,7 @@ jobs:
                 -projectPath /project/unity \
                 -executeMethod WorldBuilder.Build \
                 -quit -logFile /project/build/world.log || echo "world build exited with $?"
-              grep -aE "WORLD |KIT |error CS|Exception" /project/build/world.log | red | tail -25 || true
+              grep -aE "WORLD |KIT |TREE |error CS|Exception" /project/build/world.log | red | tail -25 || true
               echo "=== frames ==="
               timeout 600 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
                 -projectPath /project/unity \
