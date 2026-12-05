@@ -155,7 +155,13 @@ namespace Elosta
             float speed = 0f;
             if (move.magnitude > 0.1f)
             {
-                speed = run ? runSpeed : walkSpeed;
+                // Between his two numbers by how far the stick is pushed: his 90 px stick saturates at
+                // once on a phone, so a flat "run above 0.85" left no walk at all. A light push walks
+                // at 2.4, a full push (or the run button) runs at 6.8, and in between is between.
+                float defl = Mathf.Clamp01((sv.magnitude - 0.4f) / 0.6f);
+                speed = (runToggle || Input.GetKey(KeyCode.LeftShift)) ? runSpeed : Mathf.Lerp(walkSpeed, runSpeed, defl);
+                if (sv.magnitude < 0.01f && !runToggle) speed = walkSpeed;
+                run = speed > (walkSpeed + runSpeed) * 0.5f;
                 Play(run ? "Run" : "Walk");
                 if (model != null)
                 {
