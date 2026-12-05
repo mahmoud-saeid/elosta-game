@@ -132,6 +132,16 @@ namespace Elosta
             return ctrl;
         }
 
+
+        // glTFast generates an Avatar next to the model. Without it the Animator cannot
+        // bind a generic clip and the character stays in bind pose, arms out.
+        static Avatar AvatarFor(string path)
+        {
+            foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (a is Avatar) return (Avatar)a;
+            return null;
+        }
+
         static GameObject Build(bool save)
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -283,8 +293,12 @@ namespace Elosta
 
                 var an = npc.GetComponentInChildren<Animator>();
                 if (an == null) an = npc.AddComponent<Animator>();
+                if (an.avatar == null) an.avatar = AvatarFor("Assets/Game/h/" + nm + ".glb");
                 an.applyRootMotion = false;
                 an.runtimeAnimatorController = BuildWalkController(nm);
+                Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
+                    + " ctrl=" + (an.runtimeAnimatorController != null)
+                    + " skinned=" + (npc.GetComponentInChildren<SkinnedMeshRenderer>() != null));
 
                 var n = npc.AddComponent<Npc>();
                 n.dir = Random.value < 0.5f ? 1f : -1f;
