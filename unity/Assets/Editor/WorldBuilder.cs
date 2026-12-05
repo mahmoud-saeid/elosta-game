@@ -56,12 +56,22 @@ public static class WorldBuilder
             }
         }
         else if (m.uvs != null) { }
-        // his road texture already carries the lane markings and the wear; it is only very dark
-        // (mean 0.20), so lift the tint instead of swapping the texture and losing the markings
+        // his road texture carries the lane markings and the wear and is very dark (mean 0.20).
+        // Multiplying it with a tint cannot lift the base without blowing the markings, so the road
+        // gets its own shader that mixes the texture toward a mid grey instead.
         if (hint == "asphalt" && mat.mainTexture != null)
         {
-            var c1 = Color.Lerp(new Color(m.color[0], m.color[1], m.color[2]), Color.white, 0.75f);
-            mat.color = new Color(c1.r * 1.35f, c1.g * 1.35f, c1.b * 1.40f, 1f);
+            var roadShader = Shader.Find("Game/Road");
+            if (roadShader != null)
+            {
+                var rm = new Material(roadShader);
+                rm.mainTexture = mat.mainTexture;
+                rm.SetColor("_MidGrey", new Color(0.55f, 0.55f, 0.57f));
+                rm.SetFloat("_TexKeep", 0.65f);
+                rm.SetFloat("_Glossiness", 0.12f);
+                matCache[key] = rm;
+                return rm;
+            }
             mat.SetFloat("_Glossiness", 0.12f);
         }
         if (m.emis != null) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(m.emis[0], m.emis[1], m.emis[2])); }
