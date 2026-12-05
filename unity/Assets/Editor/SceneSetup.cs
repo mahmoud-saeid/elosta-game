@@ -181,12 +181,13 @@ namespace Elosta
         // renderer, its parent, its material and its bounds.
         static void ProbeBand(Camera cam)
         {
-            // Guessing the band's screen rows has failed twice, so this scans the lower half of the
-            // frame and prints one line per distinct object that is not part of the street itself.
-            // The band sits in front of the shopfronts, so it is the nearest off-street hit wherever
-            // it appears, and it cannot hide from a scan this dense.
+            // Three narrower attempts missed the band, so this lists every object the rays touch at
+            // all, with no filter on parent or layer beyond the HUD. If something is visible in the
+            // lower half of the frame it appears here, and the band has to be one of these lines.
             var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
-            var seen = new HashSet<int>();
+            var objs = new Dictionary<int, MeshRenderer>();
+            var dist = new Dictionary<int, float>();
+            var at = new Dictionary<int, string>();
             int rays = 0;
             for (int iy = 0; iy <= 20; iy++)
             {
@@ -196,25 +197,33 @@ namespace Elosta
                     float px = 0.02f + 0.96f * ix / 32f;
                     rays++;
                     Ray r = cam.ViewportPointToRay(new Vector3(px, py, 0f));
-                    MeshRenderer best = null; float bestD = float.MaxValue;
                     foreach (var mr in all)
                     {
                         if (mr == null || mr.gameObject.layer == 5) continue;
-                        if (mr.bounds.IntersectRay(r, out float d) == false || d > 70f) continue;
-                        if (d < bestD) { bestD = d; best = mr; }
+                        if (mr.bounds.IntersectRay(r, out float d) == false || d > 80f) continue;
+                        int id = mr.GetInstanceID();
+                        if (!dist.ContainsKey(id) || d < dist[id])
+                        {
+                            objs[id] = mr; dist[id] = d;
+                            at[id] = px.ToString("F2") + "," + py.ToString("F2");
+                        }
                     }
-                    if (best == null) continue;
-                    if (best.transform.parent != null && best.transform.parent.name == "Street") continue;
-                    if (!seen.Add(best.GetInstanceID())) continue;
-                    Debug.Log("PROBE " + px.ToString("F2") + "," + py.ToString("F2") + " -> " + best.transform.name
-                        + " | parent " + (best.transform.parent != null ? best.transform.parent.name : "-")
-                        + " | mat " + (best.sharedMaterial != null ? best.sharedMaterial.name : "-")
-                        + " | size " + best.bounds.size.ToString("F2")
-                        + " | centre " + best.bounds.center.ToString("F2")
-                        + " | d " + bestD.ToString("F1"));
                 }
             }
-            Debug.Log("PROBE rays=" + rays + " distinct off-street objects=" + seen.Count);
+            var order = new List<int>(objs.Keys);
+            order.Sort((a, b) => dist[a].CompareTo(dist[b]));
+            foreach (int id in order)
+            {
+                var mr = objs[id];
+                Debug.Log("PROBE " + at[id] + " -> " + mr.transform.name
+                    + " | parent " + (mr.transform.parent != null ? mr.transform.parent.name : "-")
+                    + " | mat " + (mr.sharedMaterial != null ? mr.sharedMaterial.name : "-")
+                    + " | size " + mr.bounds.size.ToString("F2")
+                    + " | centre " + mr.bounds.center.ToString("F2")
+                    + " | d " + dist[id].ToString("F1")
+                    + " | layer " + mr.gameObject.layer);
+            }
+            Debug.Log("PROBE rays=" + rays + " distinct objects=" + order.Count);
         }
 
         // Every shader the scene actually uses, and whether it can cast at all. A hand-written or
