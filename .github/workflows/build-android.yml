@@ -1,9 +1,11 @@
 name: Build Android APK
 
 # Builds unity/ into an Android APK on GitHub's runners.
-# Unity 6 no longer writes a .ulf, so this activates the Personal licence on the
-# runner with the licensing client and the account credentials, then runs the
-# editor directly instead of going through game-ci's .ulf-based activation.
+# Unity 6 no longer writes a .ulf, so the licence is activated inside the editor
+# container with the licensing client and the account credentials, then the
+# editor is run directly. No game-ci activation step, no .ulf anywhere.
+# The image is pulled in a normal step (not a job container) so the disk can be
+# freed first; the android editor image is far too big for a stock runner.
 
 on:
   workflow_dispatch: {}
@@ -15,56 +17,66 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    container:
-      image: unityci/editor:ubuntu-6000.3.10f1-android-4
-      options: --user root
     steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          large-packages: true
+          docker-images: false
+          swap-storage: false
+
       - uses: actions/checkout@v4
 
-      - name: Activate the Unity licence on this runner
+      - name: Build the APK in the editor container
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
-          LC=$(find / -name 'Unity.Licensing.Client' -type f 2>/dev/null | head -1)
-          echo "licensing client: ${LC:-none found}"
-          if [ -n "$LC" ]; then
-            "$LC" --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" --activate-all --include-personal || true
-          fi
-          echo "--- licence files after activation ---"
-          ls -la "$HOME/.config/unity3d/Unity/licenses" 2>/dev/null || true
-          find / -name 'Unity_lic.ulf' 2>/dev/null | head -3 || true
-
-      - name: Build the APK
-        run: |
-          set -euo pipefail
-          mkdir -p build/Android
-          /opt/unity/Editor/Unity -batchmode -nographics \
-            -projectPath "$GITHUB_WORKSPACE/unity" \
-            -executeMethod Elosta.BuildAndroid.Build \
-            -buildPath "$GITHUB_WORKSPACE/build/Android/elosta.apk" \
-            -logFile "$GITHUB_WORKSPACE/build/unity-build.log" || {
-              echo "=== editor log tail ==="; tail -60 "$GITHUB_WORKSPACE/build/unity-build.log"; exit 1; }
+          docker pull unityci/editor:ubuntu-6000.3.10f1-android-4
+          docker run --rm \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -v "$PWD":/project -w /project \
+            unityci/editor:ubuntu-6000.3.10f1-android-4 \
+            bash -lc '
+              set -uo pipefail
+              LC=$(find / -name "Unity.Licensing.Client" -type f 2>/dev/null | head -1)
+              echo "licensing client: ${LC:-none found}"
+              if [ -n "$LC" ]; then
+                "$LC" --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" --activate-all --include-personal || true
+              fi
+              echo "--- licence files ---"
+              ls -la "$HOME/.config/unity3d/Unity/licenses" 2>/dev/null || true
+              find / -name "Unity_lic.ulf" 2>/dev/null | head -3 || true
+              mkdir -p build/Android
+              /opt/unity/Editor/Unity -batchmode -nographics \
+                -projectPath /project/unity \
+                -executeMethod Elosta.BuildAndroid.Build \
+                -buildPath /project/build/Android/elosta.apk \
+                -logFile /project/build/unity-build.log
+              rc=$?
+              if [ $rc -ne 0 ]; then echo "=== editor log tail ==="; tail -80 /project/build/unity-build.log; fi
+              exit $rc
+            '
           ls -l build/Android/
 
       - name: Read the APK's own manifest
         run: |
           set -euo pipefail
           APK=$(ls build/Android/*.apk | head -1)
-          echo "APK: $APK"
-          ls -l "$APK"
-          BT=$(ls -d "${ANDROID_HOME}"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)
-          echo "build-tools: $BT"
-          if [ -n "$BT" ]; then
-            if [ -x "$BT/aapt" ]; then AAPT="$BT/aapt"; else AAPT="$BT/aapt2"; fi
-            echo "=== badging ==="
-            "$AAPT" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
-          fi
-          echo "=== native libraries ==="
-          unzip -l "$APK" | grep -E "lib/" || true
-          echo "=== boot.config ==="
-          unzip -p "$APK" assets/bin/Android/boot.config 2>/dev/null || unzip -p "$APK" assets/bin/Data/boot.config || true
+          echo "APK: $APK"; ls -l "$APK"
+          docker run --rm -v "$PWD":/project -w /project \
+            unityci/editor:ubuntu-6000.3.10f1-android-4 bash -lc '
+              BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+              if [ -x "$BT/aapt" ]; then AAPT="$BT/aapt"; else AAPT="$BT/aapt2"; fi
+              echo "=== badging ==="
+              "$AAPT" dump badging build/Android/elosta.apk | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
+              echo "=== native libraries ==="
+              unzip -l build/Android/elosta.apk | grep -E "lib/" || true
+              echo "=== boot.config ==="
+              unzip -p build/Android/elosta.apk assets/bin/Data/boot.config || true
+            '
 
       - uses: actions/upload-artifact@v4
         with:
