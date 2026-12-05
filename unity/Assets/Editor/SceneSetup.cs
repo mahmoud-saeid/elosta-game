@@ -303,7 +303,7 @@ namespace Elosta
             }
 
             // ---- traffic ----
-            string[] kinds = { "taxi", "sedan", "hatch", "microbus", "compact", "taxi" };
+            string[] kinds = { "taxi", "sedan", "microbus", "hatch", "compact", "tuktuk" };
             Color[] pal = {
                 new Color(0.95f, 0.95f, 0.93f), new Color(0.62f, 0.64f, 0.66f), new Color(0.85f, 0.78f, 0.6f),
                 new Color(0.42f, 0.09f, 0.08f), new Color(0.13f, 0.13f, 0.14f), new Color(0.16f, 0.2f, 0.3f)
