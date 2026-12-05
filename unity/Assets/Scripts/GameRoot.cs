@@ -16,6 +16,13 @@ namespace Elosta
         public float heat, heatDecay, dHeat = 1f;
         public int stars;
         public float cash = 250f;
+
+        // driving, from _drive in main.gd
+        public Car driveCar;
+        public float carSpeed;
+        Car promptCar;
+        public Transform playerModel;
+        public float upEngine, upTyres;
         public float fightT;
         float deadT, arrestT;
 
@@ -47,6 +54,8 @@ namespace Elosta
         {
             float dt = Time.deltaTime;
             if (player != null && !player.dead && !player.arrested) Pursuit(dt);
+            if (player != null && player.mode == "car") Drive(dt);
+            UpdatePrompt();
             if (hud == null) return;
             var st = hud.st;
             st.mode = player != null ? player.mode : "foot";
@@ -94,8 +103,109 @@ namespace Elosta
                 case "run": if (player != null) player.runToggle = !player.runToggle; break;
                 case "punch": if (player != null) player.Attack("Punch"); break;
                 case "kick": if (player != null) player.Attack("Kick"); break;
+                case "act":
+                    if (player != null && player.mode == "car")
+                    {
+                        if (Mathf.Abs(carSpeed) < 3f) ExitCar();
+                    }
+                    else if (promptCar != null) EnterCar(promptCar);
+                    break;
                 default: break;   // act, tea, shisha, stand, phone arrive with traffic and missions
             }
+        }
+
+        void UpdatePrompt()
+        {
+            if (hud == null || player == null) return;
+            if (player.mode == "car") { hud.st.prompt = "انزل"; promptCar = null; return; }
+            if (player.dead || player.arrested) { hud.st.prompt = ""; promptCar = null; return; }
+            promptCar = NearestCar();
+            hud.st.prompt = promptCar != null ? "اركب" : "";
+        }
+
+        public Car NearestCar()
+        {
+            Car best = null;
+            float bd = 4.5f;
+            Vector3 pp = player != null ? player.transform.position : Vector3.zero;
+            foreach (var c in Car.All)
+            {
+                if (c == null || c == driveCar) continue;
+                float d = Vector3.Distance(c.transform.position, pp);
+                if (d < bd) { bd = d; best = c; }
+            }
+            return best;
+        }
+
+        public void EnterCar(Car c)
+        {
+            if (c == null || player == null) return;
+            driveCar = c;
+            c.enabled = false;
+            carSpeed = 0f;
+            player.mode = "car";
+            if (playerModel != null) playerModel.gameObject.SetActive(false);
+            if (rig != null) { rig.target = c.transform; rig.yaw = c.transform.eulerAngles.y * Mathf.Deg2Rad; }
+            Toast("ركبت العربية، اسحب لفوق للبنزين ولتحت للفرامل");
+        }
+
+        public void ExitCar()
+        {
+            if (driveCar == null || player == null) return;
+            float ry = driveCar.transform.eulerAngles.y * Mathf.Deg2Rad;
+            Vector3 side = new Vector3(Mathf.Cos(ry), 0f, -Mathf.Sin(ry)) * 2f;
+            Vector3 p = driveCar.transform.position + side;
+            float gz = Mathf.Clamp(-p.z, -70f, halfLen - 1f);
+            player.transform.position = new Vector3(Mathf.Clamp(p.x, -8.5f, 8.5f), 0.05f, -gz);
+            if (playerModel != null) playerModel.gameObject.SetActive(true);
+            driveCar.enabled = true;
+            driveCar = null;
+            carSpeed = 0f;
+            player.mode = "foot";
+            if (rig != null) rig.target = player.transform;
+        }
+
+        // _drive in main.gd: throttle and brake from the stick, steering that scales
+        // with speed, and the kerb clamps. Trees and walls come with the street colliders.
+        void Drive(float dt)
+        {
+            var c = driveCar;
+            if (c == null) return;
+            Vector2 sv = pad != null ? pad.move : Vector2.zero;
+            float vmax = 22f * (0.45f + 0.55f * 1f) * (upEngine > 0f ? 1.28f : 1f);
+            float thr = -sv.y;
+            if (player.dead || player.arrested) thr = 0f;
+            if (thr > 0.2f)
+            {
+                if (carSpeed < -0.5f) carSpeed += 30f * dt;
+                else carSpeed = Mathf.Min(vmax, carSpeed + (upEngine > 0f ? 17f : 12f) * dt * thr);
+            }
+            else if (thr < -0.2f)
+            {
+                if (carSpeed > 0.5f) carSpeed -= 30f * dt;
+                else carSpeed = Mathf.Max(-6f, carSpeed - 7f * dt);
+            }
+            else carSpeed = Mathf.Lerp(carSpeed, 0f, Mathf.Min(1f, 0.7f * dt));
+
+            float steer = (player.dead || player.arrested) ? 0f : sv.x;
+            float yaw = c.transform.eulerAngles.y;
+            yaw -= steer * Mathf.Clamp(carSpeed / 6f, -1f, 1f) * (upTyres > 0f ? 1.9f : 1.5f) * dt * Mathf.Rad2Deg;
+            c.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            float rad = yaw * Mathf.Deg2Rad;
+            Vector3 fwd = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
+            Vector3 np = c.transform.position + fwd * carSpeed * dt;
+            float gz = -np.z;
+            if (gz > -70f)
+            {
+                if (Mathf.Abs(np.x) > 8.2f) { np.x = Mathf.Clamp(np.x, -8.2f, 8.2f); carSpeed *= 0.8f; }
+                gz = Mathf.Clamp(gz, -halfLen + 3f, halfLen - 3f);
+            }
+            else
+            {
+                np.x = Mathf.Clamp(np.x, -226f, 226f);
+                gz = Mathf.Clamp(gz, -286f, -70f);
+            }
+            c.transform.position = new Vector3(np.x, c.transform.position.y, -gz);
         }
 
         // The chase from main.gd: one car at a time, off screen, then chase, block or leave.

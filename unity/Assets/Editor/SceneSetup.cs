@@ -336,6 +336,7 @@ namespace Elosta
             pc.rig = rig;
             pc.pad = pad;
             root.player = pc;
+            root.playerModel = model != null ? model.transform : null;
             pc.Play("Idle");
 
             // combat wiring: every pedestrian reports to the game root
