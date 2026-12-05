@@ -110,14 +110,18 @@ namespace Elosta
             AssetDatabase.DeleteAsset(ctrlPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
             string path = "Assets/Game/h/" + name + ".glb";
+            // The glb carries a stub clip called "mixamo.com" next to the real take, so
+            // the longest clip is the walk; taking the first one leaves the model in bind pose.
             AnimationClip walk = null;
+            var names = new System.Text.StringBuilder();
             foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path))
             {
                 if (!(a is AnimationClip)) continue;
                 var c = (AnimationClip)a;
-                if (walk == null) walk = c;
-                if (c.name.ToLower().Contains("walk")) { walk = c; break; }
+                names.Append(c.name).Append("(").Append(c.length.ToString("F2")).Append("s) ");
+                if (walk == null || c.length > walk.length) walk = c;
             }
+            Debug.Log("SETUP clips " + name + ": " + names);
             if (walk == null) { Debug.LogWarning("SETUP no walk clip for " + name); return ctrl; }
             walk.wrapMode = WrapMode.Loop;
             ctrl.AddMotion(walk);
