@@ -503,6 +503,8 @@ namespace Elosta
                     carNear.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
                     hud.st.prompt = "انزل";
                     hud.st.mode = "car";
+                    hud.st.car_hp = 74f;
+                    hud.st.car_speed = 12f;
                     rigT.position = carNear.transform.position + new Vector3(0f, 3.6f, 7.4f);
                     rigT.LookAt(carNear.transform.position + new Vector3(0f, 1.0f, -6f));
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_drive.png", 1280, 720);

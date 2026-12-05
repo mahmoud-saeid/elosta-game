@@ -17,6 +17,8 @@ public class HudState
     public Vector2 stick_origin = Vector2.zero;
     public Vector2 stick_pos = Vector2.zero;
     public float dead_t = 0f;
+    public float car_hp = -1f;
+    public float car_speed = 0f;
 }
 
 // Port of hud.gd. Coordinates are Godot canvas units (1280x720 reference, y down).
@@ -173,6 +175,16 @@ public class Hud : MonoBehaviour
 
         TopBox(m2, 108, 40);
         m2.Text(20, 137, ArNum(m.cash) + " ج", 26, C(0.62f, 1f, 0.52f), 1, 264);
+
+        // the car panel his HUD shows while you are driving: body health and the speed
+        if (m.mode == "car" && m.car_hp >= 0f)
+        {
+            TopBox(m2, 158f, 30f);
+            m2.Rect(26, 164, 252f * Mathf.Clamp(m.car_hp / 100f, 0f, 1f), 18, C(0.9f, 0.7f, 0.1f));
+            m2.RectOutline(26, 164, 252, 18, 1.5f, C(0, 0, 0, 0.35f));
+            TopBox(m2, 198f, 40f);
+            m2.Text(20, 227, ArNum((int)(Mathf.Abs(m.car_speed) * 3.6f)) + " كم/س", 24, C(1, 1, 1), 1, 264);
+        }
 
         if (m.stick_on)
         {

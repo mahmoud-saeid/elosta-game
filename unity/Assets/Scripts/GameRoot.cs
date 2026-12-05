@@ -62,6 +62,8 @@ namespace Elosta
             st.run_toggle = player != null && player.runToggle;
             st.health = player != null ? player.health : 100f;
             st.cash = (int)cash;
+            st.car_hp = driveCar != null ? driveCar.hp : -1f;
+            st.car_speed = carSpeed;
             st.stars = st.title_on ? 2 : stars;
 
             // heat cools one star every fourteen seconds, as main.gd does
