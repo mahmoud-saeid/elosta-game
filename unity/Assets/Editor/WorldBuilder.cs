@@ -30,10 +30,10 @@ public static class WorldBuilder
         return null;
     }
 
-    static Material GetMat(Mat m)
+    static Material GetMat(Mat m, string hint = null)
     {
         if (m == null || m.color == null) m = new Mat { color = new float[] { 0.8f, 0.8f, 0.8f, 1f }, rough = 0.9f };
-        string key = string.Join(",", m.color) + "|" + m.rough + "|" + m.tex + "|" + (m.uvs != null ? string.Join(",", m.uvs) : "") + "|" + (m.uvo != null ? string.Join(",", m.uvo) : "") + "|" + (m.emis != null ? string.Join(",", m.emis) : "") + "|" + m.alpha;
+        string key = string.Join(",", m.color) + "|" + m.rough + "|" + m.tex + "|" + (m.uvs != null ? string.Join(",", m.uvs) : "") + "|" + (m.uvo != null ? string.Join(",", m.uvo) : "") + "|" + (m.emis != null ? string.Join(",", m.emis) : "") + "|" + m.alpha + "|" + hint;
         Material mat;
         if (matCache.TryGetValue(key, out mat)) return mat;
         mat = new Material(Shader.Find("Standard"));
@@ -71,7 +71,7 @@ public static class WorldBuilder
         // triplanar, so a wall and a kerb share one texture at the same world density
         if (string.IsNullOrEmpty(m.tex) && m.emis == null && !(m.alpha > 0f && m.alpha < 0.999f))
         {
-            var tri = MakeTri(m);
+            var tri = MakeTri(m, hint);
             if (tri != null) mat = tri;
         }
         matCache[key] = mat;
@@ -91,9 +91,11 @@ public static class WorldBuilder
         return "plaster";
     }
 
-    static Material MakeTri(Mat m)
+    static Material MakeTri(Mat m, string hint = null)
     {
         string cls = TexClass(m.color);
+        // a wide flat slab on the ground is pavement whatever colour he gave it; the road keeps asphalt
+        if (hint == "pave" && cls != "asphalt") cls = hint;
         var alb = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_c.jpg");
         if (alb == null) return null;
         var rough = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_r.jpg");
@@ -262,7 +264,19 @@ public static class WorldBuilder
                 if (mesh == null) { Debug.LogWarning("skip mesh " + n.mesh); UnityEngine.Object.DestroyImmediate(go); continue; }
                 go.transform.localScale = Vector3.Scale(s, extra);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GetMat(n.mat);
+                // a wide flat slab at ground level is pavement, not a plastered wall: without the hint
+                // the 3 m walk reads as a pale untextured band down both sides of the street
+                string hint = null;
+                if (n.mesh == "box" && n.size != null && n.size.Length >= 3 && n.mat != null && n.mat.color != null
+                    && n.size[1] <= 0.25f && Mathf.Min(n.size[0], n.size[2]) >= 1.5f)
+                {
+                    // and only the grey ones: his colourful thin slabs at the same height are the
+                    // shop awnings, which must keep their own colour
+                    float r0 = n.mat.color[0], g0 = n.mat.color[1], b0 = n.mat.color[2];
+                    float mx0 = Mathf.Max(r0, Mathf.Max(g0, b0)), mn0 = Mathf.Min(r0, Mathf.Min(g0, b0));
+                    if ((mx0 <= 0.001f ? 0f : (mx0 - mn0) / mx0) < 0.32f) hint = "pave";
+                }
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GetMat(n.mat, hint);
                 nm++;
             }
             else if (n.kind == "col")
@@ -311,7 +325,7 @@ public static class WorldBuilder
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
         RenderSettings.ambientIntensity = 0.9f;
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential;
-        RenderSettings.fogColor = new Color(0.88f, 0.8f, 0.66f); RenderSettings.fogDensity = 0.0035f;
+        RenderSettings.fogColor = new Color(0.88f, 0.8f, 0.66f); RenderSettings.fogDensity = 0.0016f;
         DynamicGI.UpdateEnvironment();
 
         var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";

@@ -422,7 +422,10 @@ namespace Elosta
             }
 
             GameObject beamGo = null, ringGo = null;
-            var glow = Shader.Find("Sprites/Default");
+            // his beam and ring are one unshaded emissive material (missions.gd _build_giver):
+            // albedo (1, 0.8, 0.2, 0.28), emission (1, 0.72, 0.12) at energy 2, cull disabled
+            var glow = Shader.Find("Game/Glow");
+            if (glow == null) glow = Shader.Find("Sprites/Default");
             if (glow != null)
             {
                 beamGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -430,7 +433,8 @@ namespace Elosta
                 Object.DestroyImmediate(beamGo.GetComponent<Collider>());
                 beamGo.transform.position = new Vector3(MissionSystem.Hub.x, 8f, MissionSystem.Hub.z);
                 beamGo.transform.localScale = new Vector3(1.8f, 8f, 1.8f);
-                var bm = new Material(glow); bm.color = new Color(1f, 0.8f, 0.2f, 0.26f);
+                var bm = new Material(glow); bm.color = new Color(1f, 0.8f, 0.2f, 0.28f);
+                if (bm.HasProperty("_Emission")) { bm.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); bm.SetFloat("_Energy", 2f); }
                 beamGo.GetComponent<MeshRenderer>().material = bm;
                 beamGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -440,6 +444,7 @@ namespace Elosta
                 ringGo.transform.position = new Vector3(MissionSystem.Hub.x, 0.09f, MissionSystem.Hub.z);
                 ringGo.transform.localScale = new Vector3(3.8f, 0.025f, 3.8f);
                 var rm2 = new Material(glow); rm2.color = new Color(1f, 0.8f, 0.2f, 0.5f);
+                if (rm2.HasProperty("_Emission")) { rm2.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); rm2.SetFloat("_Energy", 2f); }
                 ringGo.GetComponent<MeshRenderer>().material = rm2;
                 ringGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }

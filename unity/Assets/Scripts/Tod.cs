@@ -64,7 +64,7 @@ namespace Elosta
             RenderSettings.fogColor = Color.Lerp(
                 Color.Lerp(new Color(0.88f, 0.8f, 0.66f), new Color(0.9f, 0.5f, 0.3f), dusk),
                 new Color(0.09f, 0.11f, 0.17f), night);
-            RenderSettings.fogDensity = Mathf.Lerp(0.0035f, 0.0050f, night);
+            RenderSettings.fogDensity = Mathf.Lerp(0.0016f, 0.0032f, night);
 
             bool wantNight = night > 0.45f;
             if (skyDay != null && skyNight != null && wantNight != nightSkyOn)

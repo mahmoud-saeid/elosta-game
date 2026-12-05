@@ -230,8 +230,11 @@ namespace Elosta
                 var col = marker.GetComponent<Collider>();
                 if (col != null) Object.DestroyImmediate(col);
                 var mr = marker.GetComponent<MeshRenderer>();
-                var mat = new Material(Shader.Find("Sprites/Default"));
+                var gs = Shader.Find("Game/Glow");
+                if (gs == null) gs = Shader.Find("Sprites/Default");
+                var mat = new Material(gs);
                 mat.color = new Color(1f, 0.82f, 0.25f, 0.5f);
+                if (mat.HasProperty("_Emission")) { mat.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); mat.SetFloat("_Energy", 1.5f); }
                 mr.material = mat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
@@ -1066,8 +1069,11 @@ namespace Elosta
             if (lgc != null) Object.Destroy(lgc);
             ledgerGlow.transform.position = new Vector3(W_LEDGER.x, 0.06f, W_LEDGER.z);
             ledgerGlow.transform.localScale = new Vector3(1.8f, 0.03f, 1.8f);
-            var lgm = new Material(Shader.Find("Sprites/Default"));
+            var lgs = Shader.Find("Game/Glow");
+            if (lgs == null) lgs = Shader.Find("Sprites/Default");
+            var lgm = new Material(lgs);
             lgm.color = new Color(1f, 0.3f, 0.2f, 0.55f);
+            if (lgm.HasProperty("_Emission")) { lgm.SetColor("_Emission", new Color(1f, 0.2f, 0.15f)); lgm.SetFloat("_Energy", 1.5f); }
             ledgerGlow.GetComponent<MeshRenderer>().material = lgm;
 
             // guards: patrol loops with a view cone
