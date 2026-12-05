@@ -38,6 +38,7 @@ namespace Elosta
 
             var src = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             GameObject model = null;
+            Animation anim = null;
             if (src == null) Debug.LogError("SETUP model load failed " + ModelPath);
             else
             {
@@ -65,7 +66,7 @@ namespace Elosta
 
                 // The character's own file carries only the take it was exported with; the
                 // five gameplay clips live in their own glb files, one per animation.
-                var anim = model.AddComponent<Animation>();
+                anim = model.AddComponent<Animation>();
                 anim.playAutomatically = false;
                 foreach (var n in new[] { "Idle", "Walk", "Run", "Punch", "Kick" })
                 {
@@ -109,6 +110,13 @@ namespace Elosta
             pc.pad = pad;
             root.player = pc;
             pc.Play("Idle");
+            // A frame rendered straight after the setup has not ticked an animation yet,
+            // so sample the idle clip at 0.3 s to prove the clips bind to this skeleton.
+            if (model != null && anim != null)
+            {
+                var idle = anim.GetClip("Idle");
+                if (idle != null) { idle.SampleAnimation(model, 0.3f); Debug.Log("SETUP sampled Idle at 0.3s"); }
+            }
 
             if (save)
             {
