@@ -833,6 +833,27 @@ namespace Elosta
                 cr.sharedMaterial = new Material(Shader.Find("Standard"));
                 cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 cr.receiveShadows = true;
+                // The engine reads RenderSettings.sun for the directional sun, not whatever light we
+                // happen to hold a reference to. Log both, and every directional light in the scene,
+                // so the whole lighting-settings class is either named or eliminated in one line.
+                Debug.Log("SETUP suncheck renderSettingsSun=" + (RenderSettings.sun != null ? RenderSettings.sun.name : "null")
+                    + " sameAsTodSun=" + (todC.sun != null && RenderSettings.sun == todC.sun)
+                    + " rsSunShadows=" + (RenderSettings.sun != null ? RenderSettings.sun.shadows.ToString() : "-")
+                    + " todShadows=" + (todC.sun != null ? todC.sun.shadows.ToString() : "-")
+                    + " camPath=" + cam.renderingPath + " actual=" + cam.actualRenderingPath
+                    + " shadowDist=" + QualitySettings.shadowDistance + " cascades=" + QualitySettings.shadowCascades
+                    + " shadows=" + QualitySettings.shadows + " ambientMode=" + RenderSettings.ambientMode
+                    + " ambient=" + RenderSettings.ambientIntensity + " fog=" + RenderSettings.fog);
+                foreach (var dl in Object.FindObjectsOfType<Light>())
+                {
+                    if (dl.type != LightType.Directional) continue;
+                    Debug.Log("SETUP dirlight " + dl.name + " shadows=" + dl.shadows
+                        + " strength=" + dl.shadowStrength + " intensity=" + dl.intensity
+                        + " rot=" + dl.transform.rotation.eulerAngles.ToString("F1")
+                        + " enabled=" + dl.enabled + " active=" + dl.gameObject.activeInHierarchy
+                        + " isSun=" + (RenderSettings.sun == dl) + " cullingMask=" + dl.cullingMask);
+                }
+                if (RenderSettings.sun == null && todC.sun != null) RenderSettings.sun = todC.sun;
                 Debug.Log("SETUP shadowtest cube at " + fp.ToString("F1")
                     + " cam " + cam.transform.position.ToString("F1")
                     + " fwd " + cam.transform.forward.ToString("F2")
