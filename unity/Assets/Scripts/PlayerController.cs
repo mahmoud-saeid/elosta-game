@@ -205,7 +205,7 @@ namespace Elosta
             if (speed > 0.1f && cc.isGrounded)
             {
                 stepT -= dt;
-                if (stepT <= 0f) stepT = run ? 0.3f : 0.46f;
+                if (stepT <= 0f) { stepT = run ? 0.3f : 0.46f; Sfx.Step(transform.position); }
             }
             else stepT = 0f;
         }

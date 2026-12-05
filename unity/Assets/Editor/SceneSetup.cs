@@ -1010,6 +1010,18 @@ namespace Elosta
             }
             // the frame this build can be checked on is a phone screenshot, so the facts that
             // explain a wrong frame are printed into the frame
+            // all of his sound: the clips are referenced from this object so they ship in the build
+            var sfxGo = new GameObject("Sfx");
+            var sfx = sfxGo.AddComponent<Sfx>();
+            var clipList = new System.Collections.Generic.List<AudioClip>();
+            foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/sfx" }))
+            {
+                var ac = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g));
+                if (ac != null) clipList.Add(ac);
+            }
+            sfx.clips = clipList.ToArray();
+            sfx.root = Object.FindObjectOfType<GameRoot>();
+            Debug.Log("SETUP sfx clips=" + clipList.Count);
             var diagGo = new GameObject("Diag");
             var diag = diagGo.AddComponent<Diag>();
             diag.gameCam = cam;

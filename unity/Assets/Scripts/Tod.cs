@@ -32,6 +32,7 @@ namespace Elosta
         public List<float> lampBase = new List<float>();
 
         bool nightSkyOn;
+        bool adhanDone;
         static bool logged;
         ReflectionProbe probe;
 
@@ -62,7 +63,19 @@ namespace Elosta
             if (fixedTod) return;
             float before = tod;
             tod = Mathf.Repeat(tod + Time.deltaTime / 900f, 1f);
-            if (Mathf.Abs(tod - before) > 0.0004f) Apply();
+            if (Mathf.Abs(tod - before) > 0.0004f)
+            {
+                Apply();
+                // main.gd 565-569: the call to prayer when the day passes 0.74, re-armed before 0.5
+                if (!adhanDone && before < 0.74f && tod >= 0.74f)
+                {
+                    adhanDone = true;
+                    Sfx.Adhan();
+                    var gr = FindFirstObjectByType<GameRoot>();
+                    if (gr != null) gr.Toast("الأذان — المغرب");
+                }
+                else if (tod < 0.5f) adhanDone = false;
+            }
         }
 
         public void Apply()

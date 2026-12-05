@@ -88,9 +88,18 @@ namespace Elosta
             return p;
         }
 
+        bool taxiRide, taxiLine2;
+        float taxiRideT;
+
         void Update()
         {
             float dt = Time.deltaTime;
+            // _taxi_ride_talk in main.gd: a second line 25 s into a taxi ride
+            if (taxiRide && !taxiLine2 && player != null && player.mode == "car" && driveCar == taxiCar)
+            {
+                taxiRideT += dt;
+                if (taxiRideT >= 25f) { taxiLine2 = true; Sfx.TaxiLine(); }
+            }
             if (player != null && !player.dead && !player.arrested) Pursuit(dt);
             if (player != null && player.mode == "car") Drive(dt);
             UpdatePrompt();
@@ -294,6 +303,7 @@ namespace Elosta
             c.enabled = false;
             carSpeed = 0f;
             player.mode = "car";
+            if (c == taxiCar) { taxiRide = true; taxiRideT = 0f; taxiLine2 = false; Sfx.TaxiLine(); }
             if (playerModel != null) playerModel.gameObject.SetActive(false);
             if (rig != null) { rig.target = c.transform; rig.yaw = c.transform.eulerAngles.y * Mathf.Deg2Rad; }
             Toast("ركبت العربية، اسحب لفوق للبنزين ولتحت للفرامل");
@@ -319,6 +329,8 @@ namespace Elosta
             }
             if (playerModel != null) playerModel.gameObject.SetActive(true);
             driveCar.enabled = true;
+            Sfx.EngineOff();
+            taxiRide = false;
             driveCar = null;
             carSpeed = 0f;
             player.mode = "foot";
@@ -399,6 +411,8 @@ namespace Elosta
                 }
             }
 
+            Sfx.Engine(cp, carSpeed);
+
             // the player rides with the car, so cops, missions and the camera all follow
             if (player != null) player.transform.position = cp;
         }
@@ -471,6 +485,9 @@ namespace Elosta
                     c.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(c.transform.eulerAngles.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 5f)), 0f);
                 }
 
+                if (stars > 0 && dl < 25f) Sfx.CopBark(c.transform.position);
+                Sfx.SirenFrom(c.transform.position);
+
                 if (stars > 0 && player.mode == "foot" && dl < 5f)
                 {
                     c.grab += dt;
@@ -532,6 +549,7 @@ namespace Elosta
         // do_hit in main.gd: one cone in front of the player, 2.1 m long, 0.2 dot.
         public void PlayerHit(Vector3 pos, Vector3 fwd, float dmg, bool kick)
         {
+            Sfx.Hit(pos, kick);
             foreach (var n in npcs)
             {
                 if (n == null || n.st == "down") continue;
@@ -541,6 +559,7 @@ namespace Elosta
                 if (Vector3.Dot(d.normalized, fwd) <= 0.2f) continue;
                 n.hp -= dmg;
                 n.transform.position += d.normalized * 0.35f;
+                Sfx.NpcBark(n);
                 if (rig != null) rig.Shake(kick ? 0.16f : 0.09f, kick ? 0.16f : 0.11f);
                 fightT = 16f;
                 if (n.hp <= 0f) Ko(n);
