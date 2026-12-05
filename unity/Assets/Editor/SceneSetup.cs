@@ -181,7 +181,12 @@ namespace Elosta
         // renderer, its parent, its material and its bounds.
         static void ProbeBand(Camera cam)
         {
-            var probes = new[] { new Vector2(0.16f, 0.62f), new Vector2(0.30f, 0.60f), new Vector2(0.86f, 0.58f), new Vector2(0.62f, 0.57f) };
+            // a grid over the band, not four guesses: the band runs across the frame at roughly
+            // 0.40 to 0.60 viewport height, so sample it and name what each ray lands on
+            var probes = new List<Vector2>();
+            foreach (float px in new[] { 0.08f, 0.18f, 0.28f, 0.40f, 0.55f, 0.70f, 0.85f })
+                foreach (float py in new[] { 0.44f, 0.50f, 0.56f, 0.62f })
+                    probes.Add(new Vector2(px, py));
             var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             foreach (var p in probes)
             {
@@ -190,7 +195,8 @@ namespace Elosta
                 foreach (var mr in all)
                 {
                     if (mr == null) continue;
-                    if (!mr.bounds.IntersectRay(r, out float d)) continue;
+                    if (mr.gameObject.layer == 5) continue;   // the HUD quad covers the whole screen
+                    if (mr.bounds.IntersectRay(r, out float d) == false) continue;
                     if (d < bestD) { bestD = d; best = mr; }
                 }
                 Debug.Log("PROBE " + p.x.ToString("F2") + "," + p.y.ToString("F2") + " -> "
