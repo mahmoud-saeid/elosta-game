@@ -127,6 +127,12 @@ namespace Elosta
         {
             Car best = null;
             float bd = 4.5f;
+            if (Car.All.Count == 0)
+            {
+                // the registry is filled by OnEnable; if a car was added without it, rebuild
+                foreach (var c0 in Object.FindObjectsOfType<Car>())
+                    if (!Car.All.Contains(c0)) Car.All.Add(c0);
+            }
             Vector3 pp = player != null ? player.transform.position : Vector3.zero;
             foreach (var c in Car.All)
             {

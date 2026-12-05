@@ -450,6 +450,12 @@ namespace Elosta
             if (!save)
             {
                 var carNear = root.NearestCar();
+                if (carNear == null)
+                {
+                    var byName = GameObject.Find("car_taxi_0");
+                    if (byName != null) carNear = byName.GetComponent<Car>();
+                }
+                Debug.Log("SETUP drive pick: registry=" + Car.All.Count + " car=" + (carNear != null));
                 if (carNear != null)
                 {
                     root.EnterCar(carNear);
