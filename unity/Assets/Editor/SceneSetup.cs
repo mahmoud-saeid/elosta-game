@@ -683,7 +683,11 @@ namespace Elosta
                 + " qsShadows=" + QualitySettings.shadows
                 + " cascades=" + QualitySettings.shadowCascades
                 + " shadowDist=" + QualitySettings.shadowDistance
-                + " pixelLights=" + QualitySettings.pixelLightCount);
+                + " pixelLights=" + QualitySettings.pixelLightCount
+                + " device=" + SystemInfo.graphicsDeviceName
+                + " gfxApi=" + SystemInfo.graphicsDeviceType
+                + " supportsShadows=" + SystemInfo.supportsShadows
+                + " maxTexSize=" + SystemInfo.maxTextureSize);
             Debug.Log("SETUP tod wired lamps=" + todC.lamps.Count + " sun=" + (todC.sun != null)
                 + " shadowQuality=" + QualitySettings.shadows + " strength=" + (todC.sun != null ? todC.sun.shadowStrength : -1f)
                 + " dist=" + QualitySettings.shadowDistance + " azimuth=" + todC.sunAzimuth + " sunI=" + (todC.sun != null ? todC.sun.intensity : -1f)
