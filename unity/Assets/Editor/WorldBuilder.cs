@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEditor.SceneManagement;
+using Elosta;
 
 // Builds the street scene from world.json (dumped from the Godot game after its own boot).
 // Handedness: Godot is right-handed (-Z forward), Unity left-handed (+Z forward).
@@ -66,7 +67,46 @@ public static class WorldBuilder
             mat.renderQueue = 3000;
             var c = mat.color; c.a = m.alpha; mat.color = c;
         }
+        // plain, untextured, opaque surfaces get a real CC0 material instead of flat colour;
+        // triplanar, so a wall and a kerb share one texture at the same world density
+        if (string.IsNullOrEmpty(m.tex) && m.emis == null && !(m.alpha > 0f && m.alpha < 0.999f))
+        {
+            var tri = MakeTri(m);
+            if (tri != null) mat = tri;
+        }
         matCache[key] = mat;
+        return mat;
+    }
+
+    // which CC0 set a surface gets, from the colour he already gave it
+    static string TexClass(float[] c)
+    {
+        float r = c[0], g = c[1], b = c[2];
+        float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        float mx = Mathf.Max(r, Mathf.Max(g, b)), mn = Mathf.Min(r, Mathf.Min(g, b));
+        float sat = mx <= 0.001f ? 0f : (mx - mn) / mx;
+        if (lum < 0.30f) return "asphalt";
+        if (sat < 0.12f) return lum < 0.48f ? "concrete" : "pave";
+        if (r > g * 1.25f && r > b * 1.6f) return "brick";
+        return "plaster";
+    }
+
+    static Material MakeTri(Mat m)
+    {
+        string cls = TexClass(m.color);
+        var alb = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_c.jpg");
+        if (alb == null) return null;
+        var rough = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_r.jpg");
+        var sh = Shader.Find("Game/CityTri");
+        if (sh == null) return null;
+        var mat = new Material(sh);
+        mat.SetColor("_Color", new Color(m.color[0], m.color[1], m.color[2], 1f));
+        mat.SetTexture("_MainTex", alb);
+        if (rough != null) mat.SetTexture("_GlossMap", rough);
+        mat.SetFloat("_Glossiness", Mathf.Clamp01(1f - m.rough) * 0.5f);
+        mat.SetFloat("_Metallic", 0f);
+        mat.SetFloat("_Scale", cls == "asphalt" ? 0.11f : (cls == "pave" ? 0.18f : 0.28f));
+        mat.SetFloat("_TexStrength", cls == "plaster" ? 0.5f : 0.9f);
         return mat;
     }
 
@@ -177,13 +217,24 @@ public static class WorldBuilder
         var gdir = gq * new Vector3(0, 0, -1); // godot light travels along -Z
         var udir = new Vector3(gdir.x, gdir.y, -gdir.z);
         sunGo.transform.rotation = Quaternion.LookRotation(udir);
-        QualitySettings.shadowDistance = 40f;
+        // shadows: two cascades out to 70 m so the far side of the street still gets them,
+        // and 2x MSAA, which this GPU does cheaply and which boxes need badly
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowResolution = ShadowResolution.High;
+        QualitySettings.shadowProjection = ShadowProjection.StableFit;
+        QualitySettings.shadowCascades = 2;
+        QualitySettings.shadowDistance = 70f;
+        QualitySettings.antiAliasing = 2;
+        QualitySettings.pixelLightCount = 4;
 
-        var sky = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Game/sky/aristea_1k.hdr");
+        // CC0 panorama from Poly Haven in place of the old sky; his shader keeps the warm horizon.
+        var sky = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Game/sky/sky_day.hdr");
+        if (sky == null) sky = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Game/sky/aristea_1k.hdr");
         var skyMat = new Material(Shader.Find("Game/GodotSky"));
         if (sky != null) skyMat.SetTexture("_MainTex", sky);
         skyMat.SetColor("_HorizonCol", new Color(0.86f, 0.79f, 0.67f));
         skyMat.SetFloat("_Soft", 0.10f);
+        skyMat.SetFloat("_Exposure", 1.0f);
         AssetDatabase.CreateAsset(skyMat, "Assets/Scenes/Sky.mat");
         RenderSettings.skybox = skyMat;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
@@ -194,6 +245,29 @@ public static class WorldBuilder
 
         var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
         var cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 60; cam.nearClipPlane = 0.05f; cam.farClipPlane = 220; cam.clearFlags = CameraClearFlags.Skybox;
+        cam.allowHDR = true; cam.allowMSAA = true;
+
+        // one reflection probe over the street so the cars and the glass pick up the sky;
+        // rendered once at start, not every frame
+        var rpGo = new GameObject("Reflection");
+        var rp = rpGo.AddComponent<ReflectionProbe>();
+        rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+        rp.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
+        rp.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.AllFacesAtOnce;
+        rp.resolution = 128;
+        rp.hdr = true;
+        rp.nearClipPlane = 0.3f;
+        rp.farClipPlane = 220f;
+        rp.importance = 1;
+        rp.size = new Vector3(420f, 120f, 520f);
+        rp.center = new Vector3(40f, 40f, 60f);
+
+        // the post chain: bloom, depth occlusion, ACES tonemap and the warm grade
+        var pmat = new Material(Shader.Find("Game/PostFX"));
+        if (pmat.shader != null && pmat.shader.name == "Game/PostFX") AssetDatabase.CreateAsset(pmat, "Assets/Scenes/PostFX.mat");
+        else Debug.LogWarning("POSTFX shader not found");
+        var pf = cam.gameObject.AddComponent<PostFX>();
+        pf.mat = pmat;
         camGo.transform.position = P(new float[] { 0, 8, 45 });
         camGo.transform.LookAt(P(new float[] { 0, 2, -20 }));
         // ---- HUD ----

@@ -598,14 +598,13 @@ namespace Elosta
             {
                 // his night sky is a plain gradient, so no panorama and no sun disc
                 AssetDatabase.DeleteAsset("Assets/Scenes/SkyNight.mat");
-                var nightMat = new Material(Shader.Find("Skybox/Procedural"));
-                nightMat.SetFloat("_SunDisk", 0f);
-                nightMat.SetFloat("_SunSize", 0f);
-                nightMat.SetFloat("_SunSizeConvergence", 0f);
-                nightMat.SetFloat("_AtmosphereThickness", 0.4f);
-                nightMat.SetColor("_SkyTint", new Color(0.11f, 0.13f, 0.2f));
-                nightMat.SetColor("_GroundColor", new Color(0.05f, 0.05f, 0.08f));
-                nightMat.SetFloat("_Exposure", 1.0f);
+                // a real CC0 night panorama instead of the flat gradient, through the same sky shader
+                var nightMat = new Material(Shader.Find("Game/GodotSky"));
+                var nightTex = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Game/sky/sky_night.hdr");
+                if (nightTex != null) nightMat.SetTexture("_MainTex", nightTex);
+                nightMat.SetColor("_HorizonCol", new Color(0.10f, 0.12f, 0.19f));
+                nightMat.SetFloat("_Soft", 0.14f);
+                nightMat.SetFloat("_Exposure", 0.85f);
                 AssetDatabase.CreateAsset(nightMat, "Assets/Scenes/SkyNight.mat");
                 todC.skyNight = nightMat;
             }

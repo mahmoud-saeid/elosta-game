@@ -19,16 +19,22 @@ namespace Elosta
             ConfigurePlayer();
             EnsureScene();
 
-            string scenePath = GetArg("-scene") ?? ScenePath;
-            if (!File.Exists(scenePath)) throw new Exception("[elosta] scene not found: " + scenePath);
-            Console.WriteLine("[elosta] building scene " + scenePath);
+            // the list of narration moments, so the script can be written against the game itself
+            try
+            {
+                string manifest = NarrationManifest.WriteTo(Path.GetFullPath("narration_events.txt"));
+                Console.WriteLine("[elosta] narration manifest " + manifest);
+                Console.WriteLine(NarrationManifest.Text());
+            }
+            catch (Exception ex) { Console.WriteLine("[elosta] narration manifest failed: " + ex.Message); }
+
             string buildPath = GetArg("-buildPath") ?? GetArg("-customBuildPath") ?? "build/Android/elosta.apk";
             string full = Path.GetFullPath(buildPath);
             Directory.CreateDirectory(Path.GetDirectoryName(full));
 
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { scenePath },
+                scenes = new[] { ScenePath },
                 locationPathName = full,
                 target = BuildTarget.Android,
                 options = BuildOptions.None,
@@ -46,6 +52,7 @@ namespace Elosta
 
         static void ConfigurePlayer()
         {
+            PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.companyName = "Elosta";
             PlayerSettings.productName = "Elosta";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.elosta.game");

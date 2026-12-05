@@ -15,8 +15,21 @@ namespace Elosta
         public List<float> lampBase = new List<float>();
 
         bool nightSkyOn;
+        ReflectionProbe probe;
 
-        void Start() { Apply(); }
+        void Start()
+        {
+            probe = FindFirstObjectByType<ReflectionProbe>();
+            Apply();
+            RefreshProbe();
+        }
+
+        // the sky changed, so the reflections of it change too; one render, not a per-frame cost
+        void RefreshProbe()
+        {
+            if (probe == null) return;
+            probe.RenderProbe();
+        }
 
         void Update()
         {
@@ -59,6 +72,7 @@ namespace Elosta
                 RenderSettings.skybox = wantNight ? skyNight : skyDay;
                 nightSkyOn = wantNight;
                 DynamicGI.UpdateEnvironment();
+                RefreshProbe();
             }
 
             for (int i = 0; i < lamps.Count && i < lampBase.Count; i++)

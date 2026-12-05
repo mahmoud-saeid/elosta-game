@@ -54,7 +54,9 @@ public class Mesh2
     {
         v.Add(new Vector3(x * sc + ox, oy - y * sc, 0f));
         uv.Add(new Vector2(u, vv));
-        c.Add(col);
+        // the HUD colours were authored in gamma space, as Godot draws them; in a linear project the
+        // same numbers would come out darker, so they are converted once, here, on the way in
+        c.Add((Color32)(((Color)col).linear));
         return v.Count - 1;
     }
 

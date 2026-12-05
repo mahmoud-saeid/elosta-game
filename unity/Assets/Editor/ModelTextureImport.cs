@@ -9,7 +9,8 @@ public class ModelTextureImport : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
-        if (!assetPath.StartsWith("Assets/Game/v2/")) return;
+        bool city = assetPath.StartsWith("Assets/Game/tex/");
+        if (!assetPath.StartsWith("Assets/Game/v2/") && !city) return;
         string lower = assetPath.ToLowerInvariant();
         if (!lower.EndsWith(".jpg") && !lower.EndsWith(".jpeg") && !lower.EndsWith(".png")) return;
 
@@ -19,14 +20,16 @@ public class ModelTextureImport : AssetPostprocessor
         ti.maxTextureSize = 2048;
         ti.wrapMode = TextureWrapMode.Repeat;
         ti.textureCompression = TextureImporterCompression.CompressedHQ;
+        if (city) ti.maxTextureSize = 1024;
         // normal, metallic and roughness maps carry data, not colour
-        bool data = lower.Contains("normal") || lower.Contains("metallic") || lower.Contains("roughness") || lower.Contains("orm");
+        bool data = lower.Contains("normal") || lower.Contains("metallic") || lower.Contains("roughness") || lower.Contains("orm")
+                    || lower.EndsWith("_r.jpg");
         ti.sRGBTexture = !data;
 
         var android = ti.GetPlatformTextureSettings("Android");
         android.overridden = true;
         android.format = TextureImporterFormat.ASTC_6x6;
-        android.maxTextureSize = 2048;
+        android.maxTextureSize = city ? 1024 : 2048;
         android.compressionQuality = 100;
         ti.SetPlatformTextureSettings(android);
     }
