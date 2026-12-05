@@ -73,7 +73,7 @@ namespace Elosta
 
         // The model was dropped on the capsule by its bind-pose bounds. A walker in a pose is
         // lower or higher than that, so once he has stood idle for a moment the lowest toe is read
-        // and the model is moved until it sits on the ground. Toe bones sit about 2 cm above the
+        // and the model is moved until it sits on the ground. Toe-base bones sit about 4 cm above the
         // sole. Once only, clamped to 40 cm, and the result is printed in the diagnostic.
         void FitFeet()
         {
@@ -83,7 +83,7 @@ namespace Elosta
             if (idleT < 0.8f) return;
             float low = float.MaxValue;
             foreach (var t in soles) if (t != null) low = Mathf.Min(low, t.position.y);
-            float sole = low - 0.02f;
+            float sole = low - 0.04f;
             float shift = Mathf.Clamp(transform.position.y - sole, -0.4f, 0.4f);
             model.localPosition += new Vector3(0f, shift, 0f);
             FootShift = shift;
