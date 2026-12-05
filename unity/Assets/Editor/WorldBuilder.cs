@@ -116,8 +116,8 @@ public static class WorldBuilder
         if (rough != null) mat.SetTexture("_GlossMap", rough);
         mat.SetFloat("_Glossiness", Mathf.Clamp01(1f - m.rough) * 0.5f);
         mat.SetFloat("_Metallic", 0f);
-        mat.SetFloat("_Scale", cls == "asphalt" ? 0.11f : (cls == "pave" ? 0.18f : 0.28f));
-        mat.SetFloat("_TexStrength", cls == "plaster" ? 0.5f : 0.9f);
+        mat.SetFloat("_Scale", cls == "asphalt" ? 0.11f : (cls == "pave" ? 0.42f : 0.28f));
+        mat.SetFloat("_TexStrength", cls == "plaster" ? 0.5f : 1.0f);
         if (cls == "asphalt")
         {
             // his road colour is a 0.55 grey and the CC0 set is dark on its own; lift the tint and
