@@ -144,6 +144,14 @@ jobs:
                 echo "=== no apksigner in build-tools, cannot check the signing key ==="
                 exit 1
               fi
+
+              # The sound object and his clips only reach the APK if the built scene references them.
+              # Clip names inside the assets prove it, and that check does not care whether a clip is
+              # stored as ogg or as pcm.
+              NAMES=$(unzip -p "$APK" "assets/bin/Data/*.split*" 2>/dev/null | grep -aoE "music_calm|music_chase|siren|horn|adhan|crowd|engine|street|step1|step2|punch|kick|vend1|taxi1|cop1|npc1" | sort -u | tr "\n" " ")
+              N=$(echo $NAMES | wc -w)
+              echo "=== clips found inside the APK: $N [$NAMES] ==="
+              if [ "$N" -lt 12 ]; then echo "=== AUDIO MISSING from the APK: the scene does not reference the clips ==="; exit 1; fi
               echo "=== native libraries ==="; unzip -l "$APK" | grep -E "lib/" || true
               echo "=== boot.config ==="; unzip -p "$APK" assets/bin/Data/boot.config || true
               echo "=== build lines in the editor log ==="; grep -aE "Build succeeded|Build Failed|Gradle build|elosta\]|error CS" "$LOG" | red | tail -25 || true

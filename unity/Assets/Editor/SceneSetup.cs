@@ -780,6 +780,26 @@ namespace Elosta
                 Debug.Log("SETUP cop template ready at y " + y0.ToString("F2"));
             }
 
+            // The sound object and the diagnostic box have to be part of the scene BEFORE it is saved:
+            // objects created after SaveScene live only in this editor session, so the built scene had
+            // neither and the APK shipped no audio at all. They are created here, then the scene is saved.
+            // all of his sound: the clips are referenced from this object so they ship in the build
+            var sfxGo = new GameObject("Sfx");
+            var sfx = sfxGo.AddComponent<Sfx>();
+            var clipList = new System.Collections.Generic.List<AudioClip>();
+            foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/sfx" }))
+            {
+                var ac = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g));
+                if (ac != null) clipList.Add(ac);
+            }
+            sfx.clips = clipList.ToArray();
+            sfx.root = Object.FindObjectOfType<GameRoot>();
+            Debug.Log("SETUP sfx clips=" + clipList.Count);
+            var diagGo = new GameObject("Diag");
+            var diag = diagGo.AddComponent<Diag>();
+            diag.gameCam = cam;
+            diag.player = pc;
+
             if (save)
             {
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -1010,22 +1030,6 @@ namespace Elosta
             }
             // the frame this build can be checked on is a phone screenshot, so the facts that
             // explain a wrong frame are printed into the frame
-            // all of his sound: the clips are referenced from this object so they ship in the build
-            var sfxGo = new GameObject("Sfx");
-            var sfx = sfxGo.AddComponent<Sfx>();
-            var clipList = new System.Collections.Generic.List<AudioClip>();
-            foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/sfx" }))
-            {
-                var ac = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g));
-                if (ac != null) clipList.Add(ac);
-            }
-            sfx.clips = clipList.ToArray();
-            sfx.root = Object.FindObjectOfType<GameRoot>();
-            Debug.Log("SETUP sfx clips=" + clipList.Count);
-            var diagGo = new GameObject("Diag");
-            var diag = diagGo.AddComponent<Diag>();
-            diag.gameCam = cam;
-            diag.player = pc;
 
             Debug.Log("SETUP done");
             return playerGo;
