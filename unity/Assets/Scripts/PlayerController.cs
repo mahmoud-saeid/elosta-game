@@ -1,0 +1,102 @@
+using UnityEngine;
+
+namespace Elosta
+{
+    // Port of the walking half of main.gd. Godot coordinates are kept inside this
+    // class (gz = -z) so the constants from the original can be read side by side.
+    public class PlayerController : MonoBehaviour
+    {
+        public float walkSpeed = 2.4f;
+        public float runSpeed = 6.8f;
+        public float gravity = 20f;
+        public float halfLen = 72f;
+        public Transform model;
+        public CameraRig rig;
+        public TouchPad pad;
+
+        [System.NonSerialized] public bool runToggle;
+        [System.NonSerialized] public bool dead;
+        [System.NonSerialized] public bool arrested;
+        [System.NonSerialized] public string mode = "foot";
+        [System.NonSerialized] public string curAnim = "";
+
+        CharacterController cc;
+        Animation anim;
+        float vy;
+        float stepT;
+
+        void Awake()
+        {
+            cc = GetComponent<CharacterController>();
+            if (model != null) anim = model.GetComponent<Animation>();
+            if (rig == null) rig = FindObjectOfType<CameraRig>();
+            if (pad == null) pad = FindObjectOfType<TouchPad>();
+        }
+
+        public void Play(string n, float speed = 1f)
+        {
+            if (anim == null) return;
+            if (curAnim != n)
+            {
+                curAnim = n;
+                if (anim.GetClip(n) != null) anim.CrossFade(n, 0.18f);
+            }
+            AnimationState st = anim[curAnim];
+            if (st != null) st.speed = speed;
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            Vector2 sv = pad != null ? pad.move : Vector2.zero;
+            float yawDeg = rig != null ? rig.yaw * Mathf.Rad2Deg : 0f;
+
+            // Godot: move = Vector3(sv.x, 0, sv.y).rotated(UP, cam_yaw); forward is -z there.
+            Vector3 move = Vector3.zero;
+            if (sv.magnitude > 0.15f && !dead && !arrested && mode == "foot")
+                move = Quaternion.Euler(0f, yawDeg, 0f) * new Vector3(sv.x, 0f, -sv.y);
+
+            bool run = runToggle || sv.magnitude > 0.85f || Input.GetKey(KeyCode.LeftShift);
+            float speed = 0f;
+            if (move.magnitude > 0.1f)
+            {
+                speed = run ? runSpeed : walkSpeed;
+                Play(run ? "Run" : "Walk");
+                if (model != null)
+                {
+                    float target = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
+                    float y = Mathf.LerpAngle(model.eulerAngles.y, target, Mathf.Min(1f, dt * 12f));
+                    model.rotation = Quaternion.Euler(0f, y, 0f);
+                }
+            }
+            else Play("Idle");
+
+            Vector3 dirm = move.magnitude > 0.01f ? move.normalized : Vector3.zero;
+            vy -= gravity * dt;
+            if (cc.isGrounded) vy = -0.1f;
+            cc.Move(new Vector3(dirm.x * speed, vy, dirm.z * speed) * dt);
+
+            // street clamps, written in Godot space
+            Vector3 p = transform.position;
+            float gx = p.x, gz = -p.z;
+            if (gz > -70f)
+            {
+                gx = Mathf.Clamp(gx, -8.6f, 8.6f);
+                gz = Mathf.Clamp(gz, -70f, halfLen - 1f);
+            }
+            else
+            {
+                gx = Mathf.Clamp(gx, -228f, 228f);
+                gz = Mathf.Clamp(gz, -288f, -70f);
+            }
+            transform.position = new Vector3(gx, p.y, -gz);
+
+            if (speed > 0.1f && cc.isGrounded)
+            {
+                stepT -= dt;
+                if (stepT <= 0f) stepT = run ? 0.3f : 0.46f;
+            }
+            else stepT = 0f;
+        }
+    }
+}

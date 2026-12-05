@@ -1,0 +1,125 @@
+// Puts the player, the third person camera rig and the touch pad into the Street
+// scene, and renders a frame so the result can be checked without a device.
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Elosta
+{
+    public static class SceneSetup
+    {
+        const string ScenePath = "Assets/Scenes/Street.unity";
+        const string ModelPath = "Assets/Game/james/Jg.glb";
+
+        [MenuItem("Elosta/Setup Player")]
+        public static void Setup() { Build(true); }
+
+        public static void Shot() { Build(false); }
+
+        static GameObject Build(bool save)
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var cam = Camera.main;
+            if (cam == null) { Debug.LogError("SETUP no main camera"); return null; }
+
+            // remove a previous build of these objects so the script can be re-run
+            foreach (var old in Object.FindObjectsOfType<Transform>())
+                if (old != null && old.name == "Player") Object.DestroyImmediate(old.gameObject);
+
+            // ---- player ----
+            var playerGo = new GameObject("Player");
+            playerGo.transform.position = new Vector3(0f, 0.05f, -58f);   // Godot (0,0.05,58)
+            var cc = playerGo.AddComponent<CharacterController>();
+            cc.radius = 0.35f; cc.height = 1.8f; cc.center = new Vector3(0f, 0.9f, 0f);
+            cc.slopeLimit = 50f; cc.stepOffset = 0.4f;
+
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            GameObject model = null;
+            if (src == null) Debug.LogError("SETUP model load failed " + ModelPath);
+            else
+            {
+                model = (GameObject)Object.Instantiate(src);
+                model.name = "Jg";
+                model.transform.SetParent(playerGo.transform, false);
+                var animator = model.GetComponentInChildren<Animator>();
+                if (animator != null) Object.DestroyImmediate(animator, true);
+
+                // stand 1.78 m tall with the feet on the floor
+                var rends = model.GetComponentsInChildren<Renderer>();
+                if (rends.Length > 0)
+                {
+                    Bounds b = rends[0].bounds;
+                    foreach (var r in rends) b.Encapsulate(r.bounds);
+                    float h = b.size.y;
+                    if (h > 0.01f)
+                    {
+                        float s = 1.78f / h;
+                        model.transform.localScale = Vector3.one * s;
+                        model.transform.localPosition = new Vector3(0f, -b.min.y * s, 0f);
+                    }
+                    Debug.Log("SETUP model height " + h.ToString("F2") + " renderers " + rends.Length);
+                }
+
+                // The character's own file carries only the take it was exported with; the
+                // five gameplay clips live in their own glb files, one per animation.
+                var anim = model.AddComponent<Animation>();
+                anim.playAutomatically = false;
+                foreach (var n in new[] { "Idle", "Walk", "Run", "Punch", "Kick" })
+                {
+                    string path = "Assets/Game/c/c/A_" + n + ".glb";
+                    AnimationClip clip = null;
+                    foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path)) if (a is AnimationClip) { clip = (AnimationClip)a; break; }
+                    if (clip == null) { Debug.LogWarning("SETUP missing clip " + n + " at " + path); continue; }
+                    clip.wrapMode = WrapMode.Loop;
+                    anim.AddClip(clip, n);
+                    Debug.Log("SETUP clip " + n + " " + clip.length.ToString("F2") + "s");
+                }
+            }
+
+            // ---- camera rig ----
+            var rig = cam.GetComponent<CameraRig>();
+            if (rig == null) rig = cam.gameObject.AddComponent<CameraRig>();
+            rig.target = playerGo.transform;
+            rig.yaw = 0f; rig.pitch = 0.30f; rig.dist = 5.2f;
+            rig.transform.position = playerGo.transform.position + new Vector3(0f, 1.5f, 0f)
+                + new Vector3(0f, Mathf.Sin(0.30f), -Mathf.Cos(0.30f)) * 5.2f;
+
+            // ---- controls ----
+            var pad = Object.FindObjectOfType<TouchPad>();
+            if (pad == null)
+            {
+                var mgr = new GameObject("Controls");
+                pad = mgr.AddComponent<TouchPad>();
+            }
+            pad.rig = rig;
+
+            var pc = playerGo.AddComponent<PlayerController>();
+            pc.model = model != null ? model.transform : null;
+            pc.rig = rig;
+            pc.pad = pad;
+            pc.Play("Idle");
+
+            if (save)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene, ScenePath);
+                Debug.Log("SETUP saved " + ScenePath);
+            }
+
+            // ---- frame check ----
+            var uiCam = GameObject.Find("UI Camera");
+            var ui = uiCam != null ? uiCam.GetComponent<Camera>() : null;
+            var hud = Object.FindObjectOfType<Hud>();
+            var rigT = rig.transform;
+            rigT.position = playerGo.transform.position + new Vector3(0f, 1.5f, 0f)
+                + new Vector3(0f, Mathf.Sin(0.30f), -Mathf.Cos(0.30f)) * 5.2f;
+            rigT.LookAt(playerGo.transform.position + new Vector3(0f, 1.5f, 0f));
+            WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
+            Debug.Log("SETUP done");
+            return playerGo;
+        }
+    }
+}
