@@ -28,6 +28,7 @@ namespace Elosta
         public GameObject microbusTemplate;
         public GameObject sedanTemplate;
         public GameObject hatchTemplate;
+        public Tod tod;
         public Dictionary<string, GameObject> people = new Dictionary<string, GameObject>();
 
         GameObject marker;
@@ -51,6 +52,24 @@ namespace Elosta
         float thiefSpeed, strip, stripTotal;
         readonly List<Npc> m3foes = new List<Npc>();
         bool zone3;
+
+        // mission four: the wedding lane, Zaki's compound and the ledger
+        GameObject ledger, ledgerGlow;
+        bool haveItem;
+        float detect;
+        float savedTod;
+        bool savedTodFixed;
+        bool zone4;
+        readonly List<GameObject> guests = new List<GameObject>();
+        readonly List<Guard> guards = new List<Guard>();
+
+        class Guard
+        {
+            public GameObject node;
+            public Vector3[] route;
+            public int wp = 1;
+            public float speed = 1.7f, range = 10f;
+        }
         // the fade his cut_to draws between scenes
         bool cutActive; int fadePhase; float fade; Vector3 cutPos; float cutYaw; System.Action cutCb;
 
@@ -95,12 +114,18 @@ namespace Elosta
             new Vector3(108f, 5f, 254f), new Vector3(120f, 5f, 254f), new Vector3(130f, 5f, 254f),
             new Vector3(136f, 5f, 254f), new Vector3(142f, 0f, 254f), new Vector3(142f, 0f, 266f) };
 
+        // mission four: the wedding lane and Zaki's house, Godot coordinates with z negated
+        static readonly Vector3 W_START = new Vector3(190f, 0.2f, 284f);
+        static readonly Vector3 W_LEDGER = new Vector3(158f, 0.55f, 251f);
+        static readonly Vector3 W_EXIT = new Vector3(190f, 0f, 286f);
+        static readonly Vector3 W_GATE = new Vector3(176f, 0f, 266f);
+
         void Awake() { I = this; }
 
         public bool GiverActive()
         {
-            // missions four and five are not ported yet, so the giver goes quiet after three
-            return (state == "idle" || state == "ended") && missionIdx < 3;
+            // mission five is not ported yet, so the giver goes quiet after four
+            return (state == "idle" || state == "ended") && missionIdx < 4;
         }
 
         public bool NearGiver(Vector3 unityPos)
@@ -144,6 +169,7 @@ namespace Elosta
             if (i == 0) M1Start();
             else if (i == 1) M2Start();
             else if (i == 2) M3Start();
+            else if (i == 3) M4Start();
             else Debug.Log("MISSION " + (i + 1) + " is not ported yet");
         }
 
@@ -238,6 +264,7 @@ namespace Elosta
                 if (cur == 0) M1(dt);
                 else if (cur == 1) M2(dt);
                 else if (cur == 2) M3(dt);
+                else if (cur == 3) M4(dt);
                 if (hostiles.Count > 0) StepHostiles(dt);
             }
             FadeStep(dt);
@@ -267,6 +294,10 @@ namespace Elosta
             st.m_meter = (state == "active" && meterOn) ? fare : -1f;
             st.m_banner = state == "success" ? banner : "";
             st.m_fail = state == "failed" ? failReason : "";
+            st.m_detect = (state == "active" && cur == 3) ? detect : -1f;
+            st.m_strip = (state == "active" && cur == 2 && stripTotal > 0f &&
+                          (phase == "chase" || phase == "yard" || phase == "drive"))
+                ? Mathf.Clamp01(strip / stripTotal) : -1f;
         }
 
         void M1(float dt)
@@ -352,6 +383,14 @@ namespace Elosta
             }
             m3foes.Clear();
             strip = 0f;
+            foreach (var g in guests) if (g != null) Object.Destroy(g);
+            guests.Clear();
+            foreach (var g in guards) if (g.node != null) Object.Destroy(g.node);
+            guards.Clear();
+            if (ledger != null) { Object.Destroy(ledger); ledger = null; }
+            if (ledgerGlow != null) { Object.Destroy(ledgerGlow); ledgerGlow = null; }
+            detect = 0f;
+            haveItem = false;
             SetPhase("board", "اركب عربية المعلم");
             SetTarget(go.transform.position);
         }
@@ -819,6 +858,253 @@ namespace Elosta
             if (hud != null) hud.st.m_fade = fade;
         }
 
+        // ---------------------------------------------------------------- mission four
+        void M4Start()
+        {
+            Zone4();
+            if (tod != null)
+            {
+                savedTod = tod.tod;
+                savedTodFixed = tod.fixedTod;
+                tod.tod = 0.93f;
+                tod.fixedTod = true;
+                tod.Apply();
+            }
+            haveItem = false;
+            detect = 0f;
+            SetPhase("cut", "الفرح...");
+            CutTo(W_START, 180f, M4Enter);
+        }
+
+        void M4Enter()
+        {
+            if (root == null || root.player == null) return;
+            root.player.transform.position = W_START;
+
+            // guests dancing in the lane, busy
+            string[] models = { "Remy", "Kate", "Megan", "Alex", "worker", "casual_2" };
+            for (int i = 0; i < 16; i++)
+            {
+                float gx = 185f + Mathf.Repeat(i * 2.9f, 10f);
+                float gz = 256f + (i % 8) * 3.2f;
+                var g = SpawnPerson(models[i % models.Length], new Vector3(gx, 0.16f, gz));
+                if (g == null) continue;
+                g.transform.rotation = Quaternion.Euler(0f, i * 63f, 0f);
+                var ga = g.GetComponentInChildren<Animator>();
+                if (ga != null) ga.speed = 1f + 0.4f * (i % 3);
+                guests.Add(g);
+            }
+
+            // the ledger glowing in the storeroom
+            ledger = Solid(W_LEDGER, new Vector3(0.5f, 0.12f, 0.7f), new Color(0.75f, 0.1f, 0.1f));
+            ledger.name = "ledger";
+            var lm = new Material(Shader.Find("Standard"));
+            lm.color = new Color(1f, 0.2f, 0.15f);
+            lm.EnableKeyword("_EMISSION");
+            lm.SetColor("_EmissionColor", new Color(1f, 0.2f, 0.15f) * 1.6f);
+            ledger.GetComponent<MeshRenderer>().material = lm;
+            var lc = ledger.GetComponent<Collider>();
+            if (lc != null) Object.Destroy(lc);
+            ledgerGlow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ledgerGlow.name = "ledger_glow";
+            var lgc = ledgerGlow.GetComponent<Collider>();
+            if (lgc != null) Object.Destroy(lgc);
+            ledgerGlow.transform.position = new Vector3(W_LEDGER.x, 0.06f, W_LEDGER.z);
+            ledgerGlow.transform.localScale = new Vector3(1.8f, 0.03f, 1.8f);
+            var lgm = new Material(Shader.Find("Sprites/Default"));
+            lgm.color = new Color(1f, 0.3f, 0.2f, 0.55f);
+            ledgerGlow.GetComponent<MeshRenderer>().material = lgm;
+
+            // guards: patrol loops with a view cone
+            var routes = new Vector3[][]
+            {
+                new[] { new Vector3(170f, 0.16f, 258f), new Vector3(170f, 0.16f, 280f) },
+                new[] { new Vector3(156f, 0.16f, 282f), new Vector3(168f, 0.16f, 282f), new Vector3(168f, 0.16f, 264f), new Vector3(156f, 0.16f, 264f) },
+                new[] { new Vector3(162f, 0.16f, 256f), new Vector3(172f, 0.16f, 256f) },
+            };
+            int ng = 2 + (missionIdx >= 3 ? 1 : 0);
+            for (int k = 0; k < ng; k++)
+            {
+                var gn = SpawnPerson(k % 2 == 0 ? "suit" : "punk", routes[k][0]);
+                if (gn == null) continue;
+                var ga2 = gn.GetComponentInChildren<Animator>();
+                if (ga2 != null) ga2.speed = 1f;
+                guards.Add(new Guard
+                {
+                    node = gn,
+                    route = routes[k],
+                    wp = 1,
+                    speed = 1.7f + 0.1f * missionIdx,
+                    range = 10f + missionIdx * 0.5f
+                });
+            }
+
+            timer = BASE_TIME[3] * TimeScale;
+            SetPhase("sneak", "ادخل بيت الباشا زكي من غير ما حد يشوفك");
+            SetTarget(W_GATE);
+            Debug.Log("MISSION M4 enter guests=" + guests.Count + " guards=" + guards.Count);
+        }
+
+        void M4(float dt)
+        {
+            if (root == null || root.player == null) return;
+            Vector3 pp = root.player.transform.position;
+
+            // guard patrol and their view cone
+            float seenBy = 0f;
+            foreach (var g in guards)
+            {
+                if (g.node == null) continue;
+                Vector3 tgt = g.route[g.wp % g.route.Length];
+                Vector3 dv = tgt - g.node.transform.position;
+                dv.y = 0f;
+                if (dv.magnitude < 0.4f) g.wp = (g.wp + 1) % g.route.Length;
+                else
+                {
+                    g.node.transform.position += dv.normalized * g.speed * dt;
+                    g.node.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(dv.x, dv.z) * Mathf.Rad2Deg, 0f);
+                }
+                Vector3 toP = pp - g.node.transform.position;
+                toP.y = 0f;
+                float dist = toP.magnitude;
+                Vector3 fwd = new Vector3(Mathf.Sin(g.node.transform.eulerAngles.y * Mathf.Deg2Rad), 0f,
+                                          Mathf.Cos(g.node.transform.eulerAngles.y * Mathf.Deg2Rad));
+                float rng = g.range;
+                if (root.player.mode == "foot" && root.player.attackT > 0f) rng *= 1.6f;
+                else if ((root.pad != null && root.pad.move.magnitude > 0.85f) || root.player.runToggle) rng *= 1.25f;
+                if (dist < rng && dist > 0.01f && Vector3.Dot(fwd, toP.normalized) > 0.5f && pp.y < 3f)
+                {
+                    if (LineClear(g.node.transform.position + new Vector3(0f, 1.55f, 0f), pp + new Vector3(0f, 1.1f, 0f)))
+                        seenBy = Mathf.Max(seenBy, Mathf.Clamp((rng - dist) / rng + 0.25f, 0.2f, 1f));
+                }
+            }
+            if (seenBy > 0f) detect = Mathf.Min(1f, detect + dt * 0.9f * seenBy);
+            else detect = Mathf.Max(0f, detect - dt * 0.35f);
+            if (detect >= 1f) { Fail("اتشافت!"); return; }
+
+            if (phase == "sneak")
+            {
+                if (Vector3.Distance(pp, W_GATE) < 3f || pp.x < 175f)
+                {
+                    SetPhase("ledger", "هات الدفتر من المخزن — العلامة الحمرا");
+                    SetTarget(W_LEDGER);
+                }
+            }
+            else if (phase == "ledger")
+            {
+                if (Vector3.Distance(pp, W_LEDGER) < 1.6f)
+                {
+                    haveItem = true;
+                    if (ledger != null) ledger.SetActive(false);
+                    if (ledgerGlow != null) ledgerGlow.SetActive(false);
+                    root.Toast("خدت الدفتر!");
+                    Debug.Log("MISSION M4 ledger taken detect=" + detect);
+                    SetPhase("escape", "اخرج من البيت بالدفتر من غير ما حد يشوفك");
+                    SetTarget(W_EXIT);
+                }
+            }
+            else if (phase == "escape")
+            {
+                if (pp.x > 186f && Vector3.Distance(pp, W_EXIT) < 4f)
+                {
+                    Debug.Log("MISSION M4 escaped unseen detect_end=" + detect);
+                    SetPhase("cut", "");
+                    CutTo(new Vector3(Hub.x - 3f, 0.16f, Hub.z - 2f), 0f, M4Done);
+                }
+            }
+        }
+
+        // is the straight line between two points clear of the compound walls?
+        bool LineClear(Vector3 a, Vector3 b)
+        {
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.01f) return true;
+            RaycastHit hit;
+            if (!Physics.Raycast(a, d / len, out hit, len)) return true;
+            if (root != null && root.player != null && hit.collider != null &&
+                hit.collider.transform.IsChildOf(root.player.transform)) return true;
+            return false;
+        }
+
+        void M4Done()
+        {
+            if (tod != null && !savedTodFixed)
+            {
+                tod.fixedTod = false;
+                tod.tod = savedTod;
+                tod.Apply();
+            }
+            else if (tod != null)
+            {
+                tod.tod = savedTod;
+                tod.fixedTod = savedTodFixed;
+                tod.Apply();
+            }
+            Succeed();
+        }
+
+        // ---- the wedding lane and Zaki's compound, his _build_zone4
+        void Zone4()
+        {
+            if (zone4) return;
+            zone4 = true;
+            Solid(new Vector3(190f, -0.02f, 250f), new Vector3(16f, 0.04f, 76f), new Color(0.24f, 0.23f, 0.22f));
+
+            var lampCols = new[] {
+                new Color(0.9f, 0.2f, 0.2f), new Color(0.95f, 0.8f, 0.2f),
+                new Color(0.2f, 0.7f, 0.4f), new Color(0.9f, 0.4f, 0.7f) };
+            int bi = 0;
+            for (int gz = -284; gz < -214; gz += 6, bi++)
+            {
+                float z = -gz;
+                Solid(new Vector3(181f, 3f, z), new Vector3(0.14f, 6f, 0.14f), new Color(0.3f, 0.3f, 0.32f));
+                Solid(new Vector3(199f, 3f, z), new Vector3(0.14f, 6f, 0.14f), new Color(0.3f, 0.3f, 0.32f));
+                Solid(new Vector3(190f, 5.8f, z), new Vector3(18f, 0.07f, 0.07f), new Color(0.25f, 0.2f, 0.2f));
+                var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                bulb.name = "bulb";
+                var bc = bulb.GetComponent<Collider>();
+                if (bc != null) Object.Destroy(bc);
+                bulb.transform.position = new Vector3(190f, 5.5f, z);
+                bulb.transform.localScale = Vector3.one * 0.56f;
+                var bmat = new Material(Shader.Find("Standard"));
+                bmat.color = lampCols[bi % 4];
+                bmat.EnableKeyword("_EMISSION");
+                bmat.SetColor("_EmissionColor", lampCols[bi % 4] * 2.2f);
+                bulb.GetComponent<MeshRenderer>().material = bmat;
+                if (bi % 2 == 0) NightLight(new Vector3(190f, 5f, z), lampCols[bi % 4], 2.2f, 12f);
+            }
+
+            // kosha stage and tent
+            Solid(new Vector3(190f, 0.4f, 236f), new Vector3(9f, 0.8f, 5f), new Color(0.55f, 0.12f, 0.15f));
+            Solid(new Vector3(190f, 2.4f, 238.4f), new Vector3(9f, 4f, 0.3f), new Color(0.9f, 0.75f, 0.25f));
+            for (int i = 0; i < 5; i++)
+                Solid(new Vector3(184.4f + i * 2.6f, 0.42f, 224f), Vector3.one * 1.3f, new Color(0.85f, 0.82f, 0.75f));
+
+            // Zaki's house: compound wall, storeroom at the back
+            var wc = new Color(0.62f, 0.56f, 0.46f);
+            Solid(new Vector3(176f, 1.7f, 270f), new Vector3(0.5f, 3.4f, 40f), wc);
+            Solid(new Vector3(160f, 1.7f, 290f), new Vector3(32f, 3.4f, 0.5f), wc);
+            Solid(new Vector3(144f, 1.7f, 270f), new Vector3(0.5f, 3.4f, 40f), wc);
+            Solid(new Vector3(160f, 1.7f, 250f), new Vector3(32f, 3.4f, 0.5f), wc);
+            var sc = new Color(0.45f, 0.4f, 0.34f);
+            Solid(new Vector3(155f, 1.6f, 262f), new Vector3(10f, 3.2f, 0.4f), sc);
+            Solid(new Vector3(155f, 1.6f, 252f), new Vector3(10f, 3.2f, 0.4f), sc);
+            Solid(new Vector3(150f, 1.6f, 257f), new Vector3(0.4f, 3.2f, 10f), sc);
+            Solid(new Vector3(160f, 1.6f, 259.5f), new Vector3(0.4f, 3.2f, 5f), sc);
+            Solid(new Vector3(155f, 3.3f, 257f), new Vector3(10.4f, 0.3f, 10.4f), new Color(0.4f, 0.36f, 0.3f));
+            foreach (var sp in new[] {
+                new Vector3(152.5f, 0.5f, 259f), new Vector3(153.8f, 0.5f, 259f), new Vector3(152.5f, 0.5f, 254f) })
+                Solid(sp, Vector3.one, new Color(0.7f, 0.62f, 0.45f));
+            foreach (var cp in new[] {
+                new Vector3(166f, 0.7f, 272f), new Vector3(168f, 0.7f, 272f), new Vector3(158f, 0.7f, 276f),
+                new Vector3(150f, 0.7f, 268f), new Vector3(168f, 0.7f, 258f) })
+                Solid(cp, new Vector3(1.8f, 1.4f, 1.8f), new Color(0.48f, 0.33f, 0.2f));
+            NightLight(new Vector3(158f, 3f, 256f), new Color(1f, 0.8f, 0.5f), 1.4f, 7f);
+            NightLight(new Vector3(162f, 4f, 272f), new Color(1f, 0.85f, 0.6f), 1.8f, 12f);
+            Debug.Log("MISSION zone4 built (wedding lane, compound, storeroom)");
+        }
+
         public void Succeed()
         {
             if (state != "active") return;
@@ -896,6 +1182,14 @@ namespace Elosta
             }
             m3foes.Clear();
             strip = 0f;
+            foreach (var g in guests) if (g != null) Object.Destroy(g);
+            guests.Clear();
+            foreach (var g in guards) if (g.node != null) Object.Destroy(g.node);
+            guards.Clear();
+            if (ledger != null) { Object.Destroy(ledger); ledger = null; }
+            if (ledgerGlow != null) { Object.Destroy(ledgerGlow); ledgerGlow = null; }
+            detect = 0f;
+            haveItem = false;
             meterOn = false;
             fare = 0f;
         }

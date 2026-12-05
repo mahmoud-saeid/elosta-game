@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Elosta
+{
+    // Port of main.gd's _tod_apply: the sun rides an arc across the day, the fog and
+    // ambient follow it, and the street lamps come on when the light drops.
+    public class Tod : MonoBehaviour
+    {
+        public Light sun;
+        public Material skyDay, skyNight;
+        public float tod = 0.33f;
+        public bool fixedTod;
+        public List<Light> lamps = new List<Light>();
+        public List<float> lampBase = new List<float>();
+
+        bool nightSkyOn;
+
+        void Start() { Apply(); }
+
+        void Update()
+        {
+            if (fixedTod) return;
+            float before = tod;
+            tod = Mathf.Repeat(tod + Time.deltaTime / 900f, 1f);
+            if (Mathf.Abs(tod - before) > 0.0004f) Apply();
+        }
+
+        public void Apply()
+        {
+            float elev = Mathf.Sin((tod - 0.25f) * Mathf.PI * 2f);
+            float day = Mathf.Clamp(elev * 1.8f + 0.30f, 0f, 1f);
+            float dusk = Mathf.Clamp(1f - Mathf.Abs(elev) * 5f, 0f, 1f);
+            float night = Mathf.Clamp(-elev * 2.2f, 0f, 1f);
+
+            if (sun != null)
+            {
+                float sx = -Mathf.Lerp(6f, 66f, Mathf.Clamp(elev, 0f, 1f));
+                float sy = -28f - 55f * (tod - 0.5f);
+                var gq = Quaternion.Euler(0f, sy, 0f) * Quaternion.Euler(sx, 0f, 0f);
+                Vector3 gdir = gq * new Vector3(0f, 0f, -1f);
+                sun.transform.rotation = Quaternion.LookRotation(new Vector3(gdir.x, gdir.y, -gdir.z));
+                var cDay = new Color(1f, 0.92f, 0.78f);
+                var cDusk = new Color(1f, 0.55f, 0.26f);
+                var cNight = new Color(0.55f, 0.66f, 0.92f);
+                sun.color = Color.Lerp(Color.Lerp(cDay, cDusk, dusk), cNight, night);
+                sun.intensity = Mathf.Lerp(0.26f, 0.88f, day);
+            }
+
+            RenderSettings.ambientIntensity = Mathf.Lerp(0.50f, 0.66f, day);
+            RenderSettings.fogColor = Color.Lerp(
+                Color.Lerp(new Color(0.88f, 0.8f, 0.66f), new Color(0.9f, 0.5f, 0.3f), dusk),
+                new Color(0.09f, 0.11f, 0.17f), night);
+            RenderSettings.fogDensity = Mathf.Lerp(0.0035f, 0.0050f, night);
+
+            bool wantNight = night > 0.45f;
+            if (skyDay != null && skyNight != null && wantNight != nightSkyOn)
+            {
+                RenderSettings.skybox = wantNight ? skyNight : skyDay;
+                nightSkyOn = wantNight;
+                DynamicGI.UpdateEnvironment();
+            }
+
+            for (int i = 0; i < lamps.Count && i < lampBase.Count; i++)
+            {
+                if (lamps[i] == null) continue;
+                lamps[i].intensity = Mathf.Lerp(0f, lampBase[i], Mathf.Clamp01(1f - day * 1.6f));
+            }
+        }
+    }
+}

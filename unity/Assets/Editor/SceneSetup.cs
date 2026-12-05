@@ -386,13 +386,13 @@ namespace Elosta
             root.pad = pad;
 
             // ---- mission giver at the hub, with his beam and ring ----
-            var people = new Dictionary<string, GameObject>();
+            var peopleTpl = new Dictionary<string, GameObject>();
             foreach (var pn in new[] { "Remy", "Kate", "Megan", "Alex" })
-                people[pn] = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + pn + ".glb");
+                peopleTpl[pn] = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + pn + ".glb");
             Transform giverT = null;
-            if (people["Remy"] != null)
+            if (peopleTpl["Remy"] != null)
             {
-                var gv = (GameObject)Object.Instantiate(people["Remy"]);
+                var gv = (GameObject)Object.Instantiate(peopleTpl["Remy"]);
                 gv.name = "giver";
                 gv.transform.position = new Vector3(MissionSystem.Hub.x, 0.16f, MissionSystem.Hub.z);
                 gv.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
@@ -445,7 +445,7 @@ namespace Elosta
 
             // the crowd models the missions spawn (the thief and the gang) ship as hidden
             // templates, each playing its own walk take
-            foreach (var fn in new[] { "punk", "worker", "casual_hoodie" })
+            foreach (var fn in new[] { "Remy", "Kate", "Megan", "Alex", "punk", "worker", "casual_hoodie", "casual_2", "suit" })
             {
                 var srcF = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + fn + ".glb");
                 if (srcF == null) { Debug.LogWarning("SETUP missing crowd model " + fn); continue; }
@@ -466,18 +466,25 @@ namespace Elosta
                 if (fan == null) fan = fo.AddComponent<Animator>();
                 if (fan.avatar == null) fan.avatar = AvatarBuilder.BuildGenericAvatar(fo, "");
                 fan.applyRootMotion = false;
-                AnimationClip fwalk = null;
-                foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/Game/h/" + fn + ".glb"))
-                    if (a is AnimationClip && a.name == "Walk") { fwalk = (AnimationClip)a; break; }
+                // the crowd models carry their own walk take; the four hero models get
+                // his A_Walk retargeted onto them, the same clip the street pedestrians use
+                AnimationClip fwalk = walkClips.ContainsKey(fn) ? walkClips[fn] : null;
+                if (fwalk == null)
+                {
+                    foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/Game/h/" + fn + ".glb"))
+                        if (a is AnimationClip && a.name == "Walk") { fwalk = (AnimationClip)a; break; }
+                }
+                if (fwalk == null) fwalk = RetargetWalk(fo, fn);
                 if (fwalk != null)
                 {
-                    fan.runtimeAnimatorController = BuildWalkController(fn, fwalk);
+                    // its own controller name, so it never rebuilds the street pedestrians'
+                    fan.runtimeAnimatorController = BuildWalkController("Tpl" + fn, fwalk);
                     fan.Play("Walk", 0, 0f);
                 }
                 else Debug.LogWarning("SETUP no walk take in " + fn);
                 wrap.transform.position = new Vector3(0f, -60f, 0f);
                 wrap.SetActive(false);
-                people[fn] = wrap;
+                peopleTpl[fn] = wrap;
                 Debug.Log("SETUP crowd template " + fn + " walk=" + (fwalk != null));
             }
 
@@ -564,9 +571,34 @@ namespace Elosta
             ms.microbusTemplate = busTpl;
             ms.sedanTemplate = sedanTpl;
             ms.hatchTemplate = hatchTpl;
-            ms.people = people;
+            ms.people = peopleTpl;
             root.missions = ms;
             Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));
+
+            // day and night, from main.gd's _tod_apply
+            var todGo = new GameObject("Tod");
+            var todC = todGo.AddComponent<Tod>();
+            var sunGo = GameObject.Find("Sun");
+            if (sunGo != null) todC.sun = sunGo.GetComponent<Light>();
+            todC.skyDay = RenderSettings.skybox;
+            if (todC.skyDay != null)
+            {
+                AssetDatabase.DeleteAsset("Assets/Scenes/SkyNight.mat");
+                var nightMat = new Material(todC.skyDay);
+                nightMat.SetColor("_HorizonCol", new Color(0.11f, 0.13f, 0.2f));
+                nightMat.SetFloat("_Exposure", 0.12f);
+                AssetDatabase.CreateAsset(nightMat, "Assets/Scenes/SkyNight.mat");
+                todC.skyNight = nightMat;
+            }
+            foreach (var pl in Object.FindObjectsOfType<Light>())
+            {
+                if (pl.type != LightType.Point) continue;
+                todC.lamps.Add(pl);
+                todC.lampBase.Add(pl.intensity);
+            }
+            todC.Apply();
+            ms.tod = todC;
+            Debug.Log("SETUP tod wired lamps=" + todC.lamps.Count + " sun=" + (todC.sun != null));
             pc.Play("Idle");
 
             // combat wiring: every pedestrian reports to the game root

@@ -23,6 +23,7 @@ public class HudState
     public string m_title = "", m_obj = "", m_banner = "", m_fail = "";
     public float m_timer = -1f, m_meter = -1f;
     public float m_fade = 0f;
+    public float m_strip = -1f, m_detect = -1f;
 }
 
 // Port of hud.gd. Coordinates are Godot canvas units (1280x720 reference, y down).
@@ -217,6 +218,25 @@ public class Hud : MonoBehaviour
             {
                 Panel(m2, s, "العداد: " + ArNum((int)Mathf.Round(m.m_meter)) + " ج", y, 24, C(0.62f, 1f, 0.52f), 24f, 38f);
                 y += 42f;
+            }
+            // mission four's attention bar
+            if (m.m_detect >= 0f)
+            {
+                float bw = 260f, bx = s.x * 0.5f - bw * 0.5f;
+                m2.Rect(bx, y, bw, 20f, C(0, 0, 0, 0.6f));
+                m2.Rect(bx + 2f, y + 2f, (bw - 4f) * Mathf.Clamp01(m.m_detect), 16f,
+                    C(1f, 0.25f + 0.5f * (1f - m.m_detect), 0.1f));
+                m2.RectOutline(bx, y, bw, 20f, 2f, C(1, 1, 1, 0.5f));
+                m2.Text(bx, y + 40f, "الانتباه", 18, C(1f, 0.9f, 0.7f), 1, bw);
+                y += 48f;
+            }
+            // mission three's strip bar
+            if (m.m_strip >= 0f)
+            {
+                float bw2 = 260f, bx2 = s.x * 0.5f - bw2 * 0.5f;
+                m2.Rect(bx2, y, bw2, 20f, C(0, 0, 0, 0.6f));
+                m2.Rect(bx2 + 2f, y + 2f, (bw2 - 4f) * Mathf.Clamp01(m.m_strip), 16f, C(0.85f, 0.3f, 0.1f));
+                m2.RectOutline(bx2, y, bw2, 20f, 2f, C(1, 1, 1, 0.5f));
             }
         }
         if (m.m_state == "success" && !string.IsNullOrEmpty(m.m_banner))
