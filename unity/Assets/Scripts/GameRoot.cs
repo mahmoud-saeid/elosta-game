@@ -168,8 +168,18 @@ namespace Elosta
             float ry = driveCar.transform.eulerAngles.y * Mathf.Deg2Rad;
             Vector3 side = new Vector3(Mathf.Cos(ry), 0f, -Mathf.Sin(ry)) * 2f;
             Vector3 p = driveCar.transform.position + side;
-            float gz = Mathf.Clamp(-p.z, -70f, halfLen - 1f);
-            player.transform.position = new Vector3(Mathf.Clamp(p.x, -8.5f, 8.5f), 0.05f, -gz);
+            // the street is narrow, the side zones (alley, yard) are not
+            float pgz = -p.z;
+            if (pgz > -70f)
+            {
+                pgz = Mathf.Clamp(pgz, -70f, halfLen - 1f);
+                player.transform.position = new Vector3(Mathf.Clamp(p.x, -8.5f, 8.5f), 0.05f, -pgz);
+            }
+            else
+            {
+                pgz = Mathf.Clamp(pgz, -286f, -70f);
+                player.transform.position = new Vector3(Mathf.Clamp(p.x, -226f, 226f), 0.05f, -pgz);
+            }
             if (playerModel != null) playerModel.gameObject.SetActive(true);
             driveCar.enabled = true;
             driveCar = null;

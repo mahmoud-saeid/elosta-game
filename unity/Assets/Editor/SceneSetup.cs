@@ -443,6 +443,44 @@ namespace Elosta
                 ringGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
+            // the crowd models the missions spawn (the thief and the gang) ship as hidden
+            // templates, each playing its own walk take
+            foreach (var fn in new[] { "punk", "worker", "casual_hoodie" })
+            {
+                var srcF = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + fn + ".glb");
+                if (srcF == null) { Debug.LogWarning("SETUP missing crowd model " + fn); continue; }
+                var wrap = new GameObject("Tpl_" + fn);
+                var fo = (GameObject)Object.Instantiate(srcF);
+                fo.name = fn;
+                fo.transform.SetParent(wrap.transform, false);
+                var fr = fo.GetComponentsInChildren<Renderer>();
+                if (fr.Length > 0)
+                {
+                    Bounds fb = fr[0].bounds;
+                    foreach (var r in fr) fb.Encapsulate(r.bounds);
+                    float fsc = fb.size.y > 0.01f ? 1.76f / fb.size.y : 1f;
+                    fo.transform.localScale = Vector3.one * fsc;
+                    fo.transform.localPosition = new Vector3(0f, -fb.min.y * fsc, 0f);
+                }
+                var fan = fo.GetComponentInChildren<Animator>();
+                if (fan == null) fan = fo.AddComponent<Animator>();
+                if (fan.avatar == null) fan.avatar = AvatarBuilder.BuildGenericAvatar(fo, "");
+                fan.applyRootMotion = false;
+                AnimationClip fwalk = null;
+                foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/Game/h/" + fn + ".glb"))
+                    if (a is AnimationClip && a.name == "Walk") { fwalk = (AnimationClip)a; break; }
+                if (fwalk != null)
+                {
+                    fan.runtimeAnimatorController = BuildWalkController(fn, fwalk);
+                    fan.Play("Walk", 0, 0f);
+                }
+                else Debug.LogWarning("SETUP no walk take in " + fn);
+                wrap.transform.position = new Vector3(0f, -60f, 0f);
+                wrap.SetActive(false);
+                people[fn] = wrap;
+                Debug.Log("SETUP crowd template " + fn + " walk=" + (fwalk != null));
+            }
+
             // the mission sedan is cloned at runtime too, and painted per spawn
             GameObject sedanTpl = null;
             var sedanSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/sedan.glb");
@@ -461,6 +499,25 @@ namespace Elosta
                 sedanTpl.transform.position = new Vector3(0f, sy, 0f);
                 sedanTpl.SetActive(false);
                 Debug.Log("SETUP sedan template ready");
+            }
+
+            GameObject hatchTpl = null;
+            var hatchSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/hatch.glb");
+            if (hatchSrc != null)
+            {
+                hatchTpl = (GameObject)Object.Instantiate(hatchSrc);
+                hatchTpl.name = "HatchTemplate";
+                var hr = hatchTpl.GetComponentsInChildren<Renderer>();
+                float hy = -60f;
+                if (hr.Length > 0)
+                {
+                    Bounds hb = hr[0].bounds;
+                    foreach (var r in hr) hb.Encapsulate(r.bounds);
+                    hy = -60f - hb.min.y;
+                }
+                hatchTpl.transform.position = new Vector3(0f, hy, 0f);
+                hatchTpl.SetActive(false);
+                Debug.Log("SETUP hatch template ready");
             }
 
             // the mission bus is cloned at runtime, so it ships as a hidden template
@@ -506,6 +563,7 @@ namespace Elosta
             ms.ring = ringGo;
             ms.microbusTemplate = busTpl;
             ms.sedanTemplate = sedanTpl;
+            ms.hatchTemplate = hatchTpl;
             ms.people = people;
             root.missions = ms;
             Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));

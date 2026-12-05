@@ -22,6 +22,7 @@ public class HudState
     public string m_state = "";
     public string m_title = "", m_obj = "", m_banner = "", m_fail = "";
     public float m_timer = -1f, m_meter = -1f;
+    public float m_fade = 0f;
 }
 
 // Port of hud.gd. Coordinates are Godot canvas units (1280x720 reference, y down).
@@ -279,6 +280,9 @@ public class Hud : MonoBehaviour
             m2.Rect(0, 0, s.x, s.y, C(0.3f, 0, 0, 0.6f));
             m2.Text(0, s.y / 2f, "مُتّ!", 80, C(1, 0.3f, 0.2f), 1, s.x);
         }
+
+        // the scene cut his missions.gd fades through
+        if (m.m_fade > 0f) m2.Rect(0, 0, s.x, s.y, C(0f, 0f, 0f, Mathf.Clamp01(m.m_fade)));
     }
 
     void DrawTitle(Mesh2 m2, Vector2 s)
