@@ -61,6 +61,25 @@ namespace Elosta
         }
 
         // glTFast materials are PBR shaders: the tint property is _BaseColor, not _Color.
+        static readonly HashSet<string> DumpedShaders = new HashSet<string>();
+
+        // glTFast builds its own materials, and the colour property differs between its
+        // shader variants. Set every name it might use and dump the real property list once.
+        static void PaintColour(Material mat, Color c)
+        {
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
+            if (mat.HasProperty("_BaseColorFactor")) mat.SetColor("_BaseColorFactor", c);
+            if (DumpedShaders.Add(mat.shader.name))
+            {
+                var sb = new System.Text.StringBuilder();
+                int n = UnityEditor.ShaderUtil.GetPropertyCount(mat.shader);
+                for (int k = 0; k < n; k++)
+                    sb.Append(UnityEditor.ShaderUtil.GetPropertyName(mat.shader, k)).Append(" ");
+                Debug.Log("SETUP shader " + mat.shader.name + " props: " + sb);
+            }
+        }
+
         static void SetColor(Material mat, Color c)
         {
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
@@ -190,7 +209,11 @@ namespace Elosta
                             }
                             else if (mn.Contains("body_pbr") || mn.Contains("_paint"))
                             {
-                                SetColor(mat, Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f));
+                                Color pc = Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f);
+                                PaintColour(mat, pc);
+                                Debug.Log("SETUP paint " + kinds[i] + " mat " + mat.name + " want " + pc.ToString("F2")
+                                    + " now " + (mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor").ToString("F2") : "n/a")
+                                    + " tex " + (mat.HasProperty("_BaseMap") ? (mat.GetTexture("_BaseMap") != null ? "BaseMap" : "-") : (mat.mainTexture != null ? "main" : "-")));
                                 SetGloss(mat, 0.4f); SetMetallic(mat, 0.28f);
                             }
                             else if (mn.Contains("glass"))
