@@ -122,6 +122,14 @@ namespace Elosta
                 if (walk == null || c.length > walk.length) walk = c;
             }
             Debug.Log("SETUP clips " + name + ": " + names);
+            if (walk != null)
+            {
+                var binds = AnimationUtility.GetCurveBindings(walk);
+                var b = new System.Text.StringBuilder();
+                for (int k = 0; k < binds.Length && k < 3; k++)
+                    b.Append(binds[k].path).Append(" | ");
+                Debug.Log("SETUP bind " + name + " (" + binds.Length + " curves): " + b);
+            }
             if (walk == null) { Debug.LogWarning("SETUP no walk clip for " + name); return ctrl; }
             walk.wrapMode = WrapMode.Loop;
             ctrl.AddMotion(walk);
@@ -294,6 +302,21 @@ namespace Elosta
                 var an = npc.GetComponentInChildren<Animator>();
                 if (an == null) an = npc.AddComponent<Animator>();
                 if (an.avatar == null) an.avatar = AvatarFor("Assets/Game/h/" + nm + ".glb");
+                if (an.avatar == null)
+                {
+                    // glTFast leaves the avatar null, so build a generic one from the rig
+                    // and save it, otherwise the walk clip has nothing to bind to.
+                    var av = AvatarBuilder.BuildGenericAvatar(npc, "");
+                    if (av != null)
+                    {
+                        string ap = "Assets/Scenes/" + nm + "Avatar_" + i + ".asset";
+                        AssetDatabase.DeleteAsset(ap);
+                        AssetDatabase.CreateAsset(av, ap);
+                        an.avatar = av;
+                        Debug.Log("SETUP avatar built for " + nm + " valid=" + av.isValid + " human=" + av.isHuman);
+                    }
+                    else Debug.LogWarning("SETUP avatar build failed for " + nm);
+                }
                 an.applyRootMotion = false;
                 an.runtimeAnimatorController = BuildWalkController(nm);
                 Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
