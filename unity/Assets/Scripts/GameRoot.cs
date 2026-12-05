@@ -251,13 +251,6 @@ namespace Elosta
             Debug.Log("PHOTO taken n=" + photoN);
         }
 
-        public void Toast(string text)
-        {
-            if (hud == null) return;
-            hud.st.msg = text;
-            hud.st.msg_t = 2.5f;
-        }
-
         void UpdatePrompt()
         {
             if (hud == null || player == null) return;
