@@ -18,6 +18,7 @@ namespace Elosta
         {
             ConfigurePlayer();
             EnsureScene();
+            EnsureTextureFormats();
 
             // the list of narration moments, so the script can be written against the game itself
             try
@@ -48,6 +49,36 @@ namespace Elosta
             {
                 EditorApplication.Exit(1);
             }
+        }
+
+        // Unity will import a texture uncompressed, with no warning, when the requested block
+        // format cannot be used (a 6x6 block does not divide 2048, and mips need a power of two).
+        // That silently cost 470 MB in an earlier build, so every texture this project owns is
+        // checked and re-imported here, and the result of each check is printed.
+        static void EnsureTextureFormats()
+        {
+            string[] roots = { "Assets/Game/v2", "Assets/Game/tex" };
+            int fixedCount = 0, seen = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", roots))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (ti == null) continue;
+                seen++;
+                var want = ModelTextureImport.FormatFor(path);
+                int wantMax = ModelTextureImport.MaxFor(path);
+                var now = ti.GetPlatformTextureSettings("Android");
+                if (!now.overridden || now.format != want || now.maxTextureSize != wantMax)
+                {
+                    ModelTextureImport.Apply(ti, path);
+                    ti.SaveAndReimport();
+                    fixedCount++;
+                    now = ti.GetPlatformTextureSettings("Android");
+                }
+                Console.WriteLine("[elosta] tex " + path + " over=" + now.overridden + " fmt=" + now.format
+                                  + " max=" + now.maxTextureSize);
+            }
+            Console.WriteLine("[elosta] texture formats: " + seen + " checked, " + fixedCount + " re-imported");
         }
 
         static void ConfigurePlayer()
