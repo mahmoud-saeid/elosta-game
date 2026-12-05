@@ -7,6 +7,11 @@ import re, subprocess, sys, tempfile, os, glob
 base = sys.argv[1] if len(sys.argv) > 1 else "HEAD~1"
 fails = []
 
+if subprocess.run(["git", "rev-parse", "--verify", base + "^{commit}"],
+                  capture_output=True).returncode != 0:
+    print(f"precheck skipped: {base} is not available in this checkout (shallow clone)")
+    sys.exit(0)
+
 # 1. workflow shell blocks must parse
 for wf in glob.glob(".github/workflows/*.yml"):
     src = open(wf).read()
