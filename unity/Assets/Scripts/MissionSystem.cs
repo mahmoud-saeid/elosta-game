@@ -1102,6 +1102,12 @@ namespace Elosta
         }
 
         // the frame check builds a zone without a mission running, so its geometry can be seen
+        public void SpawnWeddingForShot()
+        {
+            Zone4();
+            M4Enter();
+        }
+
         public void BuildZoneForShot(int i)
         {
             if (i == 3) Zone3();

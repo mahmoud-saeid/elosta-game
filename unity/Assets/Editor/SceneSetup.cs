@@ -753,9 +753,10 @@ namespace Elosta
 
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
-                    playerGo.transform.position = new Vector3(190f, 0.05f, 268f);
-                    rigT.position = new Vector3(190f, 4.2f, 276f);
-                    rigT.LookAt(new Vector3(190f, 2.2f, 250f));
+                    ms.SpawnWeddingForShot();
+                    playerGo.transform.position = new Vector3(190f, 0.05f, 278f);
+                    rigT.position = new Vector3(190f, 3.0f, 281f);
+                    rigT.LookAt(new Vector3(190f, 1.6f, 250f));
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_zone4.png", 1280, 720);
                     Debug.Log("SETUP zone4 frame at night");
                 }
