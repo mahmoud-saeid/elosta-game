@@ -20,6 +20,7 @@ namespace Elosta
         public List<float> lampBase = new List<float>();
 
         bool nightSkyOn;
+        static bool logged;
         ReflectionProbe probe;
 
         void Start()
@@ -71,6 +72,14 @@ namespace Elosta
                 new Color(0.09f, 0.11f, 0.17f), night);
             RenderSettings.fogDensity = Mathf.Lerp(0.0016f, 0.0032f, night);
 
+            if (!logged)
+            {
+                logged = true;
+                Debug.Log("TOD sun=" + (sun != null ? sun.intensity : -1f) + " amb=" + RenderSettings.ambientIntensity
+                    + " fog=" + RenderSettings.fogDensity + " fogcol=" + RenderSettings.fogColor
+                    + " sky=" + (RenderSettings.skybox != null ? RenderSettings.skybox.name : "null")
+                    + " skyexp=" + (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Exposure") ? RenderSettings.skybox.GetFloat("_Exposure") : -1f));
+            }
             bool wantNight = night > 0.45f;
             if (skyDay != null && skyNight != null && wantNight != nightSkyOn)
             {

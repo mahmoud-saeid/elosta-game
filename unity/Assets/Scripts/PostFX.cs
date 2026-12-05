@@ -19,6 +19,7 @@ namespace Elosta
         public float warmth = 0.07f;
 
         Camera cam;
+        static bool logged;
 
         void OnEnable()
         {
@@ -29,6 +30,12 @@ namespace Elosta
         void OnRenderImage(RenderTexture src, RenderTexture dst)
         {
             if (mat == null) { Graphics.Blit(src, dst); return; }
+            if (!logged)
+            {
+                logged = true;
+                Debug.Log("POSTFX active on " + cam.name + " mat=" + mat.name + " shader=" + mat.shader.name
+                    + " exposure=" + exposure + " bloom=" + bloom + " ao=" + ao + " contrast=" + contrast);
+            }
 
             int w = Mathf.Max(1, src.width / 2), h = Mathf.Max(1, src.height / 2);
             var a = RenderTexture.GetTemporary(w, h, 0, src.format);
