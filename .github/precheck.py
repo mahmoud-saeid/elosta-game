@@ -47,8 +47,19 @@ cands = set()
 for l in added:
     for m in pat.finditer(l):
         cands.add(m.group(1) or m.group(2))
+# C# keywords and built-in type aliases are never symbols that need a declaration. Without
+# them "!string.IsNullOrEmpty(x)" reads as a use of a symbol called "string" and stops the run
+# before Unity is even opened.
 skip = {"this", "base", "true", "false", "null", "void", "var", "return", "else", "case",
-        "using", "yield", "break", "catch", "while", "throw", "await", "async"}
+        "using", "yield", "break", "catch", "while", "throw", "await", "async",
+        "string", "int", "float", "bool", "double", "long", "char", "byte", "object",
+        "decimal", "short", "uint", "ulong", "ushort", "sbyte", "dynamic", "nameof",
+        "typeof", "sizeof", "default", "new", "is", "as", "in", "out", "ref", "params",
+        "lock", "fixed", "goto", "checked", "unchecked", "stackalloc", "when", "and", "or",
+        "not", "with", "get", "set", "record", "partial", "sealed", "override", "virtual",
+        "abstract", "readonly", "const", "static", "public", "private", "internal", "protected",
+        "foreach", "switch", "continue", "finally", "delegate", "event", "interface", "struct",
+        "enum", "class", "namespace", "extern", "unsafe", "volatile", "implicit", "explicit"}
 for c in sorted(cands - skip):
     decl = re.compile(r"(?:^|[\s(,])(?:public|private|internal|protected|static|readonly|const|\s)*[\w<>\[\],\.]+\s+" + re.escape(c) + r"\s*(?:[=;,){])", re.M)
     hits = subprocess.run(["grep", "-rEl", "--include=*.cs", r"\b" + c + r"\b", "unity/Assets"],
