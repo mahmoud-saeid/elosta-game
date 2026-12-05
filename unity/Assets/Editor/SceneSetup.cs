@@ -63,8 +63,8 @@ namespace Elosta
         // glTFast materials are PBR shaders: the tint property is _BaseColor, not _Color.
         static void SetColor(Material mat, Color c)
         {
-            if (mat.HasProperty("_BaseColor")) mat.SetProperty("_BaseColor", c);
-            if (mat.HasProperty("_Color")) mat.SetProperty("_Color", c);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
         }
 
         static void SetGloss(Material mat, float v)
