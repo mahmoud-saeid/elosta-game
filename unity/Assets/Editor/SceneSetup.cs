@@ -884,6 +884,20 @@ namespace Elosta
                 Object.DestroyImmediate(cube);
             }
 
+            // The pale band sits where the strip between the pavement edge and the building line
+            // projects. If that strip has no ground under it, the band is the background showing
+            // through a hole. Clear to magenta with no skybox and no HUD: whatever turns magenta is
+            // a gap in the world rather than a wall.
+            {
+                var sky = RenderSettings.skybox;
+                var cf = cam.clearFlags; var bg = cam.backgroundColor;
+                RenderSettings.skybox = null;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(1f, 0f, 1f, 1f);
+                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_hole.png", 640, 360);
+                cam.clearFlags = cf; cam.backgroundColor = bg; RenderSettings.skybox = sky;
+            }
+
             // driving check: the same street with the player behind the wheel of a car.
             // Only for the frame pass, never saved into the scene the build ships.
             if (!save)
