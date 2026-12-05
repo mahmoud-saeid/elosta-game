@@ -136,8 +136,12 @@ public partial class Hud
             {
                 m2.Circle(px, py, 10f, C(0, 0, 0, 0.6f));
                 m2.Circle(px, py, 6.5f, CC(pin.col));
-                if (pin.x >= 0f) m2.Text(px + 12f, py + 6f, pin.name, 16, C(1, 1, 1, 0.95f), 0, 130f);
-                else m2.Text(px - 142f, py + 6f, pin.name, 16, C(1, 1, 1, 0.95f), 2, 130f);
+                // deviation from hud.gd:323, approved: his label box (130 wide, ending 12px left of
+                // the pin when the pin is west of zero) runs past the panel edge for a pin in the
+                // western third, which clips the name. Same box, same alignment, clamped inside the map.
+                float boxX = pin.x >= 0f ? px + 12f : px - 142f;
+                boxX = Mathf.Clamp(boxX, a.x + 4f, a.x + a.width - 134f);
+                m2.Text(boxX, py + 6f, pin.name, 16, C(1, 1, 1, 0.95f), pin.x >= 0f ? 0 : 2, 130f);
             }
             else m2.Circle(px, py, 4f, CC(pin.col));
         }
@@ -218,7 +222,11 @@ public partial class Hud
         Rect r = PF(s);
         var outRows = new List<Row>();
         int n = Mathf.Min(pins.Count, 10);
-        float avail = r.height - 118f;
+        // deviation from hud.gd:390, approved: his avail (panel height - 118) puts the last row's
+        // bottom edge on the footer's baseline drawn at hud.gd:403, so the footer prints over row ten.
+        // The footer's own 26 px come out of the row area instead of a row, so all ten destinations
+        // stay on the list. At 620 the row height goes 42.2 -> 39.6, still above his 38 floor.
+        float avail = r.height - 144f;
         float rh = Mathf.Clamp(avail / (float)n - 8f, 38f, 54f);
         float ry = r.y + 104f;
         for (int i = 0; i < n; i++)

@@ -233,7 +233,7 @@ namespace Elosta
             };
             for (int i = 0; i < kinds.Length; i++)
             {
-                var srcCar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/" + kinds[i] + ".glb");
+                var srcCar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/" + kinds[i] + ".gltf");
                 if (srcCar == null) { Debug.LogWarning("SETUP missing car " + kinds[i]); continue; }
                 var car = (GameObject)Object.Instantiate(srcCar);
                 car.name = "car_" + kinds[i] + "_" + i;
@@ -502,7 +502,7 @@ namespace Elosta
 
             // the mission sedan is cloned at runtime too, and painted per spawn
             GameObject sedanTpl = null;
-            var sedanSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/sedan.glb");
+            var sedanSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/sedan.gltf");
             if (sedanSrc != null)
             {
                 sedanTpl = (GameObject)Object.Instantiate(sedanSrc);
@@ -521,7 +521,7 @@ namespace Elosta
             }
 
             GameObject hatchTpl = null;
-            var hatchSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/hatch.glb");
+            var hatchSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/hatch.gltf");
             if (hatchSrc != null)
             {
                 hatchTpl = (GameObject)Object.Instantiate(hatchSrc);
@@ -541,7 +541,7 @@ namespace Elosta
 
             // the mission bus is cloned at runtime, so it ships as a hidden template
             GameObject busTpl = null;
-            var busSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/microbus.glb");
+            var busSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/microbus.gltf");
             if (busSrc != null)
             {
                 busTpl = (GameObject)Object.Instantiate(busSrc);
@@ -631,7 +631,7 @@ namespace Elosta
 
             // police cars are cloned at runtime, so the model ships in the scene as a
             // hidden template rather than a prefab the build cannot see.
-            var policeSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/police.glb");
+            var policeSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/police.gltf");
             if (policeSrc != null)
             {
                 var tpl = (GameObject)Object.Instantiate(policeSrc);
@@ -813,6 +813,11 @@ namespace Elosta
                     rigT.position = new Vector3(MissionSystem.Hub.x - 6.4f, 3.2f, MissionSystem.Hub.z + 7.6f);
                     rigT.LookAt(new Vector3(MissionSystem.Hub.x, 1.4f, MissionSystem.Hub.z));
                     hud.st.prompt = "مهمة ١: يوم أول في الحارة";
+                    if (model != null)
+                    {
+                        var pa = model.GetComponentInChildren<Animator>();
+                        if (pa != null && pa.runtimeAnimatorController != null) { pa.Play("Walk", 0, 0.42f); pa.Update(0f); }
+                    }
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_hud_1600.png", 1600, 720);
                     Debug.Log("SETUP wide HUD frame 1600x720");
                 }
