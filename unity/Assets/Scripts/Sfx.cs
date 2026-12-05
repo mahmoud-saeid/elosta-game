@@ -25,6 +25,9 @@ namespace Elosta
         int vendLast = -1;
         float copBarkAt = -100f;   // his cop_bark_ms
         int taxiLast = -1;
+        readonly List<Car> traffic = new List<Car>();
+        float sirenSeen = -100f;
+        int sirenFrame = -1;
         readonly Dictionary<Npc, float> npcBark = new Dictionary<Npc, float>();
 
         public static float Lin(float db) { return db <= -79f ? 0f : Mathf.Pow(10f, db / 20f); }
@@ -112,18 +115,25 @@ namespace Elosta
                 chase.volume = Lin(chaseDb);
             }
 
-            // traffic horn: his horn_t is counted down once per traffic car per frame inside the
-            // traffic loop (main.gd 3500-3506), so with six cars it runs six times fast. Kept as is.
+            // traffic horn: ONE street timer, 6 to 16 s, and the horn comes from one moving car.
+            // In main.gd the timer is counted down inside the per-car loop, so six cars ran it six
+            // times fast; that is a timer bug, not the intent, and is not copied.
+            traffic.Clear();
             foreach (var c in Car.All)
+                if (c != null && !c.parked && c.enabled) traffic.Add(c);
+            if (traffic.Count > 0)
             {
-                if (c == null || c.parked || !c.enabled) continue;
                 hornT -= dt;
                 if (hornT <= 0f)
                 {
                     hornT = Random.Range(6f, 16f);
-                    Shot("horn", c.transform.position + new Vector3(0f, 0.9f, 0f), -11f, 48f);
+                    var hc = traffic[Random.Range(0, traffic.Count)];
+                    Shot("horn", hc.transform.position + new Vector3(0f, 0.9f, 0f), -11f, 48f);
                 }
             }
+
+            // the siren stops when no cop has called it for a moment, i.e. the pursuit is over
+            if (siren != null && siren.isPlaying && Time.time - sirenSeen > 0.5f) siren.Stop();
 
             // the vendor: every 12 to 20 s, when the player is within 18 m of the stall at Godot
             // (6.4, 1.6, -14), a different one of four lines
@@ -207,13 +217,19 @@ namespace Elosta
             Shot(Random.value < 0.5f ? "voice/cop1" : "voice/cop2", pos + new Vector3(0f, 1.6f, 0f), -12f, 30f);
         }
 
-        // main.gd starts the siren the first time a cop is in the loop and positions it on that cop
-        // then; it is never stopped or moved afterwards. Same here.
+        // The siren rides on a chasing cop and stops when none is left. (main.gd starts it once and
+        // never stops or moves it; that is not copied.) Every chasing cop calls this each frame, the
+        // first call in a frame places it, and the siren stops half a second after the calls stop.
         public static void SirenFrom(Vector3 pos)
         {
-            if (I == null || I.siren == null || I.siren.clip == null || I.siren.isPlaying) return;
-            I.siren.transform.position = pos + new Vector3(0f, 1.7f, 0f);
-            I.siren.Play();
+            if (I == null || I.siren == null || I.siren.clip == null) return;
+            I.sirenSeen = Time.time;
+            if (I.sirenFrame != Time.frameCount)
+            {
+                I.sirenFrame = Time.frameCount;
+                I.siren.transform.position = pos + new Vector3(0f, 1.7f, 0f);
+            }
+            if (!I.siren.isPlaying) I.siren.Play();
         }
 
         // the engine follows the driven car, pitch 0.65 at rest to 1.8 at 22 m/s
