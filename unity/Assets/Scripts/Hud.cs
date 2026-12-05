@@ -110,8 +110,12 @@ public partial class Hud : MonoBehaviour
             q.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(-0.5f, 0.5f, 0) };
             q.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
             q.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            q.colors = new[] { Color.white, Color.white, Color.white, Color.white };
             photoMf.sharedMesh = q;
-            var mat = new Material(Shader.Find("Unlit/Texture"));
+            // the material lives in Resources so the photo shader is in the build even though
+            // the quad is made at runtime; Unlit/Texture is only a fallback
+            var proto = Resources.Load<Material>("PhotoMat");
+            var mat = proto != null ? new Material(proto) : new Material(Shader.Find("Unlit/Texture"));
             mat.mainTexture = photoTex;
             photoMr.sharedMaterial = mat;
             photoMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
