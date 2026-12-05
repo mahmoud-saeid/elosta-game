@@ -24,14 +24,14 @@ namespace Elosta
         [System.NonSerialized] public string attackName = "";
 
         CharacterController cc;
-        Animation anim;
+        Animator animator;
         float vy;
         float stepT;
 
         void Awake()
         {
             cc = GetComponent<CharacterController>();
-            if (model != null) anim = model.GetComponent<Animation>();
+            if (model != null) animator = model.GetComponent<Animator>();
             if (rig == null) rig = FindObjectOfType<CameraRig>();
             if (pad == null) pad = FindObjectOfType<TouchPad>();
         }
@@ -46,14 +46,13 @@ namespace Elosta
 
         public void Play(string n, float speed = 1f)
         {
-            if (anim == null) return;
+            if (animator == null || animator.runtimeAnimatorController == null) return;
             if (curAnim != n)
             {
                 curAnim = n;
-                if (anim.GetClip(n) != null) anim.CrossFade(n, 0.18f);
+                animator.CrossFade(n, 0.18f);
             }
-            AnimationState st = anim[curAnim];
-            if (st != null) st.speed = speed;
+            animator.speed = speed;
         }
 
         void Update()
