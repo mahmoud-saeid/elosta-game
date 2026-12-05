@@ -21,7 +21,7 @@ public class ModelTextureImport : AssetPostprocessor
     public static bool IsOurs(string path)
     {
         return path.StartsWith("Assets/Game/v2/") || path.StartsWith("Assets/Game/tex/")
-               || path.StartsWith("Assets/Game/kit/");
+               || path.StartsWith("Assets/Game/kit/") || path.StartsWith("Assets/Game/trees/");
     }
 
     public static bool IsDataMap(string path)
@@ -52,7 +52,8 @@ public class ModelTextureImport : AssetPostprocessor
         ti.textureType = TextureImporterType.Default;
         ti.mipmapEnabled = true;
         ti.maxTextureSize = max;
-        ti.wrapMode = path.StartsWith("Assets/Game/kit/") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+        ti.wrapMode = (path.StartsWith("Assets/Game/kit/") || path.StartsWith("Assets/Game/trees/"))
+            ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
         ti.textureCompression = TextureImporterCompression.CompressedHQ;
         ti.sRGBTexture = !data;
 

@@ -217,3 +217,15 @@ https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
 - assets/anim/sit.tres - Mixamo 'Sitting Idle' clip retargeted at runtime (derived, not a raw Mixamo file).
 - assets/sfx/*.ogg - see CREDITS.md for author and licence per file.
 - assets/t/*, assets/f/*, assets/boss/* - project textures and fonts (Noto Kufi Arabic, SIL OFL 1.1).
+
+## unity/Assets/Game/trees - street trees (generated for this project)
+
+Geometry and textures generated procedurally for this project, no third-party material.
+Each model carries an LOD0 set and an LOD1 set; the LOD1 nodes are switched off in the scene.
+
+| file | contents |
+|---|---|
+| unity/Assets/Game/trees/tree_ficus_round.gltf / .bin | ficus, round canopy, 712 triangles LOD0, 242 LOD1 |
+| unity/Assets/Game/trees/tree_ficus_broad.gltf / .bin | ficus, broad canopy, 772 triangles LOD0, 278 LOD1 |
+| unity/Assets/Game/trees/tree_leaf_atlas.png | leaf atlas 1024, alpha cutout |
+| unity/Assets/Game/trees/tree_bark.png | bark 256 |

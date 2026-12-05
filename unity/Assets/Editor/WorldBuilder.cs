@@ -211,6 +211,11 @@ public static class WorldBuilder
         var world = JsonUtility.FromJson<World>(json);
         var root = new GameObject("Street");
         int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0;
+        // his street tree is a bark cylinder with three foliage spheres round it, and every tree
+        // sits on a 2.6 m trunk at x = +/-6.6. The parts are dropped and a real tree is planted
+        // on the same foot after the node loop.
+        var treeBases = new List<Vector3>();
+        int treeParts = 0;
 
         // ---- the modeller's street kit replaces the avenue blocks ----
         // A block is the body box, the facade and shop quads in front of it, the shop fittings,
@@ -281,6 +286,16 @@ public static class WorldBuilder
                 nlab++;
                 continue;
             }
+            // the bark cylinder and the three foliage spheres are one tree; the trunk carries the
+            // foot, so remember it here and skip both
+            if (n.kind == "mesh" && n.mat != null && !string.IsNullOrEmpty(n.mat.tex)
+                && (n.mat.tex.Contains("gen_3316738643") || n.mat.tex.Contains("gen_957964615")))
+            {
+                if (n.mat.tex.Contains("gen_957964615"))
+                    treeBases.Add(new Vector3(n.xf.p[0], 0f, -n.xf.p[2]));
+                treeParts++;
+                continue;
+            }
             if (n.kind == "mesh")
             {
                 var go = new GameObject(n.name);
@@ -334,6 +349,47 @@ public static class WorldBuilder
             else if (n.kind == "label") nlab++;
         }
         Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " cols=" + nc + " scenes=" + ns + " labels=" + nlab);
+
+        // ---- his trees, as a tree ----
+        // Both ficus models carry their own LOD1, which stays off: thirteen trees at 712
+        // triangles is under ten thousand triangles, well inside the phone's budget, and a
+        // second copy of every tree would only cost memory.
+        var ficus = new[]
+        {
+            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/trees/tree_ficus_round.gltf"),
+            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/trees/tree_ficus_broad.gltf")
+        };
+        int trees = 0;
+        if ((ficus[0] != null || ficus[1] != null) && treeBases.Count > 0)
+        {
+            var treeRoot = new GameObject("Trees");
+            treeRoot.transform.SetParent(root.transform, false);
+            for (int i = 0; i < treeBases.Count; i++)
+            {
+                var src = ficus[i % 2] != null ? ficus[i % 2] : (ficus[0] != null ? ficus[0] : ficus[1]);
+                if (src == null) continue;
+                var t = (GameObject)UnityEngine.Object.Instantiate(src);
+                t.name = "tree_" + i;
+                t.transform.SetParent(treeRoot.transform, false);
+                foreach (var tr in t.GetComponentsInChildren<Transform>(true))
+                    if (tr.name.Contains("_LOD1")) tr.gameObject.SetActive(false);
+                var rs = t.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) { UnityEngine.Object.DestroyImmediate(t); continue; }
+                Bounds b0 = rs[0].bounds;
+                foreach (var r in rs) b0.Encapsulate(r.bounds);
+                // his tree stands 5.0 m to the top of the canopy and about 3 m wide
+                float sc = b0.size.y > 0.01f ? 5.0f / b0.size.y : 1f;
+                var baseP = treeBases[i];
+                t.transform.rotation = Quaternion.Euler(0f, baseP.x > 0f ? -90f : 90f, 0f);
+                t.transform.localScale = Vector3.one * sc;
+                Bounds b1 = rs[0].bounds;
+                foreach (var r in rs) b1.Encapsulate(r.bounds);
+                t.transform.position = new Vector3(baseP.x - b1.center.x, -b1.min.y, baseP.z - b1.center.z);
+                trees++;
+            }
+            Debug.Log("TREE ficus=" + trees + " bases=" + treeBases.Count + " old parts dropped=" + treeParts);
+        }
+        else Debug.LogWarning("TREE no ficus source or no tree bases: bases=" + treeBases.Count);
 
         // Environment (main.gd _env): sun rot(-48,-28), energy 0.88, colour (1,.92,.78); fog exp 0.0035; ambient 0.66
         var sunGo = new GameObject("Sun");
