@@ -5,25 +5,27 @@ namespace Elosta
     // Runtime facts printed into the frame itself. The phone is the only place a device-only
     // fault can be seen, and a screenshot is the only channel back, so the numbers that explain
     // a wrong frame go on the frame: where the camera is, where the player is and whether he is
-    // standing on anything, what the fog and sky are set to, and how many renderers and
-    // colliders the scene actually has.
+    // standing on anything, how fast he really moves, what the light is, and how many renderers
+    // and colliders the scene has. White text on a dark box: black text on a dark street was
+    // there in the last screenshot and could not be read.
     public class Diag : MonoBehaviour
     {
         public Camera gameCam;
         public PlayerController player;
         GUIStyle st;
         int rend, cols, frame;
+        string build = "b2";
 
         void OnGUI()
         {
             if (st == null)
             {
                 st = new GUIStyle(GUI.skin.label);
-                st.fontSize = Mathf.Max(11, Mathf.RoundToInt(Screen.height * 0.019f));
-                st.normal.textColor = Color.black;
+                st.fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.height * 0.022f));
+                st.normal.textColor = Color.white;
+                st.wordWrap = false;
             }
             var cam = gameCam != null ? gameCam : Camera.main;
-            // counting the scene is not free, and the numbers move slowly: twice a second is enough
             if (frame++ % 30 == 0)
             {
                 rend = 0;
@@ -33,16 +35,24 @@ namespace Elosta
             Vector3 pp = player != null && player.model != null ? player.model.position : Vector3.zero;
             float py = player != null && player.transform != null ? player.transform.position.y : 0f;
             string s =
-                "api " + SystemInfo.graphicsDeviceType + " cs " + QualitySettings.activeColorSpace + " " + Screen.width + "x" + Screen.height + "\n"
+                "DIAG " + build + " " + SystemInfo.graphicsDeviceType + " " + QualitySettings.activeColorSpace + " " + Screen.width + "x" + Screen.height + " fps " + (1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)).ToString("F0") + "\n"
                 + "cam " + (cam != null ? cam.transform.position.ToString("F1") : "none") + " hdr " + (cam != null && cam.allowHDR)
-                + " msaa " + (cam != null && cam.allowMSAA) + " post " + (cam != null && cam.GetComponent<PostFX>() != null) + "\n"
-                + "player y " + py.ToString("F2") + " model " + pp.ToString("F1") + " ground " + (player != null && player.Grounded)
-                + " vy " + (player != null ? player.VertSpeed.ToString("F1") : "-") + "\n"
+                + " msaa " + (cam != null && cam.allowMSAA) + " postfx " + (cam != null && cam.GetComponent<PostFX>() != null && cam.GetComponent<PostFX>().enabled) + "\n"
+                + "player y " + py.ToString("F2") + " model " + pp.ToString("F2") + " ground " + (player != null && player.Grounded)
+                + " vy " + (player != null ? player.VertSpeed.ToString("F1") : "-") + " speed " + (player != null ? player.HorizSpeed.ToString("F1") : "-") + " m/s\n"
+                + (player != null ? player.FootInfo : "") + "\n"
+                + "amb " + RenderSettings.ambientMode + " sky " + RenderSettings.ambientSkyColor.ToString("F2") + " eq " + RenderSettings.ambientEquatorColor.ToString("F2") + " gnd " + RenderSettings.ambientGroundColor.ToString("F2") + "\n"
                 + "fog " + RenderSettings.fog + " " + RenderSettings.fogMode + " " + RenderSettings.fogDensity.ToString("F4")
-                + " sky " + (RenderSettings.skybox != null ? RenderSettings.skybox.name : "null") + "\n"
-                + "renderers " + rend + " colliders " + cols + " amb " + RenderSettings.ambientIntensity.ToString("F2");
-            float h = st.fontSize * 6.2f;
-            GUI.Label(new Rect(8f, Screen.height - h - 8f, Screen.width * 0.75f, h), s, st);
+                + " renderers " + rend + " colliders " + cols + " cars " + Car.All.Count;
+            float lh = st.fontSize * 1.25f;
+            float h = lh * 7f;
+            float w = Screen.width * 0.62f;
+            var box = new Rect(6f, Screen.height - h - 6f, w, h);
+            var old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.72f);
+            GUI.DrawTexture(box, Texture2D.whiteTexture);
+            GUI.color = old;
+            GUI.Label(new Rect(box.x + 6f, box.y + 2f, box.width - 12f, box.height - 4f), s, st);
         }
     }
 }

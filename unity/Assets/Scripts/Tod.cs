@@ -20,6 +20,14 @@ namespace Elosta
         // without changing its shape.
         public float sunAzimuth = 90f;
         public bool fixedTod;
+        // The ambient light used to come from the spherical-harmonics probe baked from the sky. On
+        // the phone that probe came out as pure red (shadowed road, trees and walkers all (76,0,0)
+        // whatever their colour), so the ambient is three plain colours instead: sky, horizon and
+        // ground. They are the sky panorama's own tones, and the same code runs in the CI frame.
+        public bool trilight = true;
+        public Color ambSky = new Color(0.50f, 0.60f, 0.78f);
+        public Color ambEq = new Color(0.47f, 0.50f, 0.56f);
+        public Color ambGround = new Color(0.24f, 0.22f, 0.21f);
         public List<Light> lamps = new List<Light>();
         public List<float> lampBase = new List<float>();
 
@@ -30,6 +38,14 @@ namespace Elosta
         void Start()
         {
             probe = FindFirstObjectByType<ReflectionProbe>();
+            if (Application.isEditor)
+            {
+                var sh = RenderSettings.ambientProbe;
+                var dirs = new Vector3[] { Vector3.up, Vector3.forward, Vector3.back, Vector3.left, Vector3.right, Vector3.down };
+                var cols = new Color[6];
+                sh.Evaluate(dirs, cols);
+                Debug.Log("AMBPROBE up=" + cols[0] + " fwd=" + cols[1] + " back=" + cols[2] + " left=" + cols[3] + " right=" + cols[4] + " down=" + cols[5] + " int=" + RenderSettings.ambientIntensity);
+            }
             Apply();
             RefreshProbe();
         }
@@ -71,6 +87,16 @@ namespace Elosta
             }
 
             RenderSettings.ambientIntensity = Mathf.Lerp(0.50f, 0.66f, day) * ambientGain;
+            if (trilight)
+            {
+                float ai = RenderSettings.ambientIntensity;
+                float nm = Mathf.Lerp(1f, 0.30f, night);
+                var nt = Color.Lerp(Color.white, new Color(0.55f, 0.68f, 1f), night);
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = ambSky * (ai * nm) * nt;
+                RenderSettings.ambientEquatorColor = ambEq * (ai * nm) * nt;
+                RenderSettings.ambientGroundColor = ambGround * (ai * nm) * nt;
+            }
             RenderSettings.fogColor = Color.Lerp(
                 Color.Lerp(new Color(0.88f, 0.8f, 0.66f), new Color(0.9f, 0.5f, 0.3f), dusk),
                 new Color(0.09f, 0.11f, 0.17f), night);

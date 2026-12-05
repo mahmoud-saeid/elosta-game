@@ -29,11 +29,20 @@ namespace Elosta
         // read by the on-screen diagnostic in a device build
         public bool Grounded { get { return cc != null && cc.isGrounded; } }
         public float VertSpeed { get { return vy; } }
+        // measured, not commanded: metres per second the player really covered across the ground
+        public float HorizSpeed { get; private set; }
+        // how far the model was lifted or dropped so the soles meet the ground (see FitFeet)
+        public float FootShift { get; private set; }
+        public string FootInfo { get; private set; }
 
         CharacterController cc;
         Animator animator;
         float vy;
         float stepT;
+        Vector3 lastPos;
+        float idleT;
+        bool footDone;
+        Transform[] soles;
 
         void Awake()
         {
@@ -42,6 +51,44 @@ namespace Elosta
             if (rig == null) rig = FindObjectOfType<CameraRig>();
             if (pad == null) pad = FindObjectOfType<TouchPad>();
             if (root == null) root = FindObjectOfType<GameRoot>();
+            // the controller's skin keeps the capsule this far off the ground; at the default 0.08 m
+            // the walker floats a hand's width above the street
+            if (cc != null) { cc.skinWidth = 0.02f; cc.minMoveDistance = 0f; }
+            lastPos = transform.position;
+            FootInfo = "feet: waiting";
+            if (model != null)
+            {
+                var l = new System.Collections.Generic.List<Transform>();
+                foreach (var t in model.GetComponentsInChildren<Transform>())
+                {
+                    string n = t.name.ToLowerInvariant();
+                    if (n.Contains("toe") && !n.Contains("end")) l.Add(t);
+                }
+                if (l.Count == 0)
+                    foreach (var t in model.GetComponentsInChildren<Transform>())
+                        if (t.name.ToLowerInvariant().Contains("foot")) l.Add(t);
+                soles = l.ToArray();
+            }
+        }
+
+        // The model was dropped on the capsule by its bind-pose bounds. A walker in a pose is
+        // lower or higher than that, so once he has stood idle for a moment the lowest toe is read
+        // and the model is moved until it sits on the ground. Toe bones sit about 2 cm above the
+        // sole. Once only, clamped to 40 cm, and the result is printed in the diagnostic.
+        void FitFeet()
+        {
+            if (footDone || model == null || soles == null || soles.Length == 0) { if (soles != null && soles.Length == 0) FootInfo = "feet: no toe bones"; return; }
+            if (curAnim != "Idle" || attackT > 0f || !cc.isGrounded) { idleT = 0f; return; }
+            idleT += Time.deltaTime;
+            if (idleT < 0.8f) return;
+            float low = float.MaxValue;
+            foreach (var t in soles) if (t != null) low = Mathf.Min(low, t.position.y);
+            float sole = low - 0.02f;
+            float shift = Mathf.Clamp(transform.position.y - sole, -0.4f, 0.4f);
+            model.localPosition += new Vector3(0f, shift, 0f);
+            FootShift = shift;
+            footDone = true;
+            FootInfo = "feet: toe y " + low.ToString("F3") + " ground y " + transform.position.y.ToString("F3") + " moved " + shift.ToString("F3");
         }
 
         // start_attack in main.gd: every third punch in a combo turns into a kick.
@@ -121,8 +168,12 @@ namespace Elosta
 
             Vector3 dirm = move.magnitude > 0.01f ? move.normalized : Vector3.zero;
             vy -= gravity * dt;
-            if (cc.isGrounded) vy = -0.1f;
+            // a pull of 0.1 m/s is less than a frame of gravity can undo, so isGrounded flickered
+            // and the walker never stood on anything; 2 m/s keeps the capsule pressed to the ground
+            if (cc.isGrounded) vy = -2f;
             cc.Move(new Vector3(dirm.x * speed, vy, dirm.z * speed) * dt);
+
+            FitFeet();
 
             // street clamps, written in Godot space
             Vector3 p = transform.position;
@@ -138,6 +189,12 @@ namespace Elosta
                 gz = Mathf.Clamp(gz, -288f, -70f);
             }
             transform.position = new Vector3(gx, p.y, -gz);
+            if (dt > 0f)
+            {
+                Vector3 dp = transform.position - lastPos; dp.y = 0f;
+                HorizSpeed = Mathf.Lerp(HorizSpeed, dp.magnitude / dt, Mathf.Min(1f, dt * 6f));
+            }
+            lastPos = transform.position;
 
             if (speed > 0.1f && cc.isGrounded)
             {

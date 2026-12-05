@@ -34,12 +34,54 @@ namespace Elosta
             }
             wheels = list.ToArray();
             radius = rad.ToArray();
+
+            // Solid body so a walker cannot step into a car. In main.gd the traffic is moved by
+            // position only and nothing stops it on a walker; this is new, asked for by him.
+            var rs = GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                boundsOffset = b.center - transform.position;
+                ext = b.extents;
+                if (GetComponent<Collider>() == null)
+                {
+                    body = gameObject.AddComponent<BoxCollider>();
+                    body.center = transform.InverseTransformPoint(b.center);
+                    // the car is turned 0 or 180 degrees, so local and world sizes match
+                    body.size = new Vector3(b.size.x, b.size.y, b.size.z);
+                }
+            }
+        }
+
+        BoxCollider body;
+        Vector3 boundsOffset, ext;
+        PlayerController walker;
+
+        // A walker in front of a moving car holds it still instead of being driven through.
+        bool WalkerAhead()
+        {
+            if (walker == null) walker = Object.FindObjectOfType<PlayerController>();
+            if (walker == null || walker.mode != "foot") return false;
+            Vector3 c = transform.position + boundsOffset;
+            Vector3 d = walker.transform.position - c;
+            if (Mathf.Abs(d.y) > 2.5f) return false;
+            float ahead = -dir * d.z;
+            return ahead > 0f && ahead < ext.z + 1.2f && Mathf.Abs(d.x) < ext.x + 0.5f;
         }
         void OnDisable() { All.Remove(this); }
 
         void Update()
         {
+            bool foot = true;
+            if (body != null)
+            {
+                if (walker == null) walker = Object.FindObjectOfType<PlayerController>();
+                foot = walker != null && walker.mode == "foot";
+                body.enabled = foot;
+            }
             if (parked) return;
+            if (WalkerAhead()) return;
             Vector3 p = transform.position;
             float gz = -p.z + dir * speed * Time.deltaTime;
             if (gz > halfLen - 2f) gz = -halfLen + 2f;

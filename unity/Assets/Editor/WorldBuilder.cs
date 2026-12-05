@@ -455,7 +455,7 @@ public static class WorldBuilder
 
         var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
         var cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 60; cam.nearClipPlane = 0.05f; cam.farClipPlane = 220; cam.clearFlags = CameraClearFlags.Skybox;
-        cam.allowHDR = true; cam.allowMSAA = true;
+        cam.allowHDR = false; cam.allowMSAA = true;
 
         // one reflection probe over the street so the cars and the glass pick up the sky;
         // rendered once at start, not every frame
@@ -478,6 +478,10 @@ public static class WorldBuilder
         else Debug.LogWarning("POSTFX shader not found");
         var pf = cam.gameObject.AddComponent<PostFX>();
         pf.mat = pmat;
+        // The CI frames never ran this chain (an editor frame has no OnRenderImage), so the street
+        // he approved is the street without it; on the phone it ran and turned the sky white and
+        // the whole frame warm. Off until a frame that includes it has been seen and approved.
+        pf.enabled = false;
         camGo.transform.position = P(new float[] { 0, 8, 45 });
         camGo.transform.LookAt(P(new float[] { 0, 2, -20 }));
         // ---- HUD ----

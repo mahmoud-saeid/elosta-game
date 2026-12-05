@@ -68,13 +68,16 @@ namespace Elosta
                         {
                             stickPos = p;
                             Vector2 v = (stickPos - stickOrigin) / 90f;
+                            // main.gd reads Godot touch positions, y down; Unity's are y up. Every
+                            // consumer of pad.move is written for the Godot sign, so flip it here.
+                            v.y = -v.y;
                             move = Vector2.ClampMagnitude(v, 1f);
                             if (hud != null) hud.st.stick_pos = hud.ToCanvas(stickPos);
                         }
                         else if (t.fingerId == lookId && rig != null)
                         {
                             rig.yaw -= t.deltaPosition.x * 0.006f;
-                            rig.pitch = Mathf.Clamp(rig.pitch + t.deltaPosition.y * 0.004f, 0.08f, 0.9f);
+                            rig.pitch = Mathf.Clamp(rig.pitch - t.deltaPosition.y * 0.004f, 0.08f, 0.9f);
                         }
                     }
                     else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
