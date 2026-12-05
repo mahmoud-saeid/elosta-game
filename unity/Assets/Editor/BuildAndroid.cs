@@ -61,6 +61,7 @@ namespace Elosta
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
 
             PlayerSettings.Android.useCustomKeystore = false;
+            PlayerSettings.Android.forceInternetPermission = false;
             EditorUserBuildSettings.buildAppBundle = false;
             AssetDatabase.SaveAssets();
         }

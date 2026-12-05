@@ -16,7 +16,7 @@ on:
         description: Scene asset to build
         default: Assets/Scenes/Street.unity
   push:
-    branches: [ci-log]
+    branches: [ci-log, ci-clean]
 
 jobs:
   build:
