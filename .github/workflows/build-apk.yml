@@ -68,7 +68,7 @@ jobs:
                 -projectPath /project/unity \
                 -executeMethod Elosta.SceneSetup.Shot \
                 -quit -logFile /project/build/shot.log || echo "shot exited with $?"
-              grep -aE "SETUP|SHOT|KIT|WORLD|error CS" /project/build/shot.log | red | tail -20 || true
+              grep -aE "SETUP|SHOT|KIT|WORLD|PROBE|POSTFX|TOD |error CS" /project/build/shot.log | red | tail -40 || true
               cp -f /tmp/unity_player.png /project/build/unity_player.png 2>/dev/null || true
               cp -f /tmp/unity_drive.png /project/build/unity_drive.png 2>/dev/null || true
               cp -f /tmp/unity_mission.png /project/build/unity_mission.png 2>/dev/null || true
