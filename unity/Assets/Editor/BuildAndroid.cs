@@ -30,13 +30,17 @@ namespace Elosta
             }
             catch (Exception ex) { Console.WriteLine("[elosta] narration manifest failed: " + ex.Message); }
 
+            string scenePath = GetArg("-scene") ?? ScenePath;
+            if (!File.Exists(scenePath)) throw new Exception("[elosta] scene not found: " + scenePath);
+            Console.WriteLine("[elosta] building scene " + scenePath);
+
             string buildPath = GetArg("-buildPath") ?? GetArg("-customBuildPath") ?? "build/Android/elosta.apk";
             string full = Path.GetFullPath(buildPath);
             Directory.CreateDirectory(Path.GetDirectoryName(full));
 
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = new[] { scenePath },
                 locationPathName = full,
                 target = BuildTarget.Android,
                 options = BuildOptions.None,

@@ -162,6 +162,18 @@ public static class WorldBuilder
         meshCache[key] = m; return m;
     }
 
+    // A block on the avenue: body 12 m deep, centred 15 m off the street centre line, base on the
+    // ground, frontage between 11 and 14 m along the street.
+    static bool IsKitBlock(Node n)
+    {
+        if (n == null || n.kind != "mesh" || n.mesh != "box") return false;
+        if (n.xf == null || n.xf.p == null || n.size == null) return false;
+        if (Mathf.Abs(n.size[0] - 12f) > 0.05f) return false;
+        if (Mathf.Abs(Mathf.Abs(n.xf.p[0]) - 15f) > 0.5f) return false;
+        if (n.size[1] < 9f || n.size[2] < 9.5f || n.size[2] > 15f) return false;
+        return Mathf.Abs(n.xf.p[1] - n.size[1] * 0.5f) < 0.05f;
+    }
+
     public static void Build()
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -169,9 +181,49 @@ public static class WorldBuilder
         var world = JsonUtility.FromJson<World>(json);
         var root = new GameObject("Street");
         int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0;
+
+        // ---- the modeller's street kit replaces the avenue blocks ----
+        // A block is the body box, the facade and shop quads in front of it, the shop fittings,
+        // the balcony slabs, the roof hut and the water tanks. All of that is dropped and the
+        // kit's modules are stacked in its place, on the same footprint and the same height.
+        var kitSkip = new HashSet<int>();
+        int kitBlocks = 0;
+        if (KitBuilder.Load())
+        {
+            for (int i = 0; i < world.nodes.Length; i++)
+            {
+                var b = world.nodes[i];
+                if (!IsKitBlock(b)) continue;
+                float bx = b.xf.p[0], cz = b.xf.p[2];
+                float bw = b.size[0], bh = b.size[1], bf = b.size[2];
+                int side = bx < 0 ? -1 : 1;
+                float facade = bx + side * bw * 0.5f;
+                float xLo = Mathf.Min(bx - bw * 0.5f - 0.4f, facade + side * 1.2f);
+                float xHi = Mathf.Max(bx + bw * 0.5f + 0.4f, facade + side * 1.2f);
+                float zLo = cz - bf * 0.5f - 0.4f, zHi = cz + bf * 0.5f + 0.4f;
+                kitSkip.Add(i);
+                for (int j = 0; j < world.nodes.Length; j++)
+                {
+                    var m = world.nodes[j];
+                    if (m.xf == null || m.xf.p == null || m.size == null) continue;
+                    if (m.kind != "mesh" && m.kind != "col") continue;
+                    if (m.xf.p[0] < xLo || m.xf.p[0] > xHi) continue;
+                    if (m.xf.p[1] < -1f || m.xf.p[1] > bh + 3.5f) continue;
+                    if (m.xf.p[2] < zLo || m.xf.p[2] > zHi) continue;
+                    kitSkip.Add(j);
+                }
+                KitBuilder.Block(root.transform, side, facade, cz, bf, bh, kitBlocks);
+                kitBlocks++;
+            }
+            Debug.Log("KIT blocks=" + kitBlocks + " old nodes dropped=" + kitSkip.Count);
+        }
+
+        int ni = -1;
         foreach (var n in world.nodes)
         {
+            ni++;
             if (n.xf == null || n.xf.p == null) continue;
+            if (kitSkip.Contains(ni)) continue;
             if (n.kind == "mesh")
             {
                 var go = new GameObject(n.name);
