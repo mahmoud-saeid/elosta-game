@@ -13,10 +13,10 @@ namespace Elosta
         public float exposure = 1.35f;
         public float ao = 0.4f;
         public float aoRadius = 0.9f;
-        public float vignette = 0.16f;
-        public float saturation = 1.06f;
-        public float contrast = 1.06f;
-        public float warmth = 0.07f;
+        public float vignette = 0.20f;
+        public float saturation = 1.10f;
+        public float contrast = 1.16f;
+        public float warmth = 0.11f;
 
         Camera cam;
         static bool logged;

@@ -56,6 +56,13 @@ public static class WorldBuilder
             }
         }
         else if (m.uvs != null) { }
+        // the road is a 12 x 154 plane with his own generated texture, which is much darker than
+        // real asphalt: send it through the CC0 set instead so it reads as grey road, not a void
+        if (hint == "asphalt")
+        {
+            var road = MakeTri(m, hint);
+            if (road != null) { matCache[key] = road; return road; }
+        }
         if (m.emis != null) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(m.emis[0], m.emis[1], m.emis[2])); }
         if (m.alpha > 0f && m.alpha < 0.999f)
         {
@@ -95,7 +102,8 @@ public static class WorldBuilder
     {
         string cls = TexClass(m.color);
         // a wide flat slab on the ground is pavement whatever colour he gave it; the road keeps asphalt
-        if (hint == "pave" && cls != "asphalt") cls = hint;
+        if (hint == "asphalt") cls = "asphalt";
+        else if (hint == "pave" && cls != "asphalt") cls = hint;
         var alb = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_c.jpg");
         if (alb == null) return null;
         var rough = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_r.jpg");
@@ -109,6 +117,15 @@ public static class WorldBuilder
         mat.SetFloat("_Metallic", 0f);
         mat.SetFloat("_Scale", cls == "asphalt" ? 0.11f : (cls == "pave" ? 0.18f : 0.28f));
         mat.SetFloat("_TexStrength", cls == "plaster" ? 0.5f : 0.9f);
+        if (cls == "asphalt")
+        {
+            // his road colour is a 0.55 grey and the CC0 set is dark on its own; lift the tint and
+            // let the grain carry the detail, so the lane wear and the kerb line read
+            var c0 = Color.Lerp(new Color(m.color[0], m.color[1], m.color[2]), new Color(0.80f, 0.80f, 0.82f), 0.65f);
+            mat.SetColor("_Color", c0);
+            mat.SetFloat("_TexStrength", 0.78f);
+            mat.SetFloat("_Scale", 0.16f);
+        }
         return mat;
     }
 
@@ -267,7 +284,11 @@ public static class WorldBuilder
                 // a wide flat slab at ground level is pavement, not a plastered wall: without the hint
                 // the 3 m walk reads as a pale untextured band down both sides of the street
                 string hint = null;
-                if (n.mesh == "box" && n.size != null && n.size.Length >= 3 && n.mat != null && n.mat.color != null
+                // the road and the plazas are planes carrying his generated asphalt texture
+                if (n.mesh == "plane" && n.size != null && n.size.Length >= 2 && n.size[0] >= 10f && n.size[1] >= 10f
+                    && n.mat != null && !string.IsNullOrEmpty(n.mat.tex) && n.mat.tex.Contains("gen_4019122037"))
+                    hint = "asphalt";
+                else if (n.mesh == "box" && n.size != null && n.size.Length >= 3 && n.mat != null && n.mat.color != null
                     && n.size[1] <= 0.25f && Mathf.Min(n.size[0], n.size[2]) >= 1.5f)
                 {
                     // and only the grey ones: his colourful thin slabs at the same height are the
@@ -319,7 +340,7 @@ public static class WorldBuilder
         if (sky != null) skyMat.SetTexture("_MainTex", sky);
         skyMat.SetColor("_HorizonCol", new Color(0.86f, 0.79f, 0.67f));
         skyMat.SetFloat("_Soft", 0.10f);
-        skyMat.SetFloat("_Exposure", 1.0f);
+        skyMat.SetFloat("_Exposure", 0.88f);
         AssetDatabase.CreateAsset(skyMat, "Assets/Scenes/Sky.mat");
         RenderSettings.skybox = skyMat;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;

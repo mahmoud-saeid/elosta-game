@@ -14,7 +14,11 @@ namespace Elosta
         // tonemap turns the same 0.88 sun into a dark street, so the gain lifts his curve without
         // touching its shape: the arc, the dusk colour and the lamp threshold all still his.
         public float sunGain = 1.5f;
-        public float ambientGain = 1.5f;
+        public float ambientGain = 1.7f;
+        // his arc runs nearly along the street, so every shadow fell along the facades and the road
+        // got none. Turning the whole arc this far off the axis puts building shadow across the road
+        // without changing its shape.
+        public float sunAzimuth = 55f;
         public bool fixedTod;
         public List<Light> lamps = new List<Light>();
         public List<float> lampBase = new List<float>();
@@ -55,7 +59,7 @@ namespace Elosta
             if (sun != null)
             {
                 float sx = -Mathf.Lerp(6f, 66f, Mathf.Clamp(elev, 0f, 1f));
-                float sy = -28f - 55f * (tod - 0.5f);
+                float sy = -28f - 55f * (tod - 0.5f) + sunAzimuth;
                 var gq = Quaternion.Euler(0f, sy, 0f) * Quaternion.Euler(sx, 0f, 0f);
                 Vector3 gdir = gq * new Vector3(0f, 0f, -1f);
                 sun.transform.rotation = Quaternion.LookRotation(new Vector3(gdir.x, gdir.y, -gdir.z));

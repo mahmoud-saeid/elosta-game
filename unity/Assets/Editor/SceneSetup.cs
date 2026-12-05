@@ -175,6 +175,35 @@ namespace Elosta
             return made > 0 ? dst : null;
         }
 
+
+        // Which object is the pale band along the shopfronts? Name it from the frame instead of
+        // guessing: cast a few rays through the pixels the band occupies and log the nearest
+        // renderer, its parent, its material and its bounds.
+        static void ProbeBand(Camera cam)
+        {
+            var probes = new[] { new Vector2(0.16f, 0.62f), new Vector2(0.30f, 0.60f), new Vector2(0.86f, 0.58f), new Vector2(0.62f, 0.57f) };
+            var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            foreach (var p in probes)
+            {
+                Ray r = cam.ViewportPointToRay(new Vector3(p.x, p.y, 0f));
+                MeshRenderer best = null; float bestD = float.MaxValue;
+                foreach (var mr in all)
+                {
+                    if (mr == null) continue;
+                    if (!mr.bounds.IntersectRay(r, out float d)) continue;
+                    if (d < bestD) { bestD = d; best = mr; }
+                }
+                Debug.Log("PROBE " + p.x.ToString("F2") + "," + p.y.ToString("F2") + " -> "
+                    + (best != null ? best.transform.name
+                        + " | parent " + (best.transform.parent != null ? best.transform.parent.name : "-")
+                        + " | mat " + (best.sharedMaterial != null ? best.sharedMaterial.name : "-")
+                        + " | size " + best.bounds.size.ToString("F2")
+                        + " | centre " + best.bounds.center.ToString("F2")
+                        + " | d " + bestD.ToString("F1")
+                        : "none"));
+            }
+        }
+
         static GameObject Build(bool save)
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -434,7 +463,7 @@ namespace Elosta
                 beamGo.transform.position = new Vector3(MissionSystem.Hub.x, 8f, MissionSystem.Hub.z);
                 beamGo.transform.localScale = new Vector3(1.8f, 8f, 1.8f);
                 var bm = new Material(glow); bm.color = new Color(1f, 0.8f, 0.2f, 0.28f);
-                if (bm.HasProperty("_Emission")) { bm.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); bm.SetFloat("_Energy", 2f); }
+                if (bm.HasProperty("_Emission")) { bm.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); bm.SetFloat("_Energy", 1.3f); }
                 beamGo.GetComponent<MeshRenderer>().material = bm;
                 beamGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -444,7 +473,7 @@ namespace Elosta
                 ringGo.transform.position = new Vector3(MissionSystem.Hub.x, 0.09f, MissionSystem.Hub.z);
                 ringGo.transform.localScale = new Vector3(3.8f, 0.025f, 3.8f);
                 var rm2 = new Material(glow); rm2.color = new Color(1f, 0.8f, 0.2f, 0.5f);
-                if (rm2.HasProperty("_Emission")) { rm2.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); rm2.SetFloat("_Energy", 2f); }
+                if (rm2.HasProperty("_Emission")) { rm2.SetColor("_Emission", new Color(1f, 0.72f, 0.12f)); rm2.SetFloat("_Energy", 1.3f); }
                 ringGo.GetComponent<MeshRenderer>().material = rm2;
                 ringGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
@@ -715,6 +744,7 @@ namespace Elosta
                 }
             }
             WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
+            ProbeBand(cam);
 
             // driving check: the same street with the player behind the wheel of a car.
             // Only for the frame pass, never saved into the scene the build ships.
