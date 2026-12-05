@@ -10,6 +10,11 @@ namespace Elosta
         public Light sun;
         public Material skyDay, skyNight;
         public float tod = 0.33f;
+        // his cycle numbers are Godot numbers, tuned in gamma space. Linear colour plus the ACES
+        // tonemap turns the same 0.88 sun into a dark street, so the gain lifts his curve without
+        // touching its shape: the arc, the dusk colour and the lamp threshold all still his.
+        public float sunGain = 1.5f;
+        public float ambientGain = 1.5f;
         public bool fixedTod;
         public List<Light> lamps = new List<Light>();
         public List<float> lampBase = new List<float>();
@@ -57,10 +62,10 @@ namespace Elosta
                 var cDusk = new Color(1f, 0.55f, 0.26f);
                 var cNight = new Color(0.55f, 0.66f, 0.92f);
                 sun.color = Color.Lerp(Color.Lerp(cDay, cDusk, dusk), cNight, night);
-                sun.intensity = Mathf.Lerp(0.26f, 0.88f, day);
+                sun.intensity = Mathf.Lerp(0.26f, 0.88f, day) * sunGain;
             }
 
-            RenderSettings.ambientIntensity = Mathf.Lerp(0.50f, 0.66f, day);
+            RenderSettings.ambientIntensity = Mathf.Lerp(0.50f, 0.66f, day) * ambientGain;
             RenderSettings.fogColor = Color.Lerp(
                 Color.Lerp(new Color(0.88f, 0.8f, 0.66f), new Color(0.9f, 0.5f, 0.3f), dusk),
                 new Color(0.09f, 0.11f, 0.17f), night);

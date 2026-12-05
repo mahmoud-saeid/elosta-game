@@ -319,7 +319,7 @@ public static class WorldBuilder
         if (sky != null) skyMat.SetTexture("_MainTex", sky);
         skyMat.SetColor("_HorizonCol", new Color(0.86f, 0.79f, 0.67f));
         skyMat.SetFloat("_Soft", 0.10f);
-        skyMat.SetFloat("_Exposure", 0.75f);
+        skyMat.SetFloat("_Exposure", 1.0f);
         AssetDatabase.CreateAsset(skyMat, "Assets/Scenes/Sky.mat");
         RenderSettings.skybox = skyMat;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
