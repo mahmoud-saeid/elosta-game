@@ -24,13 +24,19 @@ public class HudState
     public float m_timer = -1f, m_meter = -1f;
     public float m_fade = 0f;
     public float m_strip = -1f, m_detect = -1f;
+    // the phone, from main.gd
+    public bool phone_open = false;
+    public string phone_page = "";
 }
 
 // Port of hud.gd. Coordinates are Godot canvas units (1280x720 reference, y down).
-public class Hud : MonoBehaviour
+public partial class Hud : MonoBehaviour
 {
     public MeshFilter mf;
     public MeshRenderer mr;
+    MeshFilter photoMf;
+    MeshRenderer photoMr;
+    Camera uiCam;
     public HudState st = new HudState();
     Mesh mesh;
     public int screenW = 1280, screenH = 720;
@@ -61,6 +67,9 @@ public class Hud : MonoBehaviour
     public void Rebuild(int w, int h)
     {
         screenW = w; screenH = h;
+        // the UI camera covers the whole canvas in pixels, as RenderShot sets it for the frames
+        if (uiCam == null) uiCam = UiCamera();
+        if (uiCam != null && Mathf.Abs(uiCam.orthographicSize - h * 0.5f) > 0.01f) uiCam.orthographicSize = h * 0.5f;
         if (mf == null) mf = GetComponent<MeshFilter>();
         if (mesh == null) { mesh = new Mesh(); mesh.name = "hud"; mesh.MarkDynamic(); }
         float uiScale = Mathf.Min(w / 1280f, h / 720f);
@@ -76,6 +85,53 @@ public class Hud : MonoBehaviour
             mesh.SetTriangles(m2.t, 0);
         }
         if (mf != null) mf.sharedMesh = mesh;
+        PlacePhoto(uiScale, w, h, s);
+    }
+
+    static Camera UiCamera()
+    {
+        var go = GameObject.Find("UI Camera");
+        return go != null ? go.GetComponent<Camera>() : null;
+    }
+
+    // the album photo is a texture, so it cannot ride in the glyph mesh: a quad of its own
+    void PlacePhoto(float uiScale, int w, int h, Vector2 s)
+    {
+        bool show = st.phone_open && st.phone_page == "photo" && photoTex != null;
+        if (!show) { if (photoMr != null && photoMr.enabled) photoMr.enabled = false; return; }
+        if (photoMr == null)
+        {
+            var go = new GameObject("photoQuad");
+            go.layer = 5;
+            go.transform.SetParent(transform, false);
+            photoMf = go.AddComponent<MeshFilter>();
+            photoMr = go.AddComponent<MeshRenderer>();
+            var q = new Mesh(); q.name = "photoQuad";
+            q.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(-0.5f, 0.5f, 0) };
+            q.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            q.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            photoMf.sharedMesh = q;
+            var mat = new Material(Shader.Find("Unlit/Texture"));
+            mat.mainTexture = photoTex;
+            photoMr.sharedMaterial = mat;
+            photoMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            photoMr.receiveShadows = false;
+        }
+        photoMr.enabled = true;
+        var mat2 = photoMr.sharedMaterial;
+        if (mat2 != null && mat2.mainTexture != photoTex) mat2.mainTexture = photoTex;
+        Rect a = PhotoRect(s);
+        float th = a.width * photoTex.height / (float)photoTex.width;
+        float pw = a.width, ph = th;
+        float py = a.y + (a.height - th) * 0.5f;
+        photoMr.transform.localPosition = new Vector3((a.x + pw * 0.5f) * uiScale - w * 0.5f, h * 0.5f - (py + ph * 0.5f) * uiScale, -0.2f);
+        photoMr.transform.localScale = new Vector3(pw * uiScale, ph * uiScale, 1f);
+    }
+
+    public void HudVisible(bool on)
+    {
+        if (mr != null) mr.enabled = on;
+        if (photoMr != null) photoMr.enabled = on && st.phone_open && st.phone_page == "photo";
     }
 
     void Update() { Rebuild(Screen.width, Screen.height); }
@@ -168,6 +224,7 @@ public class Hud : MonoBehaviour
     {
         var m = st;
         if (m.title_on) { DrawTitle(m2, s); return; }
+        if (m.phone_open) { DrawPhone(m2, s); return; }
 
         TopBox(m2, 12, 46);
         m2.Text(20, 45, "حي الباشوات", 27, C(1, 0.85f, 0.4f), 1, 264);

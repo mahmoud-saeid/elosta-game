@@ -382,6 +382,7 @@ namespace Elosta
             var rootGo = new GameObject("Game");
             var root = rootGo.AddComponent<GameRoot>();
             root.hud = hud;
+            hud.root = root;
             root.rig = rig;
             root.pad = pad;
 
@@ -584,6 +585,7 @@ namespace Elosta
             ms.hatchTemplate = hatchTpl;
             ms.people = peopleTpl;
             root.missions = ms;
+            root.sedanTemplate = sedanTpl;
             Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));
 
             // day and night, from main.gd's _tod_apply
@@ -777,6 +779,33 @@ namespace Elosta
                     rigT.LookAt(new Vector3(190f, 1.6f, 250f));
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_zone4.png", 1280, 720);
                     Debug.Log("SETUP zone4 frame at night");
+
+                    // the compound courtyard, where the guards patrol behind the wall
+                    rigT.position = new Vector3(160f, 16f, 296f);
+                    rigT.LookAt(new Vector3(162f, 0.6f, 266f));
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_compound.png", 1280, 720);
+                    Debug.Log("SETUP compound frame");
+
+                    // the phone screens from hud.gd, drawn over the world
+                    hud.st.phone_open = true;
+                    hud.st.phone_page = "";
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_phone_home.png", 1280, 720);
+                    hud.st.phone_page = "map";
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_phone_map.png", 1280, 720);
+                    hud.st.phone_page = "camera";
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_phone_cam.png", 1280, 720);
+                    hud.st.phone_page = "taxi";
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_phone_taxi.png", 1280, 720);
+                    // the album, holding our own last render, to prove the photo window and its quad
+                    var shot = new Texture2D(2, 2);
+                    shot.LoadImage(System.IO.File.ReadAllBytes("/tmp/unity_zone4.png"));
+                    hud.photoTex = shot;
+                    hud.photoN = 1;
+                    hud.st.phone_page = "photo";
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_phone_photo.png", 1280, 720);
+                    hud.st.phone_open = false;
+                    hud.st.phone_page = "";
+                    Debug.Log("SETUP phone frames");
                 }
             }
             Debug.Log("SETUP done");

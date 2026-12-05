@@ -27,6 +27,15 @@ namespace Elosta
         public float fightT;
         float deadT, arrestT;
 
+        // the phone, from main.gd
+        public bool phoneOpen;
+        public string phonePage = "";
+        public int photoN;
+        public string taxiState = "";
+        public Car taxiCar;
+        public GameObject sedanTemplate;
+        public Camera gameCam;
+
         // pursuit, straight from main.gd
         public GameObject copTemplate;
         public System.Collections.Generic.List<Cop> cops = new System.Collections.Generic.List<Cop>();
@@ -44,11 +53,39 @@ namespace Elosta
             if (pad == null) pad = FindObjectOfType<TouchPad>();
             if (hud != null)
             {
+                hud.root = this;
                 hud.st.title_on = true;
                 hud.st.health = 100f;
                 hud.st.cash = 250;
                 hud.st.mode = "foot";
+                hud.pins = DefaultPins();
             }
+            if (gameCam == null)
+            {
+                foreach (var c in Camera.allCameras) if (c.name != "UI Camera") { gameCam = c; break; }
+            }
+        }
+
+        // _map_pins in main.gd: the six hub pins, then his four landmarks
+        public static System.Collections.Generic.List<Hud.Pin> DefaultPins()
+        {
+            var p = new System.Collections.Generic.List<Hud.Pin>();
+            p.Add(new Hud.Pin { name = "قهوة البلد", x = 7.6f, z = 30f, col = new Color(0.95f, 0.75f, 0.25f) });
+            p.Add(new Hud.Pin { name = "صيدلية", x = -7f, z = 10f, col = new Color(0.35f, 0.9f, 0.5f) });
+            p.Add(new Hud.Pin { name = "كشك فول", x = 7f, z = -14f, col = new Color(1f, 0.55f, 0.2f) });
+            p.Add(new Hud.Pin { name = "ورشة المعلم", x = -6f, z = -36f, col = new Color(0.4f, 0.65f, 1f) });
+            p.Add(new Hud.Pin { name = "الجامع", x = -14f, z = 58f, col = new Color(0.85f, 0.85f, 0.9f) });
+            p.Add(new Hud.Pin { name = "بيت الأسطى", x = 13f, z = 62f, col = new Color(1f, 0.45f, 0.45f) });
+            for (int i = 0; i < CityMapData.markNames.Length; i++)
+                p.Add(new Hud.Pin
+                {
+                    name = CityMapData.markNames[i],
+                    x = CityMapData.markPos[i][0],
+                    z = CityMapData.markPos[i][1],
+                    col = new Color(CityMapData.markCol[i][0], CityMapData.markCol[i][1], CityMapData.markCol[i][2]),
+                    big = true
+                });
+            return p;
         }
 
         void Update()
@@ -66,6 +103,10 @@ namespace Elosta
             st.car_hp = driveCar != null ? driveCar.hp : -1f;
             st.car_speed = carSpeed;
             st.stars = st.title_on ? 2 : stars;
+            st.phone_open = phoneOpen;
+            st.phone_page = phonePage;
+            if (hud != null) { hud.photoN = photoN; hud.taxiState = taxiState; }
+            TaxiUpdate(Time.deltaTime);
 
             // heat cools one star every fourteen seconds, as main.gd does
             if (player != null && !player.dead && !player.arrested && heat > 0f)
@@ -106,11 +147,14 @@ namespace Elosta
                 case "run": if (player != null) player.runToggle = !player.runToggle; break;
                 case "punch": if (player != null) player.Attack("Punch"); break;
                 case "kick": if (player != null) player.Attack("Kick"); break;
+                case "phone": phoneOpen = !phoneOpen; break;
                 case "act":
                     if (player != null && player.mode == "car")
                     {
                         if (Mathf.Abs(carSpeed) < 3f) ExitCar();
                     }
+                    else if (taxiState == "arrived" && taxiCar != null && player != null
+                             && (taxiCar.transform.position - player.transform.position).magnitude < 8f) EnterCar(taxiCar);
                     else if (missions != null && missions.state == "failed") missions.Retry();
                     else if (missions != null && missions.state == "idle"
                              && missions.PromptFor(player.transform.position) != "") missions.StartMission(missions.missionIdx);
@@ -118,6 +162,100 @@ namespace Elosta
                     break;
                 default: break;   // act, tea, shisha, stand, phone arrive with traffic and missions
             }
+        }
+
+        // phone_tap in main.gd
+        public void PhoneTap(string key)
+        {
+            if (string.IsNullOrEmpty(key) || key == "noop") return;
+            if (key == "close") { phoneOpen = false; phonePage = ""; return; }
+            if (key == "back") { phonePage = ""; return; }
+            if (key.StartsWith("p:")) { phonePage = key.Substring(2); return; }
+            if (key == "shutter") { TakePhoto(); return; }
+            if (key.StartsWith("taxi:")) { CallTaxi(int.Parse(key.Substring(5))); return; }
+        }
+
+        // call_taxi in main.gd: a yellow sedan drives up to the player
+        public void CallTaxi(int i)
+        {
+            if (taxiCar != null) { Toast("التاكسي جاي خلاص"); return; }
+            if (i < 0 || hud == null || i >= hud.pins.Count) return;
+            var tpl = sedanTemplate != null ? sedanTemplate : (missions != null ? missions.sedanTemplate : null);
+            if (tpl == null) { Debug.LogWarning("TAXI no sedan template"); return; }
+            var go = Object.Instantiate(tpl);
+            go.name = "taxi";
+            go.SetActive(true);
+            float y = go.transform.position.y;
+            go.transform.position = new Vector3(-3.2f, y, player.transform.position.z + 60f);
+            go.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+            MissionSystem.PaintBody(go, new Color(0.93f, 0.82f, 0.18f));
+            var car = go.AddComponent<Car>();
+            car.parked = true;
+            taxiCar = car;
+            taxiState = "coming";
+            phoneOpen = false;
+            phonePage = "";
+            Toast("التاكسي في السكة، استناه");
+            Debug.Log("TAXI called from pin " + i);
+        }
+
+        // _taxi_update in main.gd
+        void TaxiUpdate(float dt)
+        {
+            if (taxiCar == null || taxiState != "coming" || player == null) return;
+            Vector3 d = player.transform.position - taxiCar.transform.position;
+            d.y = 0f;
+            float dl = d.magnitude;
+            if (dl > 8f)
+            {
+                Vector3 dirv = d / dl;
+                taxiCar.transform.position += dirv * 8f * dt;
+                taxiCar.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(dirv.x, dirv.z) * Mathf.Rad2Deg, 0f);
+            }
+            else
+            {
+                taxiState = "arrived";
+                Toast("التاكسي وصل — اضغط تفاعل عشان تركب");
+            }
+        }
+
+        // take_photo in main.gd: hide the HUD and the player, grab the frame, keep it 768x432
+        public void TakePhoto() { StartCoroutine(TakePhotoCo()); }
+
+        System.Collections.IEnumerator TakePhotoCo()
+        {
+            if (hud == null) yield break;
+            var cam = gameCam != null ? gameCam : Camera.main;
+            if (cam == null) yield break;
+            bool wasVis = playerModel != null && playerModel.gameObject.activeSelf;
+            hud.HudVisible(false);
+            if (playerModel != null) playerModel.gameObject.SetActive(false);
+            yield return new WaitForEndOfFrame();
+            var rt = new RenderTexture(768, 432, 24);
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(768, 432, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 768, 432), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            cam.targetTexture = prev;
+            hud.HudVisible(true);
+            if (playerModel != null) playerModel.gameObject.SetActive(wasVis);
+            photoN++;
+            hud.photoN = photoN;
+            hud.photoTex = tex;
+            phonePage = "photo";
+            Toast("الصورة اتخزنت في الألبوم");
+            Debug.Log("PHOTO taken n=" + photoN);
+        }
+
+        public void Toast(string text)
+        {
+            if (hud == null) return;
+            hud.st.msg = text;
+            hud.st.msg_t = 2.5f;
         }
 
         void UpdatePrompt()

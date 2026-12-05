@@ -42,6 +42,12 @@ namespace Elosta
                         // his tap(): the mission choice and fail buttons take a direct tap
                         if (root != null && root.missions != null && hud != null && root.missions.Tap(hud.ToCanvas(p)))
                             continue;
+                        // the phone takes the tap while it is open, as his tap() does
+                        if (hud != null && hud.st.phone_open)
+                        {
+                            string pk = hud.PhoneTap(hud.ToCanvas(p));
+                            if (!string.IsNullOrEmpty(pk)) { if (root != null) root.PhoneTap(pk); continue; }
+                        }
                         string b = hud != null ? hud.ButtonAt(p) : "";
                         if (!string.IsNullOrEmpty(b))
                         {
