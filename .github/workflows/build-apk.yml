@@ -1,0 +1,107 @@
+name: Build Android APK
+
+# Builds unity/ into an Android APK on a GitHub runner.
+#
+# Two things learned the hard way:
+#  * Unity 6 writes no .ulf, so the licence is activated inside the editor
+#    container by the licensing client, then the editor is run directly.
+#  * The editor does not always exit after Gradle finishes. It wrote a complete
+#    APK and then sat there for 18+ minutes, so the build is judged by the APK
+#    file appearing and its size holding steady, not by the editor exiting.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: Scene asset to build
+        default: Assets/Scenes/Street.unity
+  push:
+    branches: [ci-log]
+
+jobs:
+  build:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          large-packages: true
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - name: Build the APK
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          SCENE: Assets/Scenes/Street.unity
+        run: |
+          set -uo pipefail
+          docker pull unityci/editor:ubuntu-6000.3.10f1-android-4
+          docker run --rm \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e SCENE \
+            -v "$PWD":/project -w /project \
+            unityci/editor:ubuntu-6000.3.10f1-android-4 \
+            bash -lc '
+              set -uo pipefail
+              red() { sed -E "s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email-redacted]/g"; }
+              LC=$(find / -name "Unity.Licensing.Client" -type f 2>/dev/null | head -1)
+              if [ -n "$LC" ]; then
+                "$LC" --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" --activate-all --include-personal 2>&1 | red | tail -3 || true
+              fi
+              mkdir -p build/Android
+              APK=/project/build/Android/elosta.apk
+              LOG=/project/build/unity-build.log
+              rm -f "$APK"; : > "$LOG"
+              echo "scene: $SCENE"
+              /opt/unity/Editor/Unity -batchmode -nographics \
+                -projectPath /project/unity \
+                -executeMethod Elosta.BuildAndroid.Build \
+                -scene "$SCENE" \
+                -buildPath "$APK" \
+                -logFile "$LOG" &
+              UP=$!
+              echo "editor pid $UP"
+              n=0; last=""; stable=0
+              while kill -0 $UP 2>/dev/null; do
+                sleep 15
+                n=$((n+1))
+                if [ -f "$APK" ]; then
+                  sz=$(stat -c %s "$APK")
+                  if [ "$sz" = "$last" ]; then stable=$((stable+1)); else stable=0; last=$sz; fi
+                  if [ "$stable" -ge 4 ]; then echo "=== APK steady at $sz bytes after $((n*15))s ==="; break; fi
+                fi
+                if [ $((n % 8)) -eq 0 ]; then echo "=== $((n*15))s: $(tail -c 400 "$LOG" 2>/dev/null | tr "\n" " " | cut -c1-200)"; fi
+                if [ "$n" -ge 160 ]; then echo "=== 40 minute cap, stopping the editor ==="; break; fi
+              done
+              kill -TERM $UP 2>/dev/null || true; sleep 8; kill -9 $UP 2>/dev/null || true
+              pkill -f GradleMain 2>/dev/null || true
+              echo "=== files ==="; ls -l build/Android/ || true
+              if [ ! -f "$APK" ]; then
+                echo "=== no apk was written, editor log tail ==="; tail -120 "$LOG" | red || true; exit 1
+              fi
+              sha256sum "$APK"
+              echo "=== zip integrity ==="; unzip -t "$APK" | tail -2
+              BT=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)
+              echo "build-tools: $BT"
+              if [ -x "$BT/aapt2" ]; then
+                echo "=== badging ==="; "$BT/aapt2" dump badging "$APK" 2>&1 | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
+              fi
+              if [ -x "$BT/apksigner" ]; then
+                echo "=== signature ==="; "$BT/apksigner" verify --print-certs "$APK" 2>&1 | head -6 || true
+              fi
+              echo "=== native libraries ==="; unzip -l "$APK" | grep -E "lib/" || true
+              echo "=== boot.config ==="; unzip -p "$APK" assets/bin/Data/boot.config || true
+              echo "=== build lines in the editor log ==="; grep -aE "Build succeeded|Build Failed|Gradle build|elosta\]|error CS" "$LOG" | red | tail -25 || true
+              exit 0
+            '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elosta-apk
+          path: build/Android/elosta.apk
+          if-no-files-found: error
