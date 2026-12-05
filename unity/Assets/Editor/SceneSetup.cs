@@ -780,9 +780,11 @@ namespace Elosta
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_zone4.png", 1280, 720);
                     Debug.Log("SETUP zone4 frame at night");
 
-                    // the compound courtyard, where the guards patrol behind the wall
-                    rigT.position = new Vector3(160f, 16f, 296f);
-                    rigT.LookAt(new Vector3(162f, 0.6f, 266f));
+                    // the compound courtyard, framed on a guard where he actually stands
+                    Vector3 gp = ms.GuardPos(0);
+                    Debug.Log("SETUP guards=" + ms.GuardCount + " first at " + gp);
+                    rigT.position = gp + new Vector3(-6.5f, 3.6f, 6.5f);
+                    rigT.LookAt(gp + new Vector3(0f, 1.1f, 0f));
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_compound.png", 1280, 720);
                     Debug.Log("SETUP compound frame");
 
@@ -806,6 +808,13 @@ namespace Elosta
                     hud.st.phone_open = false;
                     hud.st.phone_page = "";
                     Debug.Log("SETUP phone frames");
+
+                    // his phone's own landscape resolution, HUD on, so the frame proves it fits
+                    rigT.position = new Vector3(MissionSystem.Hub.x - 6.4f, 3.2f, MissionSystem.Hub.z + 7.6f);
+                    rigT.LookAt(new Vector3(MissionSystem.Hub.x, 1.4f, MissionSystem.Hub.z));
+                    hud.st.prompt = "مهمة ١: يوم أول في الحارة";
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_hud_1600.png", 1600, 720);
+                    Debug.Log("SETUP wide HUD frame 1600x720");
                 }
             }
             Debug.Log("SETUP done");

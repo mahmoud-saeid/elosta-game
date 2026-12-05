@@ -5,7 +5,7 @@ Shader "Game/Photo"
     Properties { _MainTex ("Photo", 2D) = "white" {} }
     SubShader
     {
-        Tags { "Queue"="Overlay" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        Tags { "Queue"="Overlay+1" "RenderType"="Transparent" "IgnoreProjector"="True" }
         Cull Off Lighting Off ZWrite Off ZTest Always
         Blend SrcAlpha OneMinusSrcAlpha
         Pass

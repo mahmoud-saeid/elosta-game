@@ -1180,6 +1180,14 @@ namespace Elosta
             M4Enter();
         }
 
+        // where the guards actually are, so the compound frame can look at them
+        public int GuardCount { get { return guards.Count; } }
+        public Vector3 GuardPos(int i)
+        {
+            if (i < 0 || i >= guards.Count || guards[i].node == null) return Vector3.zero;
+            return guards[i].node.transform.position;
+        }
+
         public void BuildZoneForShot(int i)
         {
             if (i == 3) Zone3();
