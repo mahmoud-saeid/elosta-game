@@ -421,6 +421,26 @@ namespace Elosta
                 }
             }
             WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
+
+            // driving check: the same street with the player behind the wheel of a car.
+            // Only for the frame pass, never saved into the scene the build ships.
+            if (!save)
+            {
+                var carNear = root.NearestCar();
+                if (carNear != null)
+                {
+                    root.EnterCar(carNear);
+                    carNear.transform.position = new Vector3(-2.6f, carNear.transform.position.y, -50f);
+                    carNear.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                    hud.st.prompt = "انزل";
+                    hud.st.mode = "car";
+                    rigT.position = carNear.transform.position + new Vector3(0f, 3.6f, 7.4f);
+                    rigT.LookAt(carNear.transform.position + new Vector3(0f, 1.0f, -6f));
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_drive.png", 1280, 720);
+                    Debug.Log("SETUP drive frame: car " + carNear.name + " speed " + root.carSpeed.ToString("F1"));
+                    root.ExitCar();
+                }
+            }
             Debug.Log("SETUP done");
             return playerGo;
         }
