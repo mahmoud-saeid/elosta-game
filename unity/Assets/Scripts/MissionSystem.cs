@@ -770,10 +770,16 @@ namespace Elosta
             // alley: x 98..102, walls 7 m high on both sides
             Solid(new Vector3(91f, 3.5f, 226f), new Vector3(14f, 7f, 36f), wall);
             Solid(new Vector3(109f, 3.5f, 226f), new Vector3(14f, 7f, 36f), wall);
+            // the alley walls are building faces, so they get the windows his facades have
+            Windows(new Vector3(91f, 3.5f, 226f), new Vector3(14f, 7f, 36f), 0, 1f);
+            Windows(new Vector3(109f, 3.5f, 226f), new Vector3(14f, 7f, 36f), 0, -1f);
             // yard behind the alley, a low side wall so the way on is clear
             Solid(new Vector3(90f, 3f, 262f), new Vector3(10f, 6f, 20f), wall);
+            Windows(new Vector3(90f, 3f, 262f), new Vector3(10f, 6f, 20f), 0, 1f);
             // roof block: rooftop at y = 5, reached by a ramp from the ground
             Solid(new Vector3(123f, 2.5f, 254f), new Vector3(30f, 5f, 12f), new Color(0.52f, 0.47f, 0.41f));
+            Windows(new Vector3(123f, 2.5f, 254f), new Vector3(30f, 5f, 12f), 1, 1f);
+            Windows(new Vector3(123f, 2.5f, 254f), new Vector3(30f, 5f, 12f), 1, -1f);
             Ramp(new Vector3(103f, 0f, 254f), new Vector3(109f, 5f, 254f), 3f);
             Ramp(new Vector3(145f, 0f, 254f), new Vector3(139f, 5f, 254f), 3f);
             // parapet rails to read as rooftops
@@ -803,6 +809,38 @@ namespace Elosta
             mat.color = col;
             mr.material = mat;
             return go;
+        }
+
+        // a grid of dark windows on one face of a block, so a wall reads as a building
+        void Windows(Vector3 c, Vector3 size, int axis, float sign)
+        {
+            float half = (axis == 0 ? size.x : size.z) * 0.5f;
+            float span = axis == 0 ? size.z : size.x;
+            int cols = Mathf.Max(1, Mathf.FloorToInt(span / 3.0f));
+            int rows = Mathf.Max(1, Mathf.FloorToInt((size.y - 1.2f) / 2.7f));
+            float cs = span / cols, rs = (size.y - 1.2f) / rows;
+            var winMat = new Material(Shader.Find("Standard"));
+            winMat.color = new Color(0.13f, 0.15f, 0.19f);
+            for (int r = 0; r < rows; r++)
+            {
+                for (int k = 0; k < cols; k++)
+                {
+                    float along = -span * 0.5f + cs * (k + 0.5f);
+                    float y = c.y - size.y * 0.5f + 1.0f + rs * (r + 0.5f);
+                    Vector3 p = axis == 0
+                        ? new Vector3(c.x + sign * (half + 0.05f), y, c.z + along)
+                        : new Vector3(c.x + along, y, c.z + sign * (half + 0.05f));
+                    var win = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    win.name = "win";
+                    var wc2 = win.GetComponent<Collider>();
+                    if (wc2 != null) Object.Destroy(wc2);
+                    win.transform.position = p;
+                    win.transform.localScale = axis == 0
+                        ? new Vector3(0.06f, rs * 0.55f, cs * 0.5f)
+                        : new Vector3(cs * 0.5f, rs * 0.55f, 0.06f);
+                    win.GetComponent<MeshRenderer>().material = winMat;
+                }
+            }
         }
 
         void Ramp(Vector3 a, Vector3 b, float width)

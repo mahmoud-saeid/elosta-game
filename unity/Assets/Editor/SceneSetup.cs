@@ -583,10 +583,16 @@ namespace Elosta
             todC.skyDay = RenderSettings.skybox;
             if (todC.skyDay != null)
             {
+                // his night sky is a plain gradient, so no panorama and no sun disc
                 AssetDatabase.DeleteAsset("Assets/Scenes/SkyNight.mat");
-                var nightMat = new Material(todC.skyDay);
-                nightMat.SetColor("_HorizonCol", new Color(0.11f, 0.13f, 0.2f));
-                nightMat.SetFloat("_Exposure", 0.12f);
+                var nightMat = new Material(Shader.Find("Skybox/Procedural"));
+                nightMat.SetFloat("_SunDisk", 0f);
+                nightMat.SetFloat("_SunSize", 0f);
+                nightMat.SetFloat("_SunSizeConvergence", 0f);
+                nightMat.SetFloat("_AtmosphereThickness", 0.4f);
+                nightMat.SetColor("_SkyTint", new Color(0.11f, 0.13f, 0.2f));
+                nightMat.SetColor("_GroundColor", new Color(0.05f, 0.05f, 0.08f));
+                nightMat.SetFloat("_Exposure", 1.0f);
                 AssetDatabase.CreateAsset(nightMat, "Assets/Scenes/SkyNight.mat");
                 todC.skyNight = nightMat;
             }
@@ -724,6 +730,8 @@ namespace Elosta
             {
                 playerGo.transform.position = new Vector3(MissionSystem.Hub.x - 3.0f, 0.05f, MissionSystem.Hub.z + 2.0f);
                 hud.st.prompt = "مهمة ١: يوم أول في الحارة";
+                hud.st.msg = "";
+                hud.st.msg_t = 0f;
                 hud.st.mode = "foot";
                 hud.st.stars = 0;
                 hud.st.car_hp = -1f;
