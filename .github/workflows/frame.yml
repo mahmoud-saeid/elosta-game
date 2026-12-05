@@ -24,6 +24,12 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Static precheck
+        run: |
+          set -uo pipefail
+          git fetch --depth=2 origin "${GITHUB_REF_NAME}" || true
+          python3 .github/precheck.py HEAD~1
+
       - name: Render the street
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
