@@ -298,6 +298,7 @@ namespace Elosta
             Random.InitState(7);
             string[] people = { "Remy", "Kate", "Megan", "Alex" };
             var walkClips = new Dictionary<string, AnimationClip>();
+            var walkCtrls = new Dictionary<string, AnimatorController>();
             for (int i = 0; i < 14; i++)
             {
                 string nm = people[i % people.Length];
@@ -344,8 +345,11 @@ namespace Elosta
                     else Debug.LogWarning("SETUP avatar build failed for " + nm);
                 }
                 an.applyRootMotion = false;
+                // one controller per model, built once: rebuilding it per pedestrian
+                // deletes the asset the earlier ones point at and drops them to bind pose
                 if (!walkClips.ContainsKey(nm)) walkClips[nm] = RetargetWalk(npc, nm);
-                an.runtimeAnimatorController = BuildWalkController(nm, walkClips[nm]);
+                if (!walkCtrls.ContainsKey(nm)) walkCtrls[nm] = BuildWalkController(nm, walkClips[nm]);
+                an.runtimeAnimatorController = walkCtrls[nm];
                 Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
                     + " ctrl=" + (an.runtimeAnimatorController != null)
                     + " skinned=" + (npc.GetComponentInChildren<SkinnedMeshRenderer>() != null));
