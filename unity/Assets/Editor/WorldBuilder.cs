@@ -431,6 +431,8 @@ public static class WorldBuilder
         if (changed) ti.SaveAndReimport();
     }
 
+    static bool loggedRender;
+
     public static void RenderShot(Camera cam, Camera uiCam, Hud hud, string path, int w, int h)
     {
         if (!loggedRender)
