@@ -57,12 +57,18 @@ jobs:
               APK=/project/build/Android/elosta.apk
               LOG=/project/build/unity-build.log
               rm -f "$APK"; : > "$LOG"
+              echo "=== world build: the street from world.json plus the modeller's kit ==="
+              timeout 900 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project/unity \
+                -executeMethod WorldBuilder.Build \
+                -quit -logFile /project/build/world.log || echo "world build exited with $?"
+              grep -aE "WORLD |KIT |error CS" /project/build/world.log | red | tail -20 || true
               echo "=== frame check ==="
               timeout 600 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
                 -projectPath /project/unity \
                 -executeMethod Elosta.SceneSetup.Shot \
                 -quit -logFile /project/build/shot.log || echo "shot exited with $?"
-              grep -aE "SETUP|SHOT|error CS" /project/build/shot.log | red | tail -15 || true
+              grep -aE "SETUP|SHOT|KIT|WORLD|error CS" /project/build/shot.log | red | tail -20 || true
               cp -f /tmp/unity_player.png /project/build/unity_player.png 2>/dev/null || true
               cp -f /tmp/unity_drive.png /project/build/unity_drive.png 2>/dev/null || true
               cp -f /tmp/unity_mission.png /project/build/unity_mission.png 2>/dev/null || true
@@ -74,7 +80,7 @@ jobs:
                 -projectPath /project/unity \
                 -executeMethod Elosta.SceneSetup.Setup \
                 -quit -logFile /project/build/setup.log || echo "setup exited with $?"
-              grep -aE "SETUP|error CS" /project/build/setup.log | red | tail -25 || true
+              grep -aE "SETUP|KIT|WORLD|error CS" /project/build/setup.log | red | tail -25 || true
               if ! grep -q "m_Name: Player" /project/unity/Assets/Scenes/Street.unity; then
                 echo "=== the scene has no player, stopping ==="; tail -60 /project/build/setup.log | red; exit 1
               fi
