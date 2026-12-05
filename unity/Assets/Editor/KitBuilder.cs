@@ -14,7 +14,7 @@ using UnityEngine;
 // facade line, which is why the module centre sits 6 m behind the facade, not 6 m from it.
 public static class KitBuilder
 {
-    const string KitPath = "Assets/Game/kit/cairo_street_kit.glb";
+    const string KitPath = "Assets/Game/kit/cairo_street_kit.gltf";
     const float GroundH = 4.2f;
     const float FloorH = 3.0f;
     const float HalfDepth = 6f;

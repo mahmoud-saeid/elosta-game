@@ -62,7 +62,7 @@ namespace Elosta
         // checked and re-imported here, and the result of each check is printed.
         static void EnsureTextureFormats()
         {
-            string[] roots = { "Assets/Game/v2", "Assets/Game/tex" };
+            string[] roots = { "Assets/Game/v2", "Assets/Game/tex", "Assets/Game/kit" };
             int fixedCount = 0, seen = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", roots))
             {
