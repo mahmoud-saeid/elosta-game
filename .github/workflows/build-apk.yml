@@ -39,11 +39,12 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           SCENE: Assets/Scenes/Street.unity
+          ELOSTA_KEYSTORE_PASS: ${{ secrets.ELOSTA_KEYSTORE_PASS }}
         run: |
           set -uo pipefail
           docker pull unityci/editor:ubuntu-6000.3.10f1-android-4
           docker run --rm \
-            -e UNITY_EMAIL -e UNITY_PASSWORD -e SCENE \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e SCENE -e ELOSTA_KEYSTORE_PASS \
             -v "$PWD":/project -w /project \
             unityci/editor:ubuntu-6000.3.10f1-android-4 \
             bash -lc '
@@ -128,8 +129,20 @@ jobs:
               if [ -x "$BT/aapt2" ]; then
                 echo "=== badging ==="; "$BT/aapt2" dump badging "$APK" 2>&1 | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
               fi
+              # Every build must carry the one fixed key in unity/ci/elosta-signing.keystore, or
+              # Android refuses to install it over an earlier build. A wrong key fails the job here.
+              EXPECTED=5f255f5ddc6641f2fdc12bf5f6d63ff9dfee26dd35fe4430378b8270c6f76f34
               if [ -x "$BT/apksigner" ]; then
                 echo "=== signature ==="; "$BT/apksigner" verify --print-certs "$APK" 2>&1 | head -6 || true
+                FP=$("$BT/apksigner" verify --print-certs "$APK" 2>/dev/null | grep -m1 "certificate SHA-256 digest" | awk "{print \$NF}" | tr "A-F" "a-f")
+                echo "=== signer SHA-256: ${FP:-none} expected: $EXPECTED ==="
+                if [ "$FP" != "$EXPECTED" ]; then
+                  echo "=== SIGNING KEY MISMATCH: this APK would not install over an earlier build ==="
+                  exit 1
+                fi
+              else
+                echo "=== no apksigner in build-tools, cannot check the signing key ==="
+                exit 1
               fi
               echo "=== native libraries ==="; unzip -l "$APK" | grep -E "lib/" || true
               echo "=== boot.config ==="; unzip -p "$APK" assets/bin/Data/boot.config || true
