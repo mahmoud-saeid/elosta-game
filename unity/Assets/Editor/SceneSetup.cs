@@ -78,6 +78,32 @@ namespace Elosta
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", v);
         }
 
+
+        // Each pedestrian model carries its own walk take, so it gets its own controller.
+        static AnimatorController BuildWalkController(string name)
+        {
+            string ctrlPath = "Assets/Scenes/" + name + "Controller.controller";
+            AssetDatabase.DeleteAsset(ctrlPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+            string path = "Assets/Game/h/" + name + ".glb";
+            AnimationClip walk = null;
+            foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (!(a is AnimationClip)) continue;
+                var c = (AnimationClip)a;
+                if (walk == null) walk = c;
+                if (c.name.ToLower().Contains("walk")) { walk = c; break; }
+            }
+            if (walk == null) { Debug.LogWarning("SETUP no walk clip for " + name); return ctrl; }
+            walk.wrapMode = WrapMode.Loop;
+            ctrl.AddMotion(walk);
+            var states = ctrl.layers[0].stateMachine.states;
+            states[states.Length - 1].state.name = "Walk";
+            Debug.Log("SETUP walk " + name + " clip " + walk.name + " " + walk.length.ToString("F2") + "s");
+            AssetDatabase.SaveAssets();
+            return ctrl;
+        }
+
         static GameObject Build(bool save)
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -191,6 +217,51 @@ namespace Elosta
                 var carC = car.AddComponent<Car>();
                 carC.dir = dir;
                 Debug.Log("SETUP car " + kinds[i] + " dir " + dir + " renderers " + carRends.Length);
+            }
+
+            // ---- pedestrians ----
+            Random.InitState(7);
+            string[] people = { "Remy", "Kate", "Megan", "Alex" };
+            for (int i = 0; i < 14; i++)
+            {
+                string nm = people[i % people.Length];
+                var srcP = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + nm + ".glb");
+                if (srcP == null) { Debug.LogWarning("SETUP missing person " + nm); continue; }
+                var npc = (GameObject)Object.Instantiate(srcP);
+                npc.name = "npc_" + nm + "_" + i;
+                float side = (i % 2 == 0) ? 1f : -1f;
+                float gx = side * Random.Range(7.0f, 8.2f);
+                float gz = Random.Range(-72f + 4f, 72f - 4f);
+                npc.transform.position = new Vector3(gx, 0.16f, -gz);
+
+                var rendsP = npc.GetComponentsInChildren<Renderer>();
+                if (rendsP.Length > 0)
+                {
+                    Bounds pb = rendsP[0].bounds;
+                    foreach (var r in rendsP) pb.Encapsulate(r.bounds);
+                    bool female = nm == "Kate" || nm == "Megan";
+                    float target = female ? Random.Range(1.58f, 1.68f) : Random.Range(1.68f, 1.84f);
+                    if (pb.size.y > 0.01f)
+                    {
+                        float sc = target / pb.size.y;
+                        npc.transform.localScale = Vector3.one * sc;
+                        npc.transform.position += new Vector3(0f, -pb.min.y * sc + 0.16f, 0f);
+                    }
+                }
+
+                var an = npc.GetComponentInChildren<Animator>();
+                if (an == null) an = npc.AddComponent<Animator>();
+                an.applyRootMotion = false;
+                an.runtimeAnimatorController = BuildWalkController(nm);
+
+                var n = npc.AddComponent<Npc>();
+                n.dir = Random.value < 0.5f ? 1f : -1f;
+                n.ring = Random.value * Mathf.PI * 2f;
+                n.rad = 3f + Random.value * 1.6f;
+                n.animator = an;
+                n.player = playerGo.transform;
+                npc.transform.rotation = Quaternion.Euler(0f, n.dir > 0f ? 180f : 0f, 0f);
+                Debug.Log("SETUP npc " + nm + " at " + npc.transform.position.ToString("F1"));
             }
 
             // ---- camera rig ----
