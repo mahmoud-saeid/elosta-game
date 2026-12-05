@@ -184,8 +184,8 @@ namespace Elosta
             // a grid over the band, not four guesses: the band runs across the frame at roughly
             // 0.40 to 0.60 viewport height, so sample it and name what each ray lands on
             var probes = new List<Vector2>();
-            foreach (float px in new[] { 0.08f, 0.18f, 0.28f, 0.40f, 0.55f, 0.70f, 0.85f })
-                foreach (float py in new[] { 0.44f, 0.50f, 0.56f, 0.62f })
+            foreach (float px in new[] { 0.05f, 0.12f, 0.20f, 0.30f, 0.60f, 0.70f, 0.80f, 0.90f, 0.97f })
+                foreach (float py in new[] { 0.33f, 0.36f, 0.39f, 0.42f, 0.45f })
                     probes.Add(new Vector2(px, py));
             var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             foreach (var p in probes)
@@ -208,6 +208,32 @@ namespace Elosta
                         + " | d " + bestD.ToString("F1")
                         : "none"));
             }
+        }
+
+        // Every shader the scene actually uses, and whether it can cast at all. A hand-written or
+        // derived shader with no ShadowCaster pass casts nothing while the light and the quality
+        // settings look perfect, so this names the culprit instead of guessing at it again.
+        static void DumpShadowMaterials()
+        {
+            var seen = new HashSet<int>();
+            int n = 0;
+            foreach (var mr in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (mr == null || mr.gameObject.layer == 5) continue;
+                foreach (var m in mr.sharedMaterials)
+                {
+                    if (m == null || m.shader == null) continue;
+                    if (!seen.Add(m.shader.GetInstanceID())) continue;
+                    n++;
+                    Debug.Log("SETUP shadowmat " + m.shader.name
+                        + " | pass=" + m.FindPass("ShadowCaster")
+                        + " | supported=" + m.shader.isSupported
+                        + " | mat=" + m.name
+                        + " | cast=" + mr.shadowCastingMode
+                        + " | recv=" + mr.receiveShadows);
+                }
+            }
+            Debug.Log("SETUP shadowmat total shaders=" + n);
         }
 
         static GameObject Build(bool save)
@@ -784,8 +810,28 @@ namespace Elosta
                     Debug.Log("SETUP combat frame: npc in front " + root.npcs.Count + ", punch at 0.16s, stars 2");
                 }
             }
+            DumpShadowMaterials();
             WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
             ProbeBand(cam);
+
+            // One plain cube on the road, casting. If this casts nothing the fault is global, and
+            // if it casts while the street does not the fault is in the kit's own materials.
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name = "ShadowTestCube";
+                cube.transform.position = new Vector3(0f, 2.0f, cam.transform.position.z - 10f);
+                cube.transform.localScale = new Vector3(2f, 2f, 2f);
+                var cr = cube.GetComponent<MeshRenderer>();
+                cr.sharedMaterial = new Material(Shader.Find("Standard"));
+                cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                cr.receiveShadows = true;
+                Debug.Log("SETUP shadowtest cube at " + cube.transform.position.ToString("F1")
+                    + " shader=" + cr.sharedMaterial.shader.name
+                    + " pass=" + cr.sharedMaterial.FindPass("ShadowCaster")
+                    + " cast=" + cr.shadowCastingMode);
+                WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shadowtest.png", 640, 360);
+                Object.DestroyImmediate(cube);
+            }
 
             // driving check: the same street with the player behind the wheel of a car.
             // Only for the frame pass, never saved into the scene the build ships.

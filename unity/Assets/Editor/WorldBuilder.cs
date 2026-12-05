@@ -433,6 +433,15 @@ public static class WorldBuilder
 
     public static void RenderShot(Camera cam, Camera uiCam, Hud hud, string path, int w, int h)
     {
+        if (!loggedRender)
+        {
+            loggedRender = true;
+            Debug.Log("SETUP render qlevel=" + QualitySettings.names[QualitySettings.GetQualityLevel()]
+                + " dist=" + QualitySettings.shadowDistance + " cascades=" + QualitySettings.shadowCascades
+                + " shadows=" + QualitySettings.shadows + " path=" + cam.renderingPath
+                + " actual=" + cam.actualRenderingPath + " far=" + cam.farClipPlane
+                + " aa=" + QualitySettings.antiAliasing + " rt=" + w + "x" + h);
+        }
         var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
         cam.targetTexture = rt; cam.Render();
         if (uiCam != null && hud != null)
