@@ -214,9 +214,9 @@ namespace Elosta
                             }
                             else if (mn.Contains("body_pbr") || mn.Contains("_paint"))
                             {
-                                Color pc = Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f);
-                                PaintColour(mat, pc);
-                                Debug.Log("SETUP paint " + kinds[i] + " mat " + mat.name + " want " + pc.ToString("F2")
+                                Color paintCol = Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f);
+                                PaintColour(mat, paintCol);
+                                Debug.Log("SETUP paint " + kinds[i] + " mat " + mat.name + " want " + paintCol.ToString("F2")
                                     + " now " + (mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor").ToString("F2") : "n/a")
                                     + " tex " + (mat.HasProperty("_BaseMap") ? (mat.GetTexture("_BaseMap") != null ? "BaseMap" : "-") : (mat.mainTexture != null ? "main" : "-")));
                                 SetGloss(mat, 0.4f); SetMetallic(mat, 0.28f);
