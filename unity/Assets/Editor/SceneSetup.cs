@@ -181,24 +181,30 @@ namespace Elosta
         // renderer, its parent, its material and its bounds.
         static void ProbeBand(Camera cam)
         {
-            // a grid over the band, not four guesses: the band runs across the frame at roughly
-            // 0.40 to 0.60 viewport height, so sample it and name what each ray lands on
+            // The band is a vertical face in front of the shopfronts. Bounds are hit by many things
+            // along one ray, so each probe prints the whole stack in order and names the nearest hit
+            // that is not part of the street itself, which is what the band must be.
             var probes = new List<Vector2>();
-            foreach (float px in new[] { 0.05f, 0.12f, 0.20f, 0.30f, 0.60f, 0.70f, 0.80f, 0.90f, 0.97f })
-                foreach (float py in new[] { 0.33f, 0.36f, 0.39f, 0.42f, 0.45f })
+            foreach (float px in new[] { 0.05f, 0.12f, 0.20f, 0.30f, 0.45f, 0.60f, 0.72f, 0.85f, 0.97f })
+                foreach (float py in new[] { 0.33f, 0.37f, 0.41f, 0.45f })
                     probes.Add(new Vector2(px, py));
             var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             foreach (var p in probes)
             {
                 Ray r = cam.ViewportPointToRay(new Vector3(p.x, p.y, 0f));
+                var stack = new List<KeyValuePair<float, string>>();
                 MeshRenderer best = null; float bestD = float.MaxValue;
                 foreach (var mr in all)
                 {
-                    if (mr == null) continue;
-                    if (mr.gameObject.layer == 5) continue;   // the HUD quad covers the whole screen
-                    if (mr.bounds.IntersectRay(r, out float d) == false) continue;
-                    if (d < bestD) { bestD = d; best = mr; }
+                    if (mr == null || mr.gameObject.layer == 5) continue;
+                    if (mr.bounds.IntersectRay(r, out float d) == false || d > 60f) continue;
+                    stack.Add(new KeyValuePair<float, string>(d, mr.transform.name));
+                    bool street = mr.transform.parent != null && mr.transform.parent.name == "Street";
+                    if (!street && d < bestD) { bestD = d; best = mr; }
                 }
+                stack.Sort((a, b) => a.Key.CompareTo(b.Key));
+                var parts = new List<string>();
+                for (int i = 0; i < stack.Count && i < 6; i++) parts.Add(stack[i].Value + "@" + stack[i].Key.ToString("F0"));
                 Debug.Log("PROBE " + p.x.ToString("F2") + "," + p.y.ToString("F2") + " -> "
                     + (best != null ? best.transform.name
                         + " | parent " + (best.transform.parent != null ? best.transform.parent.name : "-")
@@ -206,7 +212,8 @@ namespace Elosta
                         + " | size " + best.bounds.size.ToString("F2")
                         + " | centre " + best.bounds.center.ToString("F2")
                         + " | d " + bestD.ToString("F1")
-                        : "none"));
+                        : "nothing off the street")
+                    + " || stack " + string.Join(" < ", parts));
             }
         }
 
@@ -819,17 +826,25 @@ namespace Elosta
             {
                 var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 cube.name = "ShadowTestCube";
-                cube.transform.position = new Vector3(0f, 2.0f, cam.transform.position.z - 10f);
+                Vector3 fp = cam.transform.position + cam.transform.forward * 10f + Vector3.up * 2f;
+                cube.transform.position = fp;
                 cube.transform.localScale = new Vector3(2f, 2f, 2f);
                 var cr = cube.GetComponent<MeshRenderer>();
                 cr.sharedMaterial = new Material(Shader.Find("Standard"));
                 cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 cr.receiveShadows = true;
-                Debug.Log("SETUP shadowtest cube at " + cube.transform.position.ToString("F1")
+                Debug.Log("SETUP shadowtest cube at " + fp.ToString("F1")
+                    + " cam " + cam.transform.position.ToString("F1")
+                    + " fwd " + cam.transform.forward.ToString("F2")
+                    + " viewport " + cam.WorldToViewportPoint(fp).ToString("F2")
                     + " shader=" + cr.sharedMaterial.shader.name
-                    + " pass=" + cr.sharedMaterial.FindPass("ShadowCaster")
-                    + " cast=" + cr.shadowCastingMode);
+                    + " pass=" + cr.sharedMaterial.FindPass("ShadowCaster"));
                 WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shadowtest.png", 640, 360);
+                QualitySettings.shadowCascades = 1;
+                QualitySettings.shadowDistance = 30f;
+                WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shadowtest_b.png", 640, 360);
+                QualitySettings.shadowCascades = 2;
+                QualitySettings.shadowDistance = 70f;
                 Object.DestroyImmediate(cube);
             }
 

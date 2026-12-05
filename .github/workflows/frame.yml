@@ -61,10 +61,10 @@ jobs:
                 -projectPath /project/unity \
                 -executeMethod Elosta.SceneSetup.Shot \
                 -quit -logFile /project/build/shot.log || echo "shot exited with $?"
-              grep -aE "SETUP|SHOT|KIT|WORLD|PROBE|POSTFX|TOD |error CS|Exception" /project/build/shot.log | red | tail -60 || true
+              grep -aE "SETUP|SHOT|KIT|WORLD|PROBE|POSTFX|TOD |error CS|Exception" /project/build/shot.log | red | tail -250 || true
               echo "=== shadow and device lines ==="
               grep -aiE "shadow|llvmpipe|mesa|graphics device|SystemInfo|GfxDevice|renderer:" /project/build/shot.log | red | head -25 || true
-              for f in unity_player unity_drive unity_mission unity_zone3 unity_zone4 unity_compound unity_phone_home unity_phone_map unity_phone_cam unity_phone_taxi unity_phone_photo unity_hud_1600 unity_shadowtest; do
+              for f in unity_player unity_drive unity_mission unity_zone3 unity_zone4 unity_compound unity_phone_home unity_phone_map unity_phone_cam unity_phone_taxi unity_phone_photo unity_hud_1600 unity_shadowtest unity_shadowtest_b; do
                 cp -f /tmp/$f.png /project/build/$f.png 2>/dev/null || true
               done
               ls -l /project/build/*.png || true
