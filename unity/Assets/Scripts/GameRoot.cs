@@ -22,6 +22,7 @@ namespace Elosta
         public float carSpeed;
         Car promptCar;
         public Transform playerModel;
+        public MissionSystem missions;
         public float upEngine, upTyres;
         public float fightT;
         float deadT, arrestT;
@@ -110,6 +111,9 @@ namespace Elosta
                     {
                         if (Mathf.Abs(carSpeed) < 3f) ExitCar();
                     }
+                    else if (missions != null && missions.state == "failed") missions.Retry();
+                    else if (missions != null && missions.state == "idle"
+                             && missions.PromptFor(player.transform.position) != "") missions.StartMission(missions.missionIdx);
                     else if (promptCar != null) EnterCar(promptCar);
                     break;
                 default: break;   // act, tea, shisha, stand, phone arrive with traffic and missions
@@ -122,7 +126,8 @@ namespace Elosta
             if (player.mode == "car") { hud.st.prompt = "انزل"; promptCar = null; return; }
             if (player.dead || player.arrested) { hud.st.prompt = ""; promptCar = null; return; }
             promptCar = NearestCar();
-            hud.st.prompt = promptCar != null ? "اركب" : "";
+            string mp = missions != null ? missions.PromptFor(player.transform.position) : "";
+            hud.st.prompt = promptCar != null ? "اركب" : mp;
         }
 
         public Car NearestCar()

@@ -65,6 +65,7 @@ jobs:
               grep -aE "SETUP|SHOT|error CS" /project/build/shot.log | red | tail -15 || true
               cp -f /tmp/unity_player.png /project/build/unity_player.png 2>/dev/null || true
               cp -f /tmp/unity_drive.png /project/build/unity_drive.png 2>/dev/null || true
+              cp -f /tmp/unity_mission.png /project/build/unity_mission.png 2>/dev/null || true
               echo "=== scene setup ==="
               timeout 600 /opt/unity/Editor/Unity -batchmode -nographics \
                 -projectPath /project/unity \
@@ -124,4 +125,5 @@ jobs:
             build/Android/elosta.apk
             build/unity_player.png
             build/unity_drive.png
+            build/unity_mission.png
           if-no-files-found: error

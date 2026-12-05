@@ -10,6 +10,7 @@ namespace Elosta
         public float speed = 7f;
         public float halfLen = 72f;
         public float hp = 100f;
+        public bool parked;
         public static readonly System.Collections.Generic.List<Car> All = new System.Collections.Generic.List<Car>();
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
@@ -17,6 +18,7 @@ namespace Elosta
 
         void Update()
         {
+            if (parked) return;
             Vector3 p = transform.position;
             float gz = -p.z + dir * speed * Time.deltaTime;
             if (gz > halfLen - 2f) gz = -halfLen + 2f;

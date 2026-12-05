@@ -19,6 +19,9 @@ public class HudState
     public float dead_t = 0f;
     public float car_hp = -1f;
     public float car_speed = 0f;
+    public string m_state = "";
+    public string m_title = "", m_obj = "", m_banner = "", m_fail = "";
+    public float m_timer = -1f, m_meter = -1f;
 }
 
 // Port of hud.gd. Coordinates are Godot canvas units (1280x720 reference, y down).
@@ -74,6 +77,17 @@ public class Hud : MonoBehaviour
     }
 
     void Update() { Rebuild(Screen.width, Screen.height); }
+
+    // panel() from hud.gd: a black box with a gold top edge and centred text
+    void Panel(Mesh2 m2, Vector2 s, string text, float y, int fsz, Color32 fg, float pad, float hgt)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        float w = Mesh2.TextWidth(text, fsz) + pad * 2f;
+        float x = s.x * 0.5f - w * 0.5f;
+        m2.Rect(x, y, w, hgt, C(0, 0, 0, 0.58f));
+        m2.Rect(x, y, w, 3, C(1f, 0.78f, 0.2f));
+        m2.Text(x + pad, y + hgt * 0.5f + fsz * 0.36f, text, fsz, fg, 1, w - pad * 2f);
+    }
 
     void TopBox(Mesh2 m2, float y, float hgt)
     {
@@ -184,6 +198,38 @@ public class Hud : MonoBehaviour
             m2.RectOutline(26, 164, 252, 18, 1.5f, C(0, 0, 0, 0.35f));
             TopBox(m2, 198f, 40f);
             m2.Text(20, 227, ArNum((int)(Mathf.Abs(m.car_speed) * 3.6f)) + " كم/س", 24, C(1, 1, 1), 1, 264);
+        }
+
+        // the mission panels, laid out as missions.gd draw_hud does
+        if ((m.m_state == "active" || m.m_state == "choice") && !string.IsNullOrEmpty(m.m_title))
+        {
+            Panel(m2, s, m.m_title, 92f, 34, C(1f, 0.8f, 0.35f), 22f, 34f);
+            if (!string.IsNullOrEmpty(m.m_obj)) Panel(m2, s, m.m_obj, 132f, 26, C(1f, 0.96f, 0.8f), 26f, 42f);
+            float y = 180f;
+            if (m.m_timer >= 0f)
+            {
+                Panel(m2, s, "الوقت: " + ArTime((int)m.m_timer), y, 22,
+                    m.m_timer > 20f ? C(1f, 0.88f, 0.6f) : C(1f, 0.4f, 0.3f), 22f, 36f);
+                y += 40f;
+            }
+            if (m.m_meter >= 0f)
+            {
+                Panel(m2, s, "العداد: " + ArNum((int)Mathf.Round(m.m_meter)) + " ج", y, 24, C(0.62f, 1f, 0.52f), 24f, 38f);
+                y += 42f;
+            }
+        }
+        if (m.m_state == "success" && !string.IsNullOrEmpty(m.m_banner))
+        {
+            m2.Rect(0, 0, s.x, s.y, C(0, 0, 0, 0.35f));
+            Panel(m2, s, m.m_banner, s.y * 0.5f - 70f, 50, C(0.62f, 1f, 0.52f), 32f, 64f);
+            if (!string.IsNullOrEmpty(m.m_title)) Panel(m2, s, "المهمة: " + m.m_title, s.y * 0.5f + 2f, 28, C(1f, 0.9f, 0.6f), 28f, 40f);
+        }
+        if (m.m_state == "failed" && !string.IsNullOrEmpty(m.m_fail))
+        {
+            m2.Rect(0, 0, s.x, s.y, C(0.25f, 0f, 0f, 0.5f));
+            Panel(m2, s, "فشلت المهمة", s.y * 0.5f - 120f, 50, C(1f, 0.4f, 0.3f), 32f, 64f);
+            Panel(m2, s, m.m_fail, s.y * 0.5f - 44f, 30, C(1f, 1f, 1f), 30f, 44f);
+            Panel(m2, s, "حاول تاني (تفاعل)", s.y * 0.5f + 30f, 26, C(1f, 0.95f, 0.8f), 26f, 40f);
         }
 
         if (m.stick_on)

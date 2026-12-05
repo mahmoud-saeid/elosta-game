@@ -385,12 +385,109 @@ namespace Elosta
             root.rig = rig;
             root.pad = pad;
 
+            // ---- mission giver at the hub, with his beam and ring ----
+            var people = new Dictionary<string, GameObject>();
+            foreach (var pn in new[] { "Remy", "Kate", "Megan", "Alex" })
+                people[pn] = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + pn + ".glb");
+            Transform giverT = null;
+            if (people["Remy"] != null)
+            {
+                var gv = (GameObject)Object.Instantiate(people["Remy"]);
+                gv.name = "giver";
+                gv.transform.position = new Vector3(MissionSystem.Hub.x, 0.16f, MissionSystem.Hub.z);
+                gv.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                var gr = gv.GetComponentInChildren<Renderer>();
+                if (gr != null)
+                {
+                    Bounds gb = gr.bounds;
+                    foreach (var r in gv.GetComponentsInChildren<Renderer>()) gb.Encapsulate(r.bounds);
+                    if (gb.size.y > 0.01f)
+                    {
+                        float sc = 1.76f / gb.size.y;
+                        gv.transform.localScale = Vector3.one * sc;
+                        gv.transform.position += new Vector3(0f, -gb.min.y * sc + 0.16f, 0f);
+                    }
+                }
+                var gan = gv.GetComponentInChildren<Animator>();
+                if (gan == null) gan = gv.AddComponent<Animator>();
+                if (gan.avatar == null) gan.avatar = AvatarBuilder.BuildGenericAvatar(gv, "");
+                gan.applyRootMotion = false;
+                if (!walkClips.ContainsKey("Remy")) walkClips["Remy"] = RetargetWalk(gv, "Remy");
+                if (!walkCtrls.ContainsKey("Remy")) walkCtrls["Remy"] = BuildWalkController("Remy", walkClips["Remy"]);
+                gan.runtimeAnimatorController = walkCtrls["Remy"];
+                gan.Play("Walk", 0, 0.5f);
+                gan.Update(0f);
+                giverT = gv.transform;
+            }
+
+            GameObject beamGo = null, ringGo = null;
+            var glow = Shader.Find("Sprites/Default");
+            if (glow != null)
+            {
+                beamGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                beamGo.name = "giver_beam";
+                Object.DestroyImmediate(beamGo.GetComponent<Collider>());
+                beamGo.transform.position = new Vector3(MissionSystem.Hub.x, 8f, MissionSystem.Hub.z);
+                beamGo.transform.localScale = new Vector3(1.8f, 8f, 1.8f);
+                var bm = new Material(glow); bm.color = new Color(1f, 0.8f, 0.2f, 0.26f);
+                beamGo.GetComponent<MeshRenderer>().material = bm;
+                beamGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+                ringGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                ringGo.name = "giver_ring";
+                Object.DestroyImmediate(ringGo.GetComponent<Collider>());
+                ringGo.transform.position = new Vector3(MissionSystem.Hub.x, 0.09f, MissionSystem.Hub.z);
+                ringGo.transform.localScale = new Vector3(3.8f, 0.025f, 3.8f);
+                var rm2 = new Material(glow); rm2.color = new Color(1f, 0.8f, 0.2f, 0.5f);
+                ringGo.GetComponent<MeshRenderer>().material = rm2;
+                ringGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // the mission bus is cloned at runtime, so it ships as a hidden template
+            GameObject busTpl = null;
+            var busSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/microbus.glb");
+            if (busSrc != null)
+            {
+                busTpl = (GameObject)Object.Instantiate(busSrc);
+                busTpl.name = "BusTemplate";
+                foreach (var r in busTpl.GetComponentsInChildren<Renderer>())
+                {
+                    foreach (var mat in r.materials)
+                    {
+                        if (mat == null) continue;
+                        if (mat.name.ToLower().Contains("body_pbr")) PaintColour(mat, new Color(0.93f, 0.93f, 0.9f));
+                    }
+                }
+                var rb2 = busTpl.GetComponentsInChildren<Renderer>();
+                float by = -60f;
+                if (rb2.Length > 0)
+                {
+                    Bounds bb = rb2[0].bounds;
+                    foreach (var r in rb2) bb.Encapsulate(r.bounds);
+                    by = -60f - bb.min.y;
+                }
+                busTpl.transform.position = new Vector3(0f, by, 0f);
+                busTpl.SetActive(false);
+                Debug.Log("SETUP bus template ready");
+            }
+
             var pc = playerGo.AddComponent<PlayerController>();
             pc.model = model != null ? model.transform : null;
             pc.rig = rig;
             pc.pad = pad;
             root.player = pc;
             root.playerModel = model != null ? model.transform : null;
+
+            var ms = rootGo.AddComponent<MissionSystem>();
+            ms.root = root;
+            ms.hud = hud;
+            ms.giver = giverT;
+            ms.beam = beamGo;
+            ms.ring = ringGo;
+            ms.microbusTemplate = busTpl;
+            ms.people = people;
+            root.missions = ms;
+            Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));
             pc.Play("Idle");
 
             // combat wiring: every pedestrian reports to the game root
@@ -511,6 +608,18 @@ namespace Elosta
                     Debug.Log("SETUP drive frame: car " + carNear.name + " speed " + root.carSpeed.ToString("F1"));
                     root.ExitCar();
                 }
+            }
+            if (!save)
+            {
+                playerGo.transform.position = new Vector3(MissionSystem.Hub.x - 3.0f, 0.05f, MissionSystem.Hub.z + 2.0f);
+                hud.st.prompt = "مهمة ١: يوم أول في الحارة";
+                hud.st.mode = "foot";
+                hud.st.stars = 0;
+                hud.st.car_hp = -1f;
+                rigT.position = new Vector3(MissionSystem.Hub.x - 6.4f, 3.2f, MissionSystem.Hub.z + 7.6f);
+                rigT.LookAt(new Vector3(MissionSystem.Hub.x, 1.4f, MissionSystem.Hub.z));
+                WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_mission.png", 1280, 720);
+                Debug.Log("SETUP mission frame: giver at hub, prompt " + hud.st.prompt);
             }
             Debug.Log("SETUP done");
             return playerGo;
