@@ -227,11 +227,16 @@ public static class WorldBuilder
                 float bx = b.xf.p[0], cz = b.xf.p[2];
                 float bw = b.size[0], bh = b.size[1], bf = b.size[2];
                 int side = bx < 0 ? -1 : 1;
-                float facade = bx + side * bw * 0.5f;
+                // The body is 12 m deep centred 15 m out, so its street-facing face is the one
+                // nearer the road: bx MINUS side times half the depth. Taking the far face put
+                // every kit block 12 m behind the pavement, which is the pale band and the gap.
+                float facade = bx - side * bw * 0.5f;
                 // 2.2 m in front of the facade line catches every part of the old block: the
                 // balcony slabs at 0.5 m, the AC units, the sign board and the awning at 1.8 m.
-                float xLo = Mathf.Min(bx - bw * 0.5f - 0.4f, facade + side * 2.2f);
-                float xHi = Mathf.Max(bx + bw * 0.5f + 0.4f, facade + side * 2.2f);
+                // "In front" is toward the road, which is minus side.
+                float front = facade - side * 2.2f;
+                float xLo = Mathf.Min(bx - bw * 0.5f - 0.4f, front);
+                float xHi = Mathf.Max(bx + bw * 0.5f + 0.4f, front);
                 float zLo = cz - bf * 0.5f - 0.4f, zHi = cz + bf * 0.5f + 0.4f;
                 kitSkip.Add(i);
                 // only the block's own run of nodes, so the trees and lamps planted along the
@@ -252,6 +257,9 @@ public static class WorldBuilder
                     kitSkip.Add(j);
                 }
                 KitBuilder.Block(root.transform, side, facade, cz, bf, bh, kitBlocks);
+                if (kitBlocks < 4)
+                    Debug.Log("KIT block side=" + side + " body x=" + bx.ToString("F1")
+                        + " facade=" + facade.ToString("F1") + " cz=" + cz.ToString("F1"));
                 kitBlocks++;
             }
             Debug.Log("KIT blocks=" + kitBlocks + " old nodes dropped=" + kitSkip.Count);
