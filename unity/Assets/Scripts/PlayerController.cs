@@ -22,6 +22,9 @@ namespace Elosta
         [System.NonSerialized] public float health = 100f;
         [System.NonSerialized] public float attackT;
         [System.NonSerialized] public string attackName = "";
+        [System.NonSerialized] public int combo;
+        [System.NonSerialized] public float comboT, hitT;
+        public GameRoot root;
 
         CharacterController cc;
         Animator animator;
@@ -34,14 +37,34 @@ namespace Elosta
             if (model != null) animator = model.GetComponent<Animator>();
             if (rig == null) rig = FindObjectOfType<CameraRig>();
             if (pad == null) pad = FindObjectOfType<TouchPad>();
+            if (root == null) root = FindObjectOfType<GameRoot>();
         }
 
+        // start_attack in main.gd: every third punch in a combo turns into a kick.
         public void Attack(string kind)
         {
             if (mode != "foot" || dead || arrested || attackT > 0f) return;
+            if (kind == "Punch")
+            {
+                combo = comboT > 0f ? combo + 1 : 1;
+                comboT = 1f;
+                if (combo % 3 == 0) kind = "Kick";
+            }
             attackName = kind;
             attackT = kind == "Kick" ? 0.55f : 0.42f;
-            Play(kind);
+            hitT = kind == "Punch" ? 0.28f : 0.35f;
+            Play(kind, 1.6f);
+        }
+
+        // do_hit in main.gd: one cone in front of the player, 2.1 m, 0.2 dot.
+        void DoHit()
+        {
+            if (root == null) return;
+            float dmg = attackName == "Kick" ? 1.6f : 1f;
+            Vector3 fwd = model != null
+                ? new Vector3(Mathf.Sin(model.eulerAngles.y * Mathf.Deg2Rad), 0f, Mathf.Cos(model.eulerAngles.y * Mathf.Deg2Rad))
+                : transform.forward;
+            root.PlayerHit(transform.position, fwd, dmg, attackName == "Kick");
         }
 
         public void Play(string n, float speed = 1f)
@@ -66,6 +89,12 @@ namespace Elosta
             if (sv.magnitude > 0.15f && !dead && !arrested && mode == "foot")
                 move = Quaternion.Euler(0f, yawDeg, 0f) * new Vector3(sv.x, 0f, -sv.y);
 
+            if (comboT > 0f) comboT -= dt;
+            if (hitT > 0f)
+            {
+                hitT -= dt;
+                if (hitT <= 0f) DoHit();
+            }
             if (attackT > 0f)
             {
                 attackT -= dt;

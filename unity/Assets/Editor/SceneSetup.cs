@@ -315,6 +315,50 @@ namespace Elosta
             root.player = pc;
             pc.Play("Idle");
 
+            // combat wiring: every pedestrian reports to the game root
+            foreach (var n in Object.FindObjectsOfType<Npc>())
+            {
+                n.root = root;
+                if (n.player == null) n.player = playerGo.transform;
+                root.npcs.Add(n);
+            }
+            Debug.Log("SETUP npcs wired " + root.npcs.Count);
+
+            // police cars are cloned at runtime, so the model ships in the scene as a
+            // hidden template rather than a prefab the build cannot see.
+            var policeSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/police.glb");
+            if (policeSrc != null)
+            {
+                var tpl = (GameObject)Object.Instantiate(policeSrc);
+                tpl.name = "CopTemplate";
+                foreach (var r in tpl.GetComponentsInChildren<Renderer>())
+                {
+                    foreach (var mat in r.materials)
+                    {
+                        if (mat == null) continue;
+                        string mn = mat.name.ToLower();
+                        if (mn.Contains("body_pbr"))
+                        {
+                            PaintColour(mat, new Color(0.96f, 0.96f, 0.95f));
+                            SetGloss(mat, 0.4f); SetMetallic(mat, 0.28f);
+                        }
+                        else if (mn.Contains("glass")) SetColor(mat, new Color(0.3f, 0.36f, 0.38f, 0.2f));
+                    }
+                }
+                var rb = tpl.GetComponentsInChildren<Renderer>();
+                float y0 = -60f;
+                if (rb.Length > 0)
+                {
+                    Bounds b = rb[0].bounds;
+                    foreach (var r in rb) b.Encapsulate(r.bounds);
+                    y0 = -60f - b.min.y;
+                }
+                tpl.transform.position = new Vector3(0f, y0, 0f);
+                tpl.SetActive(false);
+                root.copTemplate = tpl;
+                Debug.Log("SETUP cop template ready at y " + y0.ToString("F2"));
+            }
+
             if (save)
             {
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -334,9 +378,22 @@ namespace Elosta
                 var an = model.GetComponent<Animator>();
                 if (an != null && an.runtimeAnimatorController != null)
                 {
-                    an.Play("Idle", 0, 0.3f / 8.33f);
-                    an.Update(0f);
-                    Debug.Log("SETUP played Idle at 0.3s");
+                    // combat stage check: a pedestrian in front, the player mid punch,
+                    // and two stars on the HUD so the hit path is visible in one frame.
+                    if (root.npcs.Count > 0)
+                    {
+                        var near = root.npcs[0];
+                        Vector3 fwd = playerGo.transform.forward;
+                        near.transform.position = playerGo.transform.position + fwd * 1.7f;
+                        near.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(-fwd.x, -fwd.z) * Mathf.Rad2Deg, 0f);
+                        near.st = "fight";
+                    }
+                    hud.st.stars = 2;
+                    hud.st.health = 88f;
+                    pc.Attack("Punch");
+                    an.Play("Punch", 0, 0f);
+                    an.Update(0.16f);
+                    Debug.Log("SETUP combat frame: npc in front " + root.npcs.Count + ", punch at 0.16s, stars 2");
                 }
             }
             WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
