@@ -80,6 +80,47 @@ namespace Elosta
                 }
             }
 
+            // ---- traffic ----
+            string[] kinds = { "taxi", "sedan", "hatch", "microbus", "compact", "taxi" };
+            Color[] pal = {
+                new Color(0.95f, 0.95f, 0.93f), new Color(0.62f, 0.64f, 0.66f), new Color(0.85f, 0.78f, 0.6f),
+                new Color(0.42f, 0.09f, 0.08f), new Color(0.13f, 0.13f, 0.14f), new Color(0.16f, 0.2f, 0.3f)
+            };
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                var srcCar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/" + kinds[i] + ".glb");
+                if (srcCar == null) { Debug.LogWarning("SETUP missing car " + kinds[i]); continue; }
+                var car = (GameObject)Object.Instantiate(srcCar);
+                car.name = "car_" + kinds[i] + "_" + i;
+                float dir = (i % 2 == 0) ? 1f : -1f;
+                car.transform.position = new Vector3(-2.6f * dir, 0f, -(-60f + i * 22f));
+                car.transform.rotation = Quaternion.Euler(0f, dir > 0f ? 180f : 0f, 0f);
+
+                Color paint = pal[i % pal.Length];
+                var carRends = car.GetComponentsInChildren<Renderer>();
+                if (carRends.Length > 0)
+                {
+                    Bounds cb = carRends[0].bounds;
+                    foreach (var r in carRends) cb.Encapsulate(r.bounds);
+                    car.transform.position += new Vector3(0f, -cb.min.y, 0f);
+                    foreach (var r in carRends)
+                    {
+                        foreach (var mat in r.materials)
+                        {
+                            if (mat == null) continue;
+                            string mn = mat.name.ToLower();
+                            if (mn.Contains("body_black")) { mat.color = new Color(0.11f, 0.11f, 0.12f); if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.55f); }
+                            else if (mn.Contains("body_pbr") || mn.Contains("_paint")) { mat.color = Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f); if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.4f); }
+                            else if (mn.Contains("glass")) { mat.color = new Color(0.3f, 0.36f, 0.38f, 0.2f); }
+                            else if (mn.Contains("glow") || mn.Contains("lightbar")) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.55f)); }
+                        }
+                    }
+                }
+                var carC = car.AddComponent<Car>();
+                carC.dir = dir;
+                Debug.Log("SETUP car " + kinds[i] + " dir " + dir + " renderers " + carRends.Length);
+            }
+
             // ---- camera rig ----
             var rig = cam.GetComponent<CameraRig>();
             if (rig == null) rig = cam.gameObject.AddComponent<CameraRig>();
