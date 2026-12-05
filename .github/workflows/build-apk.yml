@@ -57,6 +57,13 @@ jobs:
               APK=/project/build/Android/elosta.apk
               LOG=/project/build/unity-build.log
               rm -f "$APK"; : > "$LOG"
+              echo "=== frame check ==="
+              xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project/unity \
+                -executeMethod Elosta.SceneSetup.Shot \
+                -quit -logFile /project/build/shot.log || echo "shot exited with $?"
+              grep -aE "SETUP|SHOT|error CS" /project/build/shot.log | red | tail -15 || true
+              cp -f /tmp/unity_player.png /project/build/unity_player.png 2>/dev/null || true
               echo "=== scene setup ==="
               timeout 900 /opt/unity/Editor/Unity -batchmode -nographics \
                 -projectPath /project/unity \
@@ -112,5 +119,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: elosta-apk
-          path: build/Android/elosta.apk
+          path: |
+            build/Android/elosta.apk
+            build/unity_player.png
           if-no-files-found: error
