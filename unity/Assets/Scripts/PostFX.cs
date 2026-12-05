@@ -10,10 +10,10 @@ namespace Elosta
         public Material mat;
         public float threshold = 0.72f;
         public float bloom = 0.35f;
-        public float exposure = 1.05f;
-        public float ao = 0.55f;
+        public float exposure = 1.35f;
+        public float ao = 0.4f;
         public float aoRadius = 0.9f;
-        public float vignette = 0.32f;
+        public float vignette = 0.16f;
         public float saturation = 1.06f;
         public float contrast = 1.06f;
         public float warmth = 0.07f;

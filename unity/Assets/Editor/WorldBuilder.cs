@@ -198,11 +198,20 @@ public static class WorldBuilder
                 float bw = b.size[0], bh = b.size[1], bf = b.size[2];
                 int side = bx < 0 ? -1 : 1;
                 float facade = bx + side * bw * 0.5f;
-                float xLo = Mathf.Min(bx - bw * 0.5f - 0.4f, facade + side * 1.2f);
-                float xHi = Mathf.Max(bx + bw * 0.5f + 0.4f, facade + side * 1.2f);
+                // 2.2 m in front of the facade line catches every part of the old block: the
+                // balcony slabs at 0.5 m, the AC units, the sign board and the awning at 1.8 m.
+                float xLo = Mathf.Min(bx - bw * 0.5f - 0.4f, facade + side * 2.2f);
+                float xHi = Mathf.Max(bx + bw * 0.5f + 0.4f, facade + side * 2.2f);
                 float zLo = cz - bf * 0.5f - 0.4f, zHi = cz + bf * 0.5f + 0.4f;
                 kitSkip.Add(i);
-                for (int j = 0; j < world.nodes.Length; j++)
+                // only the block's own run of nodes, so the trees and lamps planted along the
+                // pavement in a later pass are never touched
+                int runEnd = world.nodes.Length;
+                for (int k2 = i + 1; k2 < world.nodes.Length && k2 < i + 60; k2++)
+                {
+                    if (IsKitBlock(world.nodes[k2])) { runEnd = k2; break; }
+                }
+                for (int j = i + 1; j < runEnd; j++)
                 {
                     var m = world.nodes[j];
                     if (m.xf == null || m.xf.p == null || m.size == null) continue;
@@ -264,7 +273,7 @@ public static class WorldBuilder
 
         // Environment (main.gd _env): sun rot(-48,-28), energy 0.88, colour (1,.92,.78); fog exp 0.0035; ambient 0.66
         var sunGo = new GameObject("Sun");
-        var sun = sunGo.AddComponent<Light>(); sun.type = LightType.Directional; sun.color = new Color(1f, 0.92f, 0.78f); sun.intensity = 0.9f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.6f;
+        var sun = sunGo.AddComponent<Light>(); sun.type = LightType.Directional; sun.color = new Color(1f, 0.92f, 0.78f); sun.intensity = 1.3f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.85f;
         var gq = Quaternion.Euler(0, -28, 0) * Quaternion.Euler(-48, 0, 0); // Godot YXZ order, right-handed
         var gdir = gq * new Vector3(0, 0, -1); // godot light travels along -Z
         var udir = new Vector3(gdir.x, gdir.y, -gdir.z);
@@ -286,11 +295,11 @@ public static class WorldBuilder
         if (sky != null) skyMat.SetTexture("_MainTex", sky);
         skyMat.SetColor("_HorizonCol", new Color(0.86f, 0.79f, 0.67f));
         skyMat.SetFloat("_Soft", 0.10f);
-        skyMat.SetFloat("_Exposure", 1.0f);
+        skyMat.SetFloat("_Exposure", 0.75f);
         AssetDatabase.CreateAsset(skyMat, "Assets/Scenes/Sky.mat");
         RenderSettings.skybox = skyMat;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
-        RenderSettings.ambientIntensity = 0.66f;
+        RenderSettings.ambientIntensity = 0.9f;
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogColor = new Color(0.88f, 0.8f, 0.66f); RenderSettings.fogDensity = 0.0035f;
         DynamicGI.UpdateEnvironment();
