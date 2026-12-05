@@ -154,7 +154,11 @@ namespace Elosta
                         if (Mathf.Abs(carSpeed) < 3f) ExitCar();
                     }
                     else if (taxiState == "arrived" && taxiCar != null && player != null
-                             && (taxiCar.transform.position - player.transform.position).magnitude < 8f) EnterCar(taxiCar);
+                             && (taxiCar.transform.position - player.transform.position).magnitude < 8f)
+                    {
+                        EnterCar(taxiCar);
+                        Narration.Raise("taxi_ride_started", NarrationManifest.FreePlayClip("taxi_ride_started"));
+                    }
                     else if (missions != null && missions.state == "failed") missions.Retry();
                     else if (missions != null && missions.state == "idle"
                              && missions.PromptFor(player.transform.position) != "") missions.StartMission(missions.missionIdx);
@@ -196,6 +200,7 @@ namespace Elosta
             phoneOpen = false;
             phonePage = "";
             Toast("التاكسي في السكة، استناه");
+            Narration.Raise("taxi_called", NarrationManifest.FreePlayClip("taxi_called"));
             Debug.Log("TAXI called from pin " + i);
         }
 
@@ -216,6 +221,7 @@ namespace Elosta
             {
                 taxiState = "arrived";
                 Toast("التاكسي وصل — اضغط تفاعل عشان تركب");
+                Narration.Raise("taxi_arrived", NarrationManifest.FreePlayClip("taxi_arrived"));
             }
         }
 
@@ -549,6 +555,7 @@ namespace Elosta
             heat += 0.6f * dHeat;
             heatDecay = 0f;
             stars = Mathf.Min(5, Mathf.CeilToInt(heat));
+            Narration.Raise("heat_rose", "heat_rose");
             int g = Random.Range(15, 46);
             cash += g;
             Toast("وقّعته! لقيت " + g + " ج");
@@ -568,6 +575,7 @@ namespace Elosta
         {
             if (player == null || player.arrested) return;
             player.arrested = true;
+            Narration.Raise("arrest", "arrest");
             arrestT = 4f;
             Toast("اتقبض عليك");
         }

@@ -89,6 +89,29 @@ namespace Elosta
             "يوم أول في الحارة", "الدين", "العربية المسروقة", "ليلة الفرح", "مطاردة الكوبري" };
         public static readonly int[] BASE_PAY = { 250, 450, 700, 1100, 2000 };
         public static readonly float[] BASE_TIME = { 150f, 140f, 95f, 150f, 100f };
+
+        // Narration clips, one "event", "clip name" pair at a time, indexed by mission.
+        // A name with no file behind it plays nothing, so the voice can arrive line by line and the
+        // game never changes. The files go in Assets/Resources/Narration/<name>.wav (or .ogg, .mp3).
+        static readonly string[][] NARR = {
+            new[] { "start", "m1_start", "pickup", "m1_pickup", "drop", "m1_drop", "fail", "m1_fail" },
+            new[] { "start", "m2_start", "fail", "m2_fail" },
+            new[] { "start", "m3_start", "fail", "m3_fail" },
+            new[] { "start", "m4_start", "fail", "m4_fail" },
+            new[] { "start", "m5_start", "fail", "m5_fail" },
+        };
+
+        public static string[][] MissionNarrTable { get { return NARR; } }
+
+        // the clip name this mission has for an event, or null when it has none
+        public string NarrClip(string ev)
+        {
+            if (cur < 0 || cur >= NARR.Length) return null;
+            var a = NARR[cur];
+            for (int i = 0; i + 1 < a.Length; i += 2)
+                if (a[i] == ev) return a[i + 1];
+            return null;
+        }
         static readonly string[] INTRO = {
             "المعلم صقر: يا سيد، النهاردة أول يوم ليك. خد الميكروباص وودّي الزباين قبل الزحمة.",
             "المعلم صقر: فلوسي عند التجار. هات الشحنات التلاتة، وخلي بالك من الكمين.",
@@ -179,6 +202,7 @@ namespace Elosta
                 root.Toast(INTRO[i]);
             }
             Debug.Log("MISSION start n=" + (i + 1) + " title=" + title + " pay=" + pay);
+            Narration.Raise("mission_started", NarrClip("start"));
             if (i == 0) M1Start();
             else if (i == 1) M2Start();
             else if (i == 2) M3Start();
@@ -347,6 +371,7 @@ namespace Elosta
                     SetPhase("drop", "وصّل الزبون واستنى العداد — قف عند العلامة");
                     SetTarget(M1_TO[curPax]);
                     Debug.Log("MISSION M1 pickup " + (curPax + 1));
+                    Narration.Raise("fare_picked_up", NarrClip("pickup"));
                 }
             }
             else if (phase == "drop")
@@ -363,6 +388,7 @@ namespace Elosta
                     faresDone++;
                     root.Toast("الراجل دفع " + Hud.ArNum(got) + " ج");
                     Debug.Log("MISSION M1 dropoff " + (curPax + 1) + " fare=" + got + " cash=" + root.cash);
+                    Narration.Raise("fare_dropped", NarrClip("drop"));
                     if (faresDone >= 3) Succeed();
                     else { curPax++; M1NextPickup(); }
                 }
@@ -1423,6 +1449,7 @@ namespace Elosta
             failReason = reason;
             ClearTarget();
             Debug.Log("MISSION FAIL n=" + (cur + 1) + " reason=[" + reason + "] phase=" + phase);
+            Narration.Raise("mission_failed", NarrClip("fail"));
         }
 
         public void Retry()
