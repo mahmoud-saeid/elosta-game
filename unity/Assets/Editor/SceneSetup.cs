@@ -731,6 +731,26 @@ namespace Elosta
                 rigT.LookAt(new Vector3(MissionSystem.Hub.x, 1.4f, MissionSystem.Hub.z));
                 WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_mission.png", 1280, 720);
                 Debug.Log("SETUP mission frame: giver at hub, prompt " + hud.st.prompt);
+
+                // the two mission zones are raised at runtime, so raise them here and look
+                if (ms != null)
+                {
+                    hud.st.prompt = "";
+                    ms.BuildZoneForShot(3);
+                    playerGo.transform.position = new Vector3(100f, 0.05f, 236f);
+                    rigT.position = new Vector3(100f, 3.6f, 246f);
+                    rigT.LookAt(new Vector3(100f, 1.4f, 228f));
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_zone3.png", 1280, 720);
+                    Debug.Log("SETUP zone3 frame");
+
+                    ms.BuildZoneForShot(4);
+                    if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
+                    playerGo.transform.position = new Vector3(190f, 0.05f, 268f);
+                    rigT.position = new Vector3(190f, 4.2f, 276f);
+                    rigT.LookAt(new Vector3(190f, 2.2f, 250f));
+                    WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_zone4.png", 1280, 720);
+                    Debug.Log("SETUP zone4 frame at night");
+                }
             }
             Debug.Log("SETUP done");
             return playerGo;

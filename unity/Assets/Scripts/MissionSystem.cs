@@ -1063,6 +1063,13 @@ namespace Elosta
             Succeed();
         }
 
+        // the frame check builds a zone without a mission running, so its geometry can be seen
+        public void BuildZoneForShot(int i)
+        {
+            if (i == 3) Zone3();
+            else Zone4();
+        }
+
         // ---- the wedding lane and Zaki's compound, his _build_zone4
         void Zone4()
         {

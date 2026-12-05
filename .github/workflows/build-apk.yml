@@ -66,6 +66,8 @@ jobs:
               cp -f /tmp/unity_player.png /project/build/unity_player.png 2>/dev/null || true
               cp -f /tmp/unity_drive.png /project/build/unity_drive.png 2>/dev/null || true
               cp -f /tmp/unity_mission.png /project/build/unity_mission.png 2>/dev/null || true
+              cp -f /tmp/unity_zone3.png /project/build/unity_zone3.png 2>/dev/null || true
+              cp -f /tmp/unity_zone4.png /project/build/unity_zone4.png 2>/dev/null || true
               echo "=== scene setup ==="
               timeout 600 /opt/unity/Editor/Unity -batchmode -nographics \
                 -projectPath /project/unity \
@@ -126,4 +128,6 @@ jobs:
             build/unity_player.png
             build/unity_drive.png
             build/unity_mission.png
+            build/unity_zone3.png
+            build/unity_zone4.png
           if-no-files-found: error
