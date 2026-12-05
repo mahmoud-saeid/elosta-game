@@ -462,6 +462,15 @@ namespace Elosta
                         near.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(-fwd.x, -fwd.z) * Mathf.Rad2Deg, 0f);
                         near.st = "fight";
                     }
+                    // A still frame renders whatever pose the animators are in, and the
+                    // animators have not been stepped yet, so put the crowd mid stride.
+                    foreach (var n2 in root.npcs)
+                    {
+                        var a2 = n2.GetComponentInChildren<Animator>();
+                        if (a2 == null || a2.runtimeAnimatorController == null) continue;
+                        a2.Play("Walk", 0, Random.Range(0f, 1f));
+                        a2.Update(0f);
+                    }
                     hud.st.stars = 2;
                     hud.st.health = 88f;
                     pc.Attack("Punch");
