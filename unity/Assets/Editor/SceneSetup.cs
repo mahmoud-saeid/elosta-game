@@ -104,34 +104,13 @@ namespace Elosta
 
 
         // Each pedestrian model carries its own walk take, so it gets its own controller.
-        static AnimatorController BuildWalkController(string name)
+        static AnimatorController BuildWalkController(string name, AnimationClip walk)
         {
             string ctrlPath = "Assets/Scenes/" + name + "Controller.controller";
             AssetDatabase.DeleteAsset(ctrlPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
-            string path = "Assets/Game/h/" + name + ".glb";
-            // The glb carries a stub clip called "mixamo.com" next to the real take, so
-            // the longest clip is the walk; taking the first one leaves the model in bind pose.
-            AnimationClip walk = null;
-            var names = new System.Text.StringBuilder();
-            foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path))
-            {
-                if (!(a is AnimationClip)) continue;
-                var c = (AnimationClip)a;
-                names.Append(c.name).Append("(").Append(c.length.ToString("F2")).Append("s) ");
-                if (walk == null || c.length > walk.length) walk = c;
-            }
-            Debug.Log("SETUP clips " + name + ": " + names);
-            if (walk != null)
-            {
-                var binds = AnimationUtility.GetCurveBindings(walk);
-                var b = new System.Text.StringBuilder();
-                for (int k = 0; k < binds.Length && k < 3; k++)
-                    b.Append(binds[k].path).Append(" | ");
-                Debug.Log("SETUP bind " + name + " (" + binds.Length + " curves): " + b);
-            }
+
             if (walk == null) { Debug.LogWarning("SETUP no walk clip for " + name); return ctrl; }
-            walk.wrapMode = WrapMode.Loop;
             ctrl.AddMotion(walk);
             var states = ctrl.layers[0].stateMachine.states;
             states[states.Length - 1].state.name = "Walk";
@@ -148,6 +127,52 @@ namespace Elosta
             foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path))
                 if (a is Avatar) return (Avatar)a;
             return null;
+        }
+
+
+        // _setup_anims in main.gd: the walk lives in A_Walk.glb, whose bones are named
+        // mixamorig9:* while the people use mixamorig:*. Rewrite the curve paths onto the
+        // pedestrian skeleton and keep only rotations, so the walk plays in place.
+        static string BonePath(Transform root, Transform t)
+        {
+            var parts = new List<string>();
+            while (t != null && t != root) { parts.Insert(0, t.name); t = t.parent; }
+            return string.Join("/", parts);
+        }
+
+        static string Bare(string name)
+        {
+            int i = name.IndexOf(':');
+            return i >= 0 ? name.Substring(i + 1) : name;
+        }
+
+        static AnimationClip RetargetWalk(GameObject npc, string name)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Game/c/c/A_Walk.glb");
+            if (src == null) { Debug.LogWarning("SETUP no A_Walk clip"); return null; }
+            var map = new Dictionary<string, string>();
+            foreach (var t in npc.GetComponentsInChildren<Transform>())
+            {
+                string leaf = Bare(t.name);
+                if (!map.ContainsKey(leaf)) map[leaf] = BonePath(npc.transform, t);
+            }
+            var dst = new AnimationClip { name = name + "_Walk", frameRate = src.frameRate };
+            int made = 0;
+            foreach (var b in AnimationUtility.GetCurveBindings(src))
+            {
+                if (b.propertyName.StartsWith("m_LocalPosition") || b.propertyName.StartsWith("m_LocalScale")) continue;
+                var segs = b.path.Split('/');
+                string leafBone = Bare(segs[segs.Length - 1]);
+                string full;
+                if (!map.TryGetValue(leafBone, out full)) continue;
+                var curve = AnimationUtility.GetEditorCurve(src, b);
+                if (curve == null) continue;
+                AnimationUtility.SetEditorCurve(dst, new EditorCurveBinding { path = full, type = b.type, propertyName = b.propertyName }, curve);
+                made++;
+            }
+            dst.wrapMode = WrapMode.Loop;
+            Debug.Log("SETUP retarget " + name + " curves " + made + " len " + dst.length.ToString("F2"));
+            return made > 0 ? dst : null;
         }
 
         static GameObject Build(bool save)
@@ -272,6 +297,7 @@ namespace Elosta
             // ---- pedestrians ----
             Random.InitState(7);
             string[] people = { "Remy", "Kate", "Megan", "Alex" };
+            var walkClips = new Dictionary<string, AnimationClip>();
             for (int i = 0; i < 14; i++)
             {
                 string nm = people[i % people.Length];
@@ -318,7 +344,8 @@ namespace Elosta
                     else Debug.LogWarning("SETUP avatar build failed for " + nm);
                 }
                 an.applyRootMotion = false;
-                an.runtimeAnimatorController = BuildWalkController(nm);
+                if (!walkClips.ContainsKey(nm)) walkClips[nm] = RetargetWalk(npc, nm);
+                an.runtimeAnimatorController = BuildWalkController(nm, walkClips[nm]);
                 Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
                     + " ctrl=" + (an.runtimeAnimatorController != null)
                     + " skinned=" + (npc.GetComponentInChildren<SkinnedMeshRenderer>() != null));
