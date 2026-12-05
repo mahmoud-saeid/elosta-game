@@ -443,6 +443,26 @@ namespace Elosta
                 ringGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
+            // the mission sedan is cloned at runtime too, and painted per spawn
+            GameObject sedanTpl = null;
+            var sedanSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/sedan.glb");
+            if (sedanSrc != null)
+            {
+                sedanTpl = (GameObject)Object.Instantiate(sedanSrc);
+                sedanTpl.name = "SedanTemplate";
+                var sr = sedanTpl.GetComponentsInChildren<Renderer>();
+                float sy = -60f;
+                if (sr.Length > 0)
+                {
+                    Bounds sb = sr[0].bounds;
+                    foreach (var r in sr) sb.Encapsulate(r.bounds);
+                    sy = -60f - sb.min.y;
+                }
+                sedanTpl.transform.position = new Vector3(0f, sy, 0f);
+                sedanTpl.SetActive(false);
+                Debug.Log("SETUP sedan template ready");
+            }
+
             // the mission bus is cloned at runtime, so it ships as a hidden template
             GameObject busTpl = null;
             var busSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/microbus.glb");
@@ -485,6 +505,7 @@ namespace Elosta
             ms.beam = beamGo;
             ms.ring = ringGo;
             ms.microbusTemplate = busTpl;
+            ms.sedanTemplate = sedanTpl;
             ms.people = people;
             root.missions = ms;
             Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));

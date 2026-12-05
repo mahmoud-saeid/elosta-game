@@ -26,6 +26,7 @@ namespace Elosta
         public Transform giver;
         public GameObject beam, ring;
         public GameObject microbusTemplate;
+        public GameObject sedanTemplate;
         public Dictionary<string, GameObject> people = new Dictionary<string, GameObject>();
 
         GameObject marker;
@@ -35,6 +36,15 @@ namespace Elosta
         public float fare;
         public bool meterOn;
         int faresDone;
+
+        // mission two: the trader's shipments and the ambush
+        Car m2car;
+        int shipments;
+        readonly List<Hostile> hostiles = new List<Hostile>();
+
+        // diff() in missions.gd, the two numbers the ambush uses
+        struct Diff { public float chaserSpd, ram; }
+        Diff DiffNow { get { return new Diff { chaserSpd = 15f + 1.6f * missionIdx, ram = 8f + 1.5f * missionIdx }; } }
 
         // hub in Unity space: Godot (7.4, 0, 48) with z negated
         public static readonly Vector3 Hub = new Vector3(7.4f, 0f, -48f);
@@ -58,12 +68,17 @@ namespace Elosta
             new Vector3(4f, 0f, 12f), new Vector3(4f, 0f, 48f), new Vector3(4f, 0f, -15f) };
         static readonly string[] M1_WHO = { "Kate", "Remy", "Megan" };
 
+        // mission two: three shipments across the neighbourhood, Godot coordinates with z negated
+        static readonly Vector3[] M2_SHIP = {
+            new Vector3(-6f, 0f, -14f), new Vector3(6.6f, 0f, 26f), new Vector3(-5.6f, 0f, 56f) };
+        static readonly string[] M2_NAMES = { "سوق الخضار", "تاجر الأقمشة", "مخزن الجملة" };
+
         void Awake() { I = this; }
 
         public bool GiverActive()
         {
-            // mission two is not ported yet, so the giver goes quiet after mission one
-            return (state == "idle" || state == "ended") && missionIdx < 1;
+            // missions three to five are not ported yet, so the giver goes quiet after two
+            return (state == "idle" || state == "ended") && missionIdx < 2;
         }
 
         public bool NearGiver(Vector3 unityPos)
@@ -75,7 +90,6 @@ namespace Elosta
         {
             if (state != "idle" || !NearGiver(unityPos)) return "";
             if (missionIdx >= 5) return "المعلم صقر: الحكاية خلصت";
-            if (missionIdx >= 1) return "";
             return "مهمة " + Hud.ArNum(missionIdx + 1) + ": " + TITLES[missionIdx];
         }
 
@@ -106,6 +120,7 @@ namespace Elosta
             }
             Debug.Log("MISSION start n=" + (i + 1) + " title=" + title + " pay=" + pay);
             if (i == 0) M1Start();
+            else if (i == 1) M2Start();
             else Debug.Log("MISSION " + (i + 1) + " is not ported yet");
         }
 
@@ -197,6 +212,8 @@ namespace Elosta
                     }
                 }
                 if (cur == 0) M1(dt);
+                else if (cur == 1) M2(dt);
+                if (hostiles.Count > 0) StepHostiles(dt);
             }
             if (ring != null)
             {
@@ -285,6 +302,175 @@ namespace Elosta
             SetTarget(M1_FROM[curPax]);
         }
 
+        // ---------------------------------------------------------------- mission two
+        void M2Start()
+        {
+            if (sedanTemplate == null) { Debug.LogWarning("MISSION no sedan template"); return; }
+            var go = Object.Instantiate(sedanTemplate);
+            go.name = "mission_sedan";
+            go.SetActive(true);
+            go.transform.position = new Vector3(3f, 0f, -52f);
+            go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            PaintBody(go, new Color(0.2f, 0.22f, 0.28f));
+            m2car = go.AddComponent<Car>();
+            m2car.parked = true;
+            m2car.hp = 100f;
+            shipments = 0;
+            SetPhase("board", "اركب عربية المعلم");
+            SetTarget(go.transform.position);
+        }
+
+        bool CarDead(Car c) { return c == null || c.hp <= 0f; }
+        bool InCar(Car c) { return c != null && root != null && root.driveCar == c; }
+
+        void M2(float dt)
+        {
+            if (root == null || root.player == null) return;
+            if (CarDead(m2car)) { Fail("العربية باظت"); return; }
+            bool driving = InCar(m2car);
+            float spd = Mathf.Abs(root.carSpeed);
+
+            if (phase == "board")
+            {
+                if (driving)
+                {
+                    timer = BASE_TIME[1] * TimeScale;
+                    M2Next();
+                }
+                return;
+            }
+
+            if (phase == "collect")
+            {
+                if (driving && Vector3.Distance(m2car.transform.position, M2_SHIP[shipments]) < 6f && spd < 6f)
+                {
+                    shipments++;
+                    root.Toast("الشحنة " + Hud.ArNum(shipments) + " اتشالت");
+                    Debug.Log("MISSION M2 shipment " + shipments + " collected at " + M2_NAMES[shipments - 1]);
+                    if (shipments == 2) M2Ambush();
+                    else if (shipments >= 3) M2Return("الشحنات معاك — رجّعها للمعلم صقر");
+                    else M2Next();
+                }
+            }
+            else if (phase == "escape")
+            {
+                if (driving && Vector3.Distance(m2car.transform.position, M2_SHIP[2]) < 6f && spd < 6f)
+                {
+                    shipments = 3;
+                    root.Toast("الشحنة ٣ اتشالت");
+                    Debug.Log("MISSION M2 shipment 3 collected, ambush survived car_hp=" + m2car.hp);
+                    M2Return("اهرب بالشحنات ورجّعها للمعلم صقر");
+                }
+            }
+            else if (phase == "return")
+            {
+                Vector3 back = new Vector3(Hub.x - 2.5f, 0f, Hub.z);
+                if (driving && Vector3.Distance(m2car.transform.position, back) < 7f && spd < 6f) Succeed();
+            }
+        }
+
+        void M2Next()
+        {
+            SetPhase("collect", "هات شحنة " + Hud.ArNum(shipments + 1) + " من " + M2_NAMES[shipments]);
+            SetTarget(M2_SHIP[shipments]);
+        }
+
+        void M2Return(string o)
+        {
+            SetPhase("return", o);
+            SetTarget(new Vector3(Hub.x - 2.5f, 0f, Hub.z));
+        }
+
+        void M2Ambush()
+        {
+            Diff d = DiffNow;
+            // two blockers ahead in the road, chasers coming from behind
+            HostileCar(new Vector3(-2.2f, 0f, 34f), 0f, "block", d.chaserSpd);
+            HostileCar(new Vector3(2.8f, 0f, 44f), -17.2f, "block", d.chaserSpd);
+            int nChase = 2 + (missionIdx >= 3 ? 1 : 0);
+            for (int i = 0; i < nChase; i++)
+                HostileCar(new Vector3(-2f + i * 3f, 0f, -(34f + i * 8f)), 180f, "chase", d.chaserSpd);
+            root.Toast("كمين! الرجالة بتوع التاجر وراك!");
+            Debug.Log("MISSION M2 ambush blockers=2 chasers=" + nChase + " chaser_spd=" + d.chaserSpd);
+            SetPhase("escape", "كمين! اهرب منهم وهات الشحنة التالتة من " + M2_NAMES[2]);
+            SetTarget(M2_SHIP[2]);
+        }
+
+        Hostile HostileCar(Vector3 pos, float yaw, string role, float spd)
+        {
+            if (sedanTemplate == null) return null;
+            var go = Object.Instantiate(sedanTemplate);
+            go.name = "hostile_" + role;
+            go.SetActive(true);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            PaintBody(go, new Color(0.08f, 0.08f, 0.1f));
+            var h = go.AddComponent<Hostile>();
+            h.role = role;
+            h.spd = spd;
+            h.missions = this;
+            hostiles.Add(h);
+            return h;
+        }
+
+        // _hostile_step in missions.gd. His chasers follow the player's own trail to stay on
+        // the road; the streets here are straight, so they steer straight at the player with
+        // the same road clamps and the same ram timing.
+        void StepHostiles(float dt)
+        {
+            Vector3 pp = root.player.transform.position;
+            for (int i = hostiles.Count - 1; i >= 0; i--)
+            {
+                var h = hostiles[i];
+                if (h == null) { hostiles.RemoveAt(i); continue; }
+                if (h.role != "chase") continue;
+                Vector3 toP = pp - h.transform.position; toP.y = 0f;
+                float dl = toP.magnitude;
+                if (dl > 0.5f)
+                {
+                    h.transform.position += toP.normalized * h.spd * dt;
+                    Vector3 p = h.transform.position;
+                    float gz = -p.z;
+                    float gx = p.x;
+                    if (gz > -70f) gx = Mathf.Clamp(gx, -5.4f, 5.4f);
+                    else if (gz < -92f && gz > -140f) gx = Mathf.Clamp(gx, -7f, 7f);
+                    h.transform.position = new Vector3(gx, p.y, p.z);
+                    h.transform.rotation = Quaternion.Euler(0f,
+                        Mathf.LerpAngle(h.transform.eulerAngles.y, Mathf.Atan2(toP.x, toP.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 5f)), 0f);
+                }
+                if (root.driveCar != null && dl < 4.6f)
+                {
+                    h.ramT -= dt;
+                    if (h.ramT <= 0f)
+                    {
+                        h.ramT = 1.5f;
+                        float dmg = DiffNow.ram;
+                        root.driveCar.hp = Mathf.Max(0f, root.driveCar.hp - dmg);
+                        root.carSpeed = -Mathf.Abs(root.carSpeed) * 0.3f - 1f;
+                        if (root.rig != null) root.rig.Shake(0.2f, 0.22f);
+                        root.Toast("خبطوا فيك!");
+                        Debug.Log("MISSION hostile ram dmg=" + dmg + " car_hp=" + root.driveCar.hp);
+                    }
+                }
+            }
+        }
+
+        // his cars are painted per spawn, so a mission car and a hostile car can share one model
+        public static void PaintBody(GameObject go, Color c)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                foreach (var mat in r.materials)
+                {
+                    if (mat == null) continue;
+                    if (!mat.name.ToLower().Contains("body_pbr")) continue;
+                    if (mat.HasProperty("baseColorFactor")) mat.SetColor("baseColorFactor", c);
+                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+                    if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
+                }
+            }
+        }
+
         public void Succeed()
         {
             if (state != "active") return;
@@ -348,8 +534,21 @@ namespace Elosta
             foreach (var p in pax) if (p != null) Object.Destroy(p);
             pax.Clear();
             if (bus != null) { Object.Destroy(bus.gameObject); bus = null; }
+            if (m2car != null) { Object.Destroy(m2car.gameObject); m2car = null; }
+            foreach (var h in hostiles) if (h != null) Object.Destroy(h.gameObject);
+            hostiles.Clear();
+            shipments = 0;
             meterOn = false;
             fare = 0f;
         }
+    }
+
+    // one of the trader's cars in the mission two ambush: block or chase, and ram the player.
+    public class Hostile : MonoBehaviour
+    {
+        public string role = "chase";
+        public float spd = 15f;
+        public float ramT;
+        public MissionSystem missions;
     }
 }
