@@ -1,45 +1,52 @@
 name: Build Android APK
 
-# Builds the Unity project in unity/ into an Android APK on GitHub's runners.
-# Local builds are impossible on the authoring machine (IL2CPP needs more memory
-# than it has), so this is the only build path for the game.
+# Builds unity/ into an Android APK on GitHub's runners.
+# Unity 6 no longer writes a .ulf, so this activates the Personal licence on the
+# runner with the licensing client and the account credentials, then runs the
+# editor directly instead of going through game-ci's .ulf-based activation.
 
 on:
   workflow_dispatch: {}
+  push:
+    branches: [ci-test]
 
 jobs:
   build:
     name: Android
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    container:
+      image: unityci/editor:ubuntu-6000.3.10f1-android-4
+      options: --user root
     steps:
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@main
-        with:
-          tool-cache: true
-          large-packages: false
-          swap-storage: false
-
       - uses: actions/checkout@v4
 
-      - uses: actions/cache@v4
-        with:
-          path: unity/Library
-          key: Library-Android-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
-          restore-keys: |
-            Library-Android-
-
-      - name: Build APK
-        uses: game-ci/unity-builder@v4
+      - name: Activate the Unity licence on this runner
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: unity
-          targetPlatform: Android
-          androidExportType: androidPackage
-          androidTargetSdkVersion: 35
-          buildMethod: Elosta.BuildAndroid.Build
+        run: |
+          set -euo pipefail
+          LC=$(find / -name 'Unity.Licensing.Client' -type f 2>/dev/null | head -1)
+          echo "licensing client: ${LC:-none found}"
+          if [ -n "$LC" ]; then
+            "$LC" --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" --activate-all --include-personal || true
+          fi
+          echo "--- licence files after activation ---"
+          ls -la "$HOME/.config/unity3d/Unity/licenses" 2>/dev/null || true
+          find / -name 'Unity_lic.ulf' 2>/dev/null | head -3 || true
+
+      - name: Build the APK
+        run: |
+          set -euo pipefail
+          mkdir -p build/Android
+          /opt/unity/Editor/Unity -batchmode -nographics \
+            -projectPath "$GITHUB_WORKSPACE/unity" \
+            -executeMethod Elosta.BuildAndroid.Build \
+            -buildPath "$GITHUB_WORKSPACE/build/Android/elosta.apk" \
+            -logFile "$GITHUB_WORKSPACE/build/unity-build.log" || {
+              echo "=== editor log tail ==="; tail -60 "$GITHUB_WORKSPACE/build/unity-build.log"; exit 1; }
+          ls -l build/Android/
 
       - name: Read the APK's own manifest
         run: |
@@ -47,17 +54,17 @@ jobs:
           APK=$(ls build/Android/*.apk | head -1)
           echo "APK: $APK"
           ls -l "$APK"
-          BT=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
+          BT=$(ls -d "${ANDROID_HOME}"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)
           echo "build-tools: $BT"
-          if [ -x "$BT/aapt" ]; then AAPT="$BT/aapt"; else AAPT="$BT/aapt2"; fi
-          echo "=== badging ==="
-          "$AAPT" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|uses-feature|application-label)" || true
-          echo "=== glEsVersion / vulkan in the manifest ==="
-          "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -iE "glEs|vulkan|openGl" || true
-          echo "=== native libraries inside the APK ==="
+          if [ -n "$BT" ]; then
+            if [ -x "$BT/aapt" ]; then AAPT="$BT/aapt"; else AAPT="$BT/aapt2"; fi
+            echo "=== badging ==="
+            "$AAPT" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
+          fi
+          echo "=== native libraries ==="
           unzip -l "$APK" | grep -E "lib/" || true
           echo "=== boot.config ==="
-          unzip -p "$APK" assets/bin/Data/boot.config || true
+          unzip -p "$APK" assets/bin/Android/boot.config 2>/dev/null || unzip -p "$APK" assets/bin/Data/boot.config || true
 
       - uses: actions/upload-artifact@v4
         with:
