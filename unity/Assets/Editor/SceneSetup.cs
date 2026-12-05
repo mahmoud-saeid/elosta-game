@@ -181,40 +181,40 @@ namespace Elosta
         // renderer, its parent, its material and its bounds.
         static void ProbeBand(Camera cam)
         {
-            // The band is a vertical face in front of the shopfronts. Bounds are hit by many things
-            // along one ray, so each probe prints the whole stack in order and names the nearest hit
-            // that is not part of the street itself, which is what the band must be.
-            var probes = new List<Vector2>();
-            foreach (float px in new[] { 0.05f, 0.12f, 0.20f, 0.30f, 0.45f, 0.60f, 0.72f, 0.85f, 0.97f })
-                foreach (float py in new[] { 0.33f, 0.37f, 0.41f, 0.45f })
-                    probes.Add(new Vector2(px, py));
+            // Guessing the band's screen rows has failed twice, so this scans the lower half of the
+            // frame and prints one line per distinct object that is not part of the street itself.
+            // The band sits in front of the shopfronts, so it is the nearest off-street hit wherever
+            // it appears, and it cannot hide from a scan this dense.
             var all = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
-            foreach (var p in probes)
+            var seen = new HashSet<int>();
+            int rays = 0;
+            for (int iy = 0; iy <= 20; iy++)
             {
-                Ray r = cam.ViewportPointToRay(new Vector3(p.x, p.y, 0f));
-                var stack = new List<KeyValuePair<float, string>>();
-                MeshRenderer best = null; float bestD = float.MaxValue;
-                foreach (var mr in all)
+                float py = 0.28f + 0.50f * iy / 20f;
+                for (int ix = 0; ix <= 32; ix++)
                 {
-                    if (mr == null || mr.gameObject.layer == 5) continue;
-                    if (mr.bounds.IntersectRay(r, out float d) == false || d > 60f) continue;
-                    stack.Add(new KeyValuePair<float, string>(d, mr.transform.name));
-                    bool street = mr.transform.parent != null && mr.transform.parent.name == "Street";
-                    if (!street && d < bestD) { bestD = d; best = mr; }
-                }
-                stack.Sort((a, b) => a.Key.CompareTo(b.Key));
-                var parts = new List<string>();
-                for (int i = 0; i < stack.Count && i < 6; i++) parts.Add(stack[i].Value + "@" + stack[i].Key.ToString("F0"));
-                Debug.Log("PROBE " + p.x.ToString("F2") + "," + p.y.ToString("F2") + " -> "
-                    + (best != null ? best.transform.name
+                    float px = 0.02f + 0.96f * ix / 32f;
+                    rays++;
+                    Ray r = cam.ViewportPointToRay(new Vector3(px, py, 0f));
+                    MeshRenderer best = null; float bestD = float.MaxValue;
+                    foreach (var mr in all)
+                    {
+                        if (mr == null || mr.gameObject.layer == 5) continue;
+                        if (mr.bounds.IntersectRay(r, out float d) == false || d > 70f) continue;
+                        if (d < bestD) { bestD = d; best = mr; }
+                    }
+                    if (best == null) continue;
+                    if (best.transform.parent != null && best.transform.parent.name == "Street") continue;
+                    if (!seen.Add(best.GetInstanceID())) continue;
+                    Debug.Log("PROBE " + px.ToString("F2") + "," + py.ToString("F2") + " -> " + best.transform.name
                         + " | parent " + (best.transform.parent != null ? best.transform.parent.name : "-")
                         + " | mat " + (best.sharedMaterial != null ? best.sharedMaterial.name : "-")
                         + " | size " + best.bounds.size.ToString("F2")
                         + " | centre " + best.bounds.center.ToString("F2")
-                        + " | d " + bestD.ToString("F1")
-                        : "nothing off the street")
-                    + " || stack " + string.Join(" < ", parts));
+                        + " | d " + bestD.ToString("F1"));
+                }
             }
+            Debug.Log("PROBE rays=" + rays + " distinct off-street objects=" + seen.Count);
         }
 
         // Every shader the scene actually uses, and whether it can cast at all. A hand-written or
@@ -864,6 +864,12 @@ namespace Elosta
                 QualitySettings.shadowCascades = 1;
                 QualitySettings.shadowDistance = 30f;
                 WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shadowtest_b.png", 640, 360);
+                // PCF filtering is the part a software GL driver is most likely to get wrong, so
+                // the third frame drops it entirely: hard shadows, one cascade, twenty-five metres.
+                QualitySettings.shadowDistance = 25f;
+                if (todC.sun != null) todC.sun.shadows = LightShadows.Hard;
+                WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shadowtest_c.png", 640, 360);
+                if (todC.sun != null) todC.sun.shadows = LightShadows.Soft;
                 QualitySettings.shadowCascades = 2;
                 QualitySettings.shadowDistance = 70f;
                 Object.DestroyImmediate(cube);
