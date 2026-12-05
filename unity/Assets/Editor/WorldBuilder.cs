@@ -56,12 +56,13 @@ public static class WorldBuilder
             }
         }
         else if (m.uvs != null) { }
-        // the road is a 12 x 154 plane with his own generated texture, which is much darker than
-        // real asphalt: send it through the CC0 set instead so it reads as grey road, not a void
-        if (hint == "asphalt")
+        // his road texture already carries the lane markings and the wear; it is only very dark
+        // (mean 0.20), so lift the tint instead of swapping the texture and losing the markings
+        if (hint == "asphalt" && mat.mainTexture != null)
         {
-            var road = MakeTri(m, hint);
-            if (road != null) { matCache[key] = road; return road; }
+            var c1 = Color.Lerp(new Color(m.color[0], m.color[1], m.color[2]), Color.white, 0.75f);
+            mat.color = new Color(c1.r * 1.15f, c1.g * 1.15f, c1.b * 1.18f, 1f);
+            mat.SetFloat("_Glossiness", 0.12f);
         }
         if (m.emis != null) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(m.emis[0], m.emis[1], m.emis[2])); }
         if (m.alpha > 0f && m.alpha < 0.999f)

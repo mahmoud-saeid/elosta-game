@@ -650,7 +650,19 @@ namespace Elosta
             }
             todC.Apply();
             ms.tod = todC;
-            Debug.Log("SETUP tod wired lamps=" + todC.lamps.Count + " sun=" + (todC.sun != null));
+            // the shot renders in one Unity session and the world in another, so the shadow quality
+            // set during the world build does not survive into the frame: set it here as well
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowDistance = 70f;
+            QualitySettings.antiAliasing = 2;
+            if (todC.sun != null) { todC.sun.shadows = LightShadows.Soft; todC.sun.shadowStrength = 0.95f; }
+            Debug.Log("SETUP tod wired lamps=" + todC.lamps.Count + " sun=" + (todC.sun != null)
+                + " shadowQuality=" + QualitySettings.shadows + " strength=" + (todC.sun != null ? todC.sun.shadowStrength : -1f)
+                + " dist=" + QualitySettings.shadowDistance + " azimuth=" + todC.sunAzimuth + " sunI=" + (todC.sun != null ? todC.sun.intensity : -1f)
+                + " amb=" + RenderSettings.ambientIntensity + " fog=" + RenderSettings.fogDensity);
             pc.Play("Idle");
 
             // combat wiring: every pedestrian reports to the game root

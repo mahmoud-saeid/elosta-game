@@ -13,12 +13,12 @@ namespace Elosta
         // his cycle numbers are Godot numbers, tuned in gamma space. Linear colour plus the ACES
         // tonemap turns the same 0.88 sun into a dark street, so the gain lifts his curve without
         // touching its shape: the arc, the dusk colour and the lamp threshold all still his.
-        public float sunGain = 1.5f;
-        public float ambientGain = 1.7f;
+        public float sunGain = 1.6f;
+        public float ambientGain = 1.35f;
         // his arc runs nearly along the street, so every shadow fell along the facades and the road
         // got none. Turning the whole arc this far off the axis puts building shadow across the road
         // without changing its shape.
-        public float sunAzimuth = 55f;
+        public float sunAzimuth = 90f;
         public bool fixedTod;
         public List<Light> lamps = new List<Light>();
         public List<float> lampBase = new List<float>();
