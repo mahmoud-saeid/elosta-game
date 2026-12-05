@@ -20,7 +20,7 @@ public class HudState
     public float car_hp = -1f;
     public float car_speed = 0f;
     public string m_state = "";
-    public string m_title = "", m_obj = "", m_banner = "", m_fail = "";
+    public string m_title = "", m_obj = "", m_banner = "", m_fail = "", m_end = "";
     public float m_timer = -1f, m_meter = -1f;
     public float m_fade = 0f;
     public float m_strip = -1f, m_detect = -1f;
@@ -244,13 +244,37 @@ public class Hud : MonoBehaviour
             m2.Rect(0, 0, s.x, s.y, C(0, 0, 0, 0.35f));
             Panel(m2, s, m.m_banner, s.y * 0.5f - 70f, 50, C(0.62f, 1f, 0.52f), 32f, 64f);
             if (!string.IsNullOrEmpty(m.m_title)) Panel(m2, s, "المهمة: " + m.m_title, s.y * 0.5f + 2f, 28, C(1f, 0.9f, 0.6f), 28f, 40f);
+            if (!string.IsNullOrEmpty(m.m_end)) Panel(m2, s, m.m_end, s.y * 0.5f + 52f, 22, C(1, 1, 1), 28f, 38f);
         }
         if (m.m_state == "failed" && !string.IsNullOrEmpty(m.m_fail))
         {
             m2.Rect(0, 0, s.x, s.y, C(0.25f, 0f, 0f, 0.5f));
-            Panel(m2, s, "فشلت المهمة", s.y * 0.5f - 120f, 50, C(1f, 0.4f, 0.3f), 32f, 64f);
-            Panel(m2, s, m.m_fail, s.y * 0.5f - 44f, 30, C(1f, 1f, 1f), 30f, 44f);
-            Panel(m2, s, "حاول تاني (تفاعل)", s.y * 0.5f + 30f, 26, C(1f, 0.95f, 0.8f), 26f, 40f);
+            Panel(m2, s, "فشلت المهمة", s.y * 0.5f - 120f, 40, C(1f, 0.4f, 0.3f), 50f, 64f);
+            Panel(m2, s, m.m_fail, s.y * 0.5f - 44f, 26, C(1f, 1f, 1f), 30f, 44f);
+            var fl = new[] { "حاول تاني (تفاعل)", "اخرج" };
+            for (int i = 0; i < 2; i++)
+            {
+                float bx = i == 0 ? s.x * 0.5f - 330f : s.x * 0.5f + 20f;
+                float by = s.y * 0.5f + 40f;
+                m2.Rect(bx, by, 310f, 76f, C(0.12f, 0.12f, 0.14f, 0.92f));
+                m2.RectOutline(bx, by, 310f, 76f, 3f, C(1f, 0.8f, 0.25f));
+                m2.Text(bx, by + 48f, fl[i], 26, C(1f, 0.95f, 0.8f), 1, 310f);
+            }
+        }
+        if (m.m_state == "choice")
+        {
+            m2.Rect(0, 0, s.x, s.y, C(0, 0, 0, 0.45f));
+            Panel(m2, s, "سيد، اختار", s.y * 0.5f - 90f, 34, C(1f, 0.85f, 0.4f), 40f, 56f);
+            Panel(m2, s, "تفضل مع المعلم ولا تبدأ صفحة جديدة؟", s.y * 0.5f - 28f, 24, C(1, 1, 1), 30f, 40f);
+            var cl = new[] { "أفضل مع المعلم (١)", "صفحة جديدة (٢)" };
+            for (int i = 0; i < 2; i++)
+            {
+                float bx = i == 0 ? s.x * 0.5f - 330f : s.x * 0.5f + 20f;
+                float by = s.y * 0.5f + 10f;
+                m2.Rect(bx, by, 310f, 84f, C(0.12f, 0.12f, 0.14f, 0.92f));
+                m2.RectOutline(bx, by, 310f, 84f, 3f, C(1f, 0.8f, 0.25f));
+                m2.Text(bx, by + 52f, cl[i], 28, C(1f, 0.95f, 0.8f), 1, 310f);
+            }
         }
 
         if (m.stick_on)

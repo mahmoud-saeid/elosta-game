@@ -63,6 +63,11 @@ namespace Elosta
         readonly List<GameObject> guests = new List<GameObject>();
         readonly List<Guard> guards = new List<Guard>();
 
+        // mission five: the chase to the bridge and Zaki
+        Car m5car;
+        int chaseI;
+        bool zakiDown;
+
         class Guard
         {
             public GameObject node;
@@ -120,12 +125,20 @@ namespace Elosta
         static readonly Vector3 W_EXIT = new Vector3(190f, 0f, 286f);
         static readonly Vector3 W_GATE = new Vector3(176f, 0f, 266f);
 
+        // mission five: the run to the bridge, Godot coordinates with z negated
+        static readonly Vector3[] CHASE_PTS = {
+            new Vector3(0f, 0f, -20f), new Vector3(0f, 0f, 30f), new Vector3(0f, 0f, 70f),
+            new Vector3(0f, 0f, 82f), new Vector3(28f, 0f, 84f), new Vector3(6f, 0f, 86f),
+            new Vector3(0f, 0f, 100f), new Vector3(0f, 0f, 116f) };
+        static readonly string[] CHASE_LABELS = {
+            "اخرج من الحارة بالعربية", "كمّل لآخر الشارع", "اوصل للميدان", "دخل في الكورنيش",
+            "لف على الكورنيش", "ارجع ناحية الكوبري", "اطلع على الكوبري", "وسط الكوبري!" };
+
         void Awake() { I = this; }
 
         public bool GiverActive()
         {
-            // mission five is not ported yet, so the giver goes quiet after four
-            return (state == "idle" || state == "ended") && missionIdx < 4;
+            return (state == "idle" || state == "ended") && missionIdx < 5;
         }
 
         public bool NearGiver(Vector3 unityPos)
@@ -170,6 +183,7 @@ namespace Elosta
             else if (i == 1) M2Start();
             else if (i == 2) M3Start();
             else if (i == 3) M4Start();
+            else if (i == 4) M5Start();
             else Debug.Log("MISSION " + (i + 1) + " is not ported yet");
         }
 
@@ -265,6 +279,7 @@ namespace Elosta
                 else if (cur == 1) M2(dt);
                 else if (cur == 2) M3(dt);
                 else if (cur == 3) M4(dt);
+                else if (cur == 4) M5(dt);
                 if (hostiles.Count > 0) StepHostiles(dt);
             }
             FadeStep(dt);
@@ -294,6 +309,7 @@ namespace Elosta
             st.m_meter = (state == "active" && meterOn) ? fare : -1f;
             st.m_banner = state == "success" ? banner : "";
             st.m_fail = state == "failed" ? failReason : "";
+            st.m_end = state == "success" ? endingText : "";
             st.m_detect = (state == "active" && cur == 3) ? detect : -1f;
             st.m_strip = (state == "active" && cur == 2 && stripTotal > 0f &&
                           (phase == "chase" || phase == "yard" || phase == "drive"))
@@ -391,6 +407,9 @@ namespace Elosta
             if (ledgerGlow != null) { Object.Destroy(ledgerGlow); ledgerGlow = null; }
             detect = 0f;
             haveItem = false;
+            if (m5car != null) { Object.Destroy(m5car.gameObject); m5car = null; }
+            chaseI = 0;
+            zakiDown = false;
             SetPhase("board", "اركب عربية المعلم");
             SetTarget(go.transform.position);
         }
@@ -1105,15 +1124,153 @@ namespace Elosta
             Debug.Log("MISSION zone4 built (wedding lane, compound, storeroom)");
         }
 
-        public void Succeed()
+        // ---------------------------------------------------------------- mission five
+        void M5Start()
         {
-            if (state != "active") return;
+            if (sedanTemplate == null) { Debug.LogWarning("MISSION no sedan template"); return; }
+            var go = Object.Instantiate(sedanTemplate);
+            go.name = "mission_sedan5";
+            go.SetActive(true);
+            go.transform.position = new Vector3(3f, 0f, -52f);
+            go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            PaintBody(go, new Color(0.16f, 0.2f, 0.3f));
+            m5car = go.AddComponent<Car>();
+            m5car.parked = true;
+            m5car.hp = 100f;
+            chaseI = 0;
+            zakiDown = false;
+            SetPhase("board", "اركب العربية بسرعة!");
+            SetTarget(go.transform.position);
+        }
+
+        void M5(float dt)
+        {
+            if (root == null || root.player == null) return;
+            if (phase != "confront" && phase != "choice" && (m5car == null || m5car.hp <= 0f))
+            {
+                Fail("العربية باظت");
+                return;
+            }
+            bool driving = m5car != null && root.driveCar == m5car;
+
+            if (phase == "board")
+            {
+                if (driving)
+                {
+                    timer = BASE_TIME[4] * TimeScale;
+                    // Zaki's cars come in behind and block the avenue ahead
+                    int nChase = 2 + missionIdx / 2;
+                    for (int i = 0; i < nChase; i++)
+                        HostileCar(new Vector3(-2f + i * 3.5f, 0f, -(66f + i * 9f)), 180f, "chase", DiffNow.chaserSpd);
+                    HostileCar(new Vector3(-3f, 0f, 40f), 0f, "block", DiffNow.chaserSpd);
+                    root.heat = 2f;
+                    root.stars = 2;
+                    root.Toast("الباشا زكي بعت رجالته!");
+                    Debug.Log("MISSION M5 chasers=" + nChase + " speed=" + DiffNow.chaserSpd + " stars=" + root.stars);
+                    M5Next();
+                }
+                return;
+            }
+
+            if (phase == "drive")
+            {
+                if (driving && Vector3.Distance(m5car.transform.position, CHASE_PTS[chaseI]) < 9f)
+                {
+                    Debug.Log("MISSION M5 checkpoint " + (chaseI + 1) + "/" + CHASE_PTS.Length + " car_hp=" + m5car.hp);
+                    chaseI++;
+                    if (chaseI >= CHASE_PTS.Length) M5Confront();
+                    else M5Next();
+                }
+            }
+            else if (phase == "confront")
+            {
+                if (zakiDown || (FoesAlive() == 0 && tPhase > 1f))
+                {
+                    zakiDown = true;
+                    timer = -1f;
+                    ClearTarget();
+                    SetPhase("choice", "سيد، اختار: تفضل مع المعلم ولا تبدأ صفحة جديدة؟");
+                    state = "choice";
+                    Debug.Log("MISSION M5 Zaki down, choice offered");
+                }
+            }
+        }
+
+        void M5Next()
+        {
+            SetPhase("drive", CHASE_LABELS[chaseI] + " — اهرب من رجالة الباشا زكي");
+            SetTarget(CHASE_PTS[chaseI]);
+        }
+
+        void M5Confront()
+        {
+            // the chasers stop, Zaki's car blocks the deck, and it is on foot from here
+            foreach (var h in hostiles) if (h != null) h.role = "idle";
+            if (sedanTemplate != null)
+            {
+                var zc = Object.Instantiate(sedanTemplate);
+                zc.name = "zaki_car";
+                zc.SetActive(true);
+                zc.transform.position = new Vector3(0f, 0f, 128f);
+                zc.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+                PaintBody(zc, new Color(0.05f, 0.05f, 0.06f));
+                var zcc = zc.AddComponent<Car>();
+                zcc.parked = true;
+                zcc.hp = 100f;
+            }
+            var zaki = MakeFoe("suit", new Vector3(2f, 0.16f, 124f), 6f + missionIdx);
+            if (zaki != null) { zaki.st = "fight"; zaki.ft = 10f; }
+            var zakiGoon = MakeFoe("punk", new Vector3(-2f, 0.16f, 126f), 3f);
+            if (zakiGoon != null) { zakiGoon.st = "fight"; zakiGoon.ft = 10f; }
+            root.heat = 0f;
+            root.stars = 0;
+            ClearTarget();
+            SetPhase("confront", "الباشا زكي قدامك على الكوبري! اضربه");
+            root.Toast("نزّل من العربية وواجه الباشا زكي!");
+            Debug.Log("MISSION M5 confrontation");
+        }
+
+        public void Choose(int c)
+        {
+            if (state != "choice") return;
+            if (c == 0) Succeed("سيد فضل مع المعلم صقر. الحارة لسه بتاعته، والدفتر اتحرق.");
+            else Succeed("سيد مشي وفتح صفحة جديدة. الدفتر راح للنيابة والحارة اتغيرت.");
+            Debug.Log("MISSION CHOICE n=5 choice=" + (c == 0 ? "stay" : "newpage"));
+        }
+
+        // his tap(): the choice buttons and the two fail buttons take a direct tap
+        public bool Tap(Vector2 canvas)
+        {
+            float w = hud != null ? hud.screenW : 1280f, h = hud != null ? hud.screenH : 720f;
+            if (state == "choice")
+            {
+                var r0 = new Rect(w * 0.5f - 330f, h * 0.5f + 10f, 310f, 84f);
+                var r1 = new Rect(w * 0.5f + 20f, h * 0.5f + 10f, 310f, 84f);
+                if (r0.Contains(canvas)) Choose(0);
+                else if (r1.Contains(canvas)) Choose(1);
+                return true;
+            }
+            if (state == "failed")
+            {
+                var r0 = new Rect(w * 0.5f - 330f, h * 0.5f + 40f, 310f, 76f);
+                var r1 = new Rect(w * 0.5f + 20f, h * 0.5f + 40f, 310f, 76f);
+                if (r0.Contains(canvas)) Retry();
+                else if (r1.Contains(canvas)) QuitMission();
+                return true;
+            }
+            return false;
+        }
+
+        public void Succeed(string extra = "")
+        {
+            if (state != "active" && state != "choice") return;
             int i = cur;
             if (root != null) root.cash += pay;
             missionIdx = Mathf.Max(missionIdx, i + 1);
             state = "success";
             banner = "نجحت المهمة  +" + Hud.ArNum(pay) + " ج";
             bannerT = 5f;
+            endingText = extra;
             ClearTarget();
             Debug.Log("MISSION SUCCESS n=" + (i + 1) + " payout=" + pay + " mission_idx=" + missionIdx);
         }
@@ -1190,6 +1347,9 @@ namespace Elosta
             if (ledgerGlow != null) { Object.Destroy(ledgerGlow); ledgerGlow = null; }
             detect = 0f;
             haveItem = false;
+            if (m5car != null) { Object.Destroy(m5car.gameObject); m5car = null; }
+            chaseI = 0;
+            zakiDown = false;
             meterOn = false;
             fare = 0f;
         }

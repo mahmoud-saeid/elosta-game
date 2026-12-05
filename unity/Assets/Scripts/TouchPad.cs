@@ -39,6 +39,9 @@ namespace Elosta
                             if (hud.StartRect(p)) hud.st.title_on = false;
                             continue;
                         }
+                        // his tap(): the mission choice and fail buttons take a direct tap
+                        if (root != null && root.missions != null && hud != null && root.missions.Tap(hud.ToCanvas(p)))
+                            continue;
                         string b = hud != null ? hud.ButtonAt(p) : "";
                         if (!string.IsNullOrEmpty(b))
                         {
