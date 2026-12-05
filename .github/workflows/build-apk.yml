@@ -57,6 +57,15 @@ jobs:
               APK=/project/build/Android/elosta.apk
               LOG=/project/build/unity-build.log
               rm -f "$APK"; : > "$LOG"
+              echo "=== scene setup ==="
+              timeout 900 /opt/unity/Editor/Unity -batchmode -nographics \
+                -projectPath /project/unity \
+                -executeMethod Elosta.SceneSetup.Setup \
+                -quit -logFile /project/build/setup.log || echo "setup exited with $?"
+              grep -aE "SETUP|error CS" /project/build/setup.log | red | tail -25 || true
+              if ! grep -q "m_Name: Player" /project/unity/Assets/Scenes/Street.unity; then
+                echo "=== the scene has no player, stopping ==="; tail -60 /project/build/setup.log | red; exit 1
+              fi
               echo "scene: $SCENE"
               /opt/unity/Editor/Unity -batchmode -nographics \
                 -projectPath /project/unity \
