@@ -212,6 +212,41 @@ namespace Elosta
                 gz = Mathf.Clamp(gz, -286f, -70f);
             }
             c.transform.position = new Vector3(np.x, c.transform.position.y, -gz);
+
+            // collisions with the other cars: damage, a shove back and a bounce
+            Vector3 cp = c.transform.position;
+            foreach (var o in Car.All)
+            {
+                if (o == null || o == c || !o.enabled) continue;
+                Vector2 d = new Vector2(cp.x - o.transform.position.x, cp.z - o.transform.position.z);
+                float dist = d.magnitude;
+                if (dist >= 2.3f) continue;
+                float imp = Mathf.Abs(carSpeed);
+                if (imp > 2f)
+                {
+                    c.hp = Mathf.Max(0f, c.hp - imp * 1.2f);
+                    Toast("خبطت!");
+                    if (rig != null) rig.Shake(Mathf.Clamp(imp * 0.035f, 0.10f, 0.42f), 0.28f);
+                }
+                Vector2 push = dist > 0.01f ? d / dist : new Vector2(1f, 0f);
+                c.transform.position = new Vector3(cp.x + push.x * 0.5f, cp.y, cp.z + push.y * 0.5f);
+                carSpeed *= -0.3f;
+                cp = c.transform.position;
+            }
+
+            // and running people over
+            if (Mathf.Abs(carSpeed) > 5f)
+            {
+                foreach (var n in npcs)
+                {
+                    if (n == null || n.st == "down") continue;
+                    Vector2 dn = new Vector2(n.transform.position.x - cp.x, n.transform.position.z - cp.z);
+                    if (dn.magnitude < 1.7f) Ko(n);
+                }
+            }
+
+            // the player rides with the car, so cops, missions and the camera all follow
+            if (player != null) player.transform.position = cp;
         }
 
         // The chase from main.gd: one car at a time, off screen, then chase, block or leave.

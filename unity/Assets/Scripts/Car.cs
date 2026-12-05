@@ -9,6 +9,7 @@ namespace Elosta
         public float dir = 1f;          // +1 drives toward Godot +z, which is Unity -z
         public float speed = 7f;
         public float halfLen = 72f;
+        public float hp = 100f;
         public static readonly System.Collections.Generic.List<Car> All = new System.Collections.Generic.List<Car>();
 
         void OnEnable() { if (!All.Contains(this)) All.Add(this); }
