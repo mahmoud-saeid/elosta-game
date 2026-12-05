@@ -464,7 +464,18 @@ namespace Elosta
                 }
                 var fan = fo.GetComponentInChildren<Animator>();
                 if (fan == null) fan = fo.AddComponent<Animator>();
-                if (fan.avatar == null) fan.avatar = AvatarBuilder.BuildGenericAvatar(fo, "");
+                if (fan.avatar == null)
+                {
+                    var fav = AvatarBuilder.BuildGenericAvatar(fo, "");
+                    if (fav != null)
+                    {
+                        // saved as an asset, or the scene drops it and every clone stands in bind pose
+                        string fap = "Assets/Scenes/TplAvatar_" + fn + ".asset";
+                        AssetDatabase.DeleteAsset(fap);
+                        AssetDatabase.CreateAsset(fav, fap);
+                        fan.avatar = fav;
+                    }
+                }
                 fan.applyRootMotion = false;
                 // the crowd models carry their own walk take; the four hero models get
                 // his A_Walk retargeted onto them, the same clip the street pedestrians use
@@ -754,6 +765,13 @@ namespace Elosta
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
                     ms.SpawnWeddingForShot();
+                    foreach (var wa in Object.FindObjectsOfType<Animator>())
+                    {
+                        if (wa.runtimeAnimatorController == null || !wa.gameObject.activeInHierarchy) continue;
+                        if (!wa.gameObject.name.StartsWith("pax_") && wa.transform.root.name.StartsWith("pax_") == false) continue;
+                        wa.Play("Walk", 0, Random.value);
+                        wa.Update(0f);
+                    }
                     playerGo.transform.position = new Vector3(190f, 0.05f, 278f);
                     rigT.position = new Vector3(190f, 3.0f, 281f);
                     rigT.LookAt(new Vector3(190f, 1.6f, 250f));
