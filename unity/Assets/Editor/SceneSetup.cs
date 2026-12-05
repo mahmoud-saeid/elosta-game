@@ -67,6 +67,9 @@ namespace Elosta
         // shader variants. Set every name it might use and dump the real property list once.
         static void PaintColour(Material mat, Color c)
         {
+            // glTFast's built-in shader names its properties in glTF style, with no
+            // leading underscore: baseColorFactor is the one that actually tints the body.
+            if (mat.HasProperty("baseColorFactor")) mat.SetColor("baseColorFactor", c);
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
             if (mat.HasProperty("_BaseColorFactor")) mat.SetColor("_BaseColorFactor", c);
@@ -88,12 +91,14 @@ namespace Elosta
 
         static void SetGloss(Material mat, float v)
         {
+            if (mat.HasProperty("roughnessFactor")) mat.SetFloat("roughnessFactor", 1f - v);
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", v);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", v);
         }
 
         static void SetMetallic(Material mat, float v)
         {
+            if (mat.HasProperty("metallicFactor")) mat.SetFloat("metallicFactor", v);
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", v);
         }
 
