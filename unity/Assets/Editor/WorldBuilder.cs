@@ -233,6 +233,16 @@ public static class WorldBuilder
             ni++;
             if (n.xf == null || n.xf.p == null) continue;
             if (kitSkip.Contains(ni)) continue;
+            // his job marker: a translucent yellow beacon and its disc, captured in the dump at
+            // the taxi stand. The game draws its own marker at the job target every time a job
+            // starts, so a baked one would stand there permanently.
+            if (n.kind == "mesh" && n.mat != null && n.mat.color != null
+                && n.mat.alpha > 0f && n.mat.alpha < 0.99f
+                && n.mat.color[0] > 0.9f && n.mat.color[1] > 0.7f && n.mat.color[2] < 0.35f)
+            {
+                nlab++;
+                continue;
+            }
             if (n.kind == "mesh")
             {
                 var go = new GameObject(n.name);
