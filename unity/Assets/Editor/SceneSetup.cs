@@ -45,6 +45,39 @@ namespace Elosta
             return ctrl;
         }
 
+
+        // Exact port of _paint_for in main.gd.
+        static Color CarPaint(string kind, int i)
+        {
+            if (kind == "taxi") return new Color(0.96f, 0.96f, 0.94f);
+            if (kind == "microbus") return (i % 2 == 0) ? new Color(0.93f, 0.93f, 0.9f) : new Color(0.9f, 0.9f, 0.88f);
+            if (kind == "tuktuk") return (i % 2 == 0) ? new Color(0.55f, 0.1f, 0.09f) : new Color(0.15f, 0.3f, 0.5f);
+            if (kind == "police") return new Color(0.96f, 0.96f, 0.95f);
+            Color[] pal = {
+                new Color(0.95f, 0.95f, 0.93f), new Color(0.62f, 0.64f, 0.66f), new Color(0.85f, 0.78f, 0.6f),
+                new Color(0.42f, 0.09f, 0.08f), new Color(0.13f, 0.13f, 0.14f), new Color(0.16f, 0.2f, 0.3f)
+            };
+            return pal[i % pal.Length];
+        }
+
+        // glTFast materials are PBR shaders: the tint property is _BaseColor, not _Color.
+        static void SetColor(Material mat, Color c)
+        {
+            if (mat.HasProperty("_BaseColor")) mat.SetProperty("_BaseColor", c);
+            if (mat.HasProperty("_Color")) mat.SetProperty("_Color", c);
+        }
+
+        static void SetGloss(Material mat, float v)
+        {
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", v);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", v);
+        }
+
+        static void SetMetallic(Material mat, float v)
+        {
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", v);
+        }
+
         static GameObject Build(bool save)
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -111,7 +144,7 @@ namespace Elosta
                 car.transform.position = new Vector3(-2.6f * dir, 0f, -(-60f + i * 22f));
                 car.transform.rotation = Quaternion.Euler(0f, dir > 0f ? 180f : 0f, 0f);
 
-                Color paint = pal[i % pal.Length];
+                Color paint = CarPaint(kinds[i], i);
                 var carRends = car.GetComponentsInChildren<Renderer>();
                 if (carRends.Length > 0)
                 {
@@ -124,10 +157,34 @@ namespace Elosta
                         {
                             if (mat == null) continue;
                             string mn = mat.name.ToLower();
-                            if (mn.Contains("body_black")) { mat.color = new Color(0.11f, 0.11f, 0.12f); if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.55f); }
-                            else if (mn.Contains("body_pbr") || mn.Contains("_paint")) { mat.color = Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f); if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.4f); }
-                            else if (mn.Contains("glass")) { mat.color = new Color(0.3f, 0.36f, 0.38f, 0.2f); }
-                            else if (mn.Contains("glow") || mn.Contains("lightbar")) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.55f)); }
+                            if (mn.Contains("body_black"))
+                            {
+                                SetColor(mat, new Color(0.11f, 0.11f, 0.12f));
+                                SetGloss(mat, 0.55f); SetMetallic(mat, 0.35f);
+                            }
+                            else if (mn.Contains("body_pbr") || mn.Contains("_paint"))
+                            {
+                                SetColor(mat, Color.Lerp(paint, new Color(0.8f, 0.74f, 0.62f), 0.08f));
+                                SetGloss(mat, 0.4f); SetMetallic(mat, 0.28f);
+                            }
+                            else if (mn.Contains("glass"))
+                            {
+                                SetColor(mat, new Color(0.3f, 0.36f, 0.38f, 0.2f));
+                                SetGloss(mat, 0.08f); SetMetallic(mat, 0.35f);
+                            }
+                            else if (mn.Contains("glow") || mn.Contains("lightbar"))
+                            {
+                                if (mat.HasProperty("_EmissionColor")) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.55f)); }
+                                if (mat.HasProperty("_EmissiveColor")) { mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissiveColor", new Color(1f, 0.9f, 0.55f)); }
+                            }
+                            else if (mn.Contains("trim_white") && kinds[i] == "taxi")
+                            {
+                                SetColor(mat, new Color(0.07f, 0.07f, 0.08f));
+                            }
+                            else if (mn.Contains("tire"))
+                            {
+                                SetGloss(mat, 0.05f);
+                            }
                         }
                     }
                 }
