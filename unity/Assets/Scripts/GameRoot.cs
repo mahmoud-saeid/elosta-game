@@ -505,6 +505,200 @@ namespace Elosta
             // lie only 3 to 9 cm over the ground plane, 50 to 200 m away. 15 cm gives three times the
             // depth resolution out there; the follow camera stays 5 m from anything it looks at.
             if (gameCam != null && gameCam.nearClipPlane < 0.15f) gameCam.nearClipPlane = 0.15f;
+            LoadSettings();
+        }
+
+        // ---- the front menu (HudMenu.cs draws it) ----------------------------------------------
+        [System.NonSerialized] public bool freeRoam;
+        bool menuPaused;
+        float flyT, bootBlack = 1f;
+        static int nativeW, nativeH;
+        int gfxLevel = 2;
+
+        void LoadSettings()
+        {
+            gfxLevel = PlayerPrefs.GetInt("elosta_gfx", 2);
+            Sfx.MusicOn = PlayerPrefs.GetInt("elosta_music", 1) == 1;
+            AudioListener.volume = PlayerPrefs.GetInt("elosta_sound", 1) == 1 ? 1f : 0f;
+            ApplyGraphics(gfxLevel);
+        }
+
+        // 2: the look above. 1: hard shadows to 25 m at 85 % resolution. 0: no shadows, no post
+        // effects, 70 % resolution, for the phones that cannot hold the frame rate
+        void ApplyGraphics(int level)
+        {
+            gfxLevel = Mathf.Clamp(level, 0, 2);
+            if (nativeW == 0) { nativeW = Screen.width; nativeH = Screen.height; }
+            if (gfxLevel == 2)
+            {
+                QualitySettings.shadows = ShadowQuality.All;
+                QualitySettings.shadowResolution = ShadowResolution.Medium;
+                QualitySettings.shadowCascades = 2;
+                QualitySettings.shadowDistance = 40f;
+            }
+            else if (gfxLevel == 1)
+            {
+                QualitySettings.shadows = ShadowQuality.HardOnly;
+                QualitySettings.shadowResolution = ShadowResolution.Low;
+                QualitySettings.shadowCascades = 1;
+                QualitySettings.shadowDistance = 25f;
+            }
+            else QualitySettings.shadows = ShadowQuality.Disable;
+            float f = gfxLevel == 2 ? 1f : (gfxLevel == 1 ? 0.85f : 0.7f);
+            if (Application.isMobilePlatform && nativeW > 0)
+                Screen.SetResolution(Mathf.RoundToInt(nativeW * f), Mathf.RoundToInt(nativeH * f), true);
+            var pf = gameCam != null ? gameCam.GetComponent<PostFX>() : null;
+            if (pf != null) pf.enabled = gfxLevel > 0;
+        }
+
+        void RefreshMenu()
+        {
+            if (hud == null) return;
+            var st = hud.st;
+            st.menu_has_save = PlayerPrefs.HasKey(SaveKey);
+            int mi = missions != null ? missions.missionIdx : 0;
+            st.menu_mission_idx = mi;
+            st.menu_titles = MissionSystem.TITLES;
+            st.menu_pay = MissionSystem.BASE_PAY;
+            st.menu_save_line = (mi >= 5 ? "الحكاية خلصت" : "المهمة " + Hud.ArNum(mi + 1) + " من ٥") + " — " + Hud.ArNum((int)cash) + " ج";
+            st.menu_gfx = gfxLevel;
+            st.menu_music = Sfx.MusicOn;
+            st.menu_sound = AudioListener.volume > 0.5f;
+            st.menu_paused = menuPaused;
+        }
+
+        public void OpenMenu()
+        {
+            if (hud == null || hud.st.title_on) return;
+            menuPaused = true;
+            hitstopOn = false;
+            Time.timeScale = 0f;
+            if (pad != null) pad.move = Vector2.zero;
+            var st = hud.st;
+            st.title_on = true;
+            st.menu_page = "main";
+            st.menu_t = 0.3f;
+            st.menu_page_t = 0f;
+            st.menu_confirm_reset = false;
+            RefreshMenu();
+        }
+
+        void Note(string n) { if (hud != null) { hud.st.menu_note = n; hud.st.menu_note_t = 2.5f; } }
+
+        void StartPlay()
+        {
+            if (hud != null) hud.st.title_on = false;
+            menuPaused = false;
+            Time.timeScale = 1f;
+            if (rig != null) rig.enabled = true;
+            if (missions != null) missions.RefreshGiver();
+        }
+
+        public void MenuAction(string a)
+        {
+            if (hud == null || string.IsNullOrEmpty(a)) return;
+            var st = hud.st;
+            if (a != "reset") st.menu_confirm_reset = false;
+            if (a == "continue")
+            {
+                if (!menuPaused) freeRoam = false;
+                StartPlay();
+                if (!freeRoam && missions != null && missions.missionIdx < 5 && missions.state != "active")
+                    Toast("المعلم صقر مستنيك على القهوة اللي ورا");
+            }
+            else if (a == "free")
+            {
+                freeRoam = true;
+                if (missions != null && missions.state == "active") { Note("خلّص المهمة اللي شغالة الأول"); freeRoam = false; return; }
+                StartPlay();
+                Toast("العالم المفتوح: اتمشى، اركب عربية، اشتغل توصيل، اقعد على القهوة");
+            }
+            else if (a == "missions" || a == "settings") { st.menu_page = a; st.menu_page_t = 0f; }
+            else if (a == "back") { st.menu_page = "main"; st.menu_page_t = 0f; }
+            else if (a.StartsWith("mission:"))
+            {
+                int i = int.Parse(a.Substring(8));
+                if (missions == null) return;
+                if (missions.state == "active") { Note("خلّص المهمة اللي شغالة الأول"); return; }
+                freeRoam = false;
+                if (player != null)
+                {
+                    if (player.mode == "car") { carSpeed = 0f; ExitCar(); }
+                    if (player.mode == "seated") StandUp();
+                    player.transform.position = MissionSystem.Hub + new Vector3(-2.2f, 0.05f, 0f);
+                    Physics.SyncTransforms();
+                }
+                JobCancel();
+                StartPlay();
+                if (missions.state == "failed" || missions.state == "success" || missions.state == "choice") missions.ResetIdle();
+                missions.StartMission(i);
+            }
+            else if (a.StartsWith("gfx:"))
+            {
+                ApplyGraphics(int.Parse(a.Substring(4)));
+                PlayerPrefs.SetInt("elosta_gfx", gfxLevel);
+            }
+            else if (a.StartsWith("music:"))
+            {
+                Sfx.MusicOn = a.EndsWith("1");
+                PlayerPrefs.SetInt("elosta_music", Sfx.MusicOn ? 1 : 0);
+            }
+            else if (a.StartsWith("sound:"))
+            {
+                AudioListener.volume = a.EndsWith("1") ? 1f : 0f;
+                PlayerPrefs.SetInt("elosta_sound", a.EndsWith("1") ? 1 : 0);
+            }
+            else if (a == "reset")
+            {
+                if (!st.menu_confirm_reset) { st.menu_confirm_reset = true; return; }
+                st.menu_confirm_reset = false;
+                ResetProgress();
+                Note("اتمسح الحفظ، هتبدأ من الأول");
+            }
+            PlayerPrefs.Save();
+            RefreshMenu();
+        }
+
+        void ResetProgress()
+        {
+            PlayerPrefs.DeleteKey(SaveKey);
+            cash = 250f;
+            heat = 0f; stars = 0;
+            if (player != null) player.health = 100f;
+            if (missions != null) { missions.missionIdx = 0; missions.ResetIdle(); }
+            missionChoice = "";
+            upEngine = 0f; upTyres = 0f; upPaint = 0f;
+            jobI = 0;
+            JobCancel();
+            SaveGame();
+            PlayerPrefs.DeleteKey(SaveKey);
+        }
+
+        // behind the menu the camera drifts down the street toward the tower, a slow crane shot
+        // that dips to black where it loops
+        void MenuUpdate()
+        {
+            var st = hud.st;
+            float dt = Time.unscaledDeltaTime;
+            st.menu_t += dt;
+            st.menu_page_t += dt;
+            if (st.menu_note_t > 0f) st.menu_note_t -= dt;
+            if (pad != null) pad.move = Vector2.zero;
+            bootBlack = Mathf.Max(0f, bootBlack - dt / 1.4f);
+            if (menuPaused) { st.menu_black = 0f; return; }
+            if (rig != null && rig.enabled) rig.enabled = false;
+            Transform ct = rig != null ? rig.transform : (gameCam != null ? gameCam.transform : null);
+            if (ct == null) return;
+            flyT += dt;
+            const float cyc = 46f;
+            float u = (flyT % cyc) / cyc;
+            float z = Mathf.Lerp(-50f, 34f, u);
+            float x = Mathf.Sin(flyT * 0.13f) * 2.0f;
+            float y = 3.1f + Mathf.Sin(flyT * 0.09f) * 0.7f;
+            ct.position = new Vector3(x, y, z);
+            ct.LookAt(new Vector3(x * 0.35f - 1.2f * Mathf.Sin(flyT * 0.05f), 1.7f, z + 20f));
+            float edge = Mathf.Min(u, 1f - u) * cyc;
+            st.menu_black = Mathf.Max(bootBlack, 1f - Mathf.Clamp01(edge / 0.9f));
         }
 
         // _map_pins in main.gd: the six hub pins, then his four landmarks
@@ -587,6 +781,8 @@ namespace Elosta
         {
             if (missions == null) missions = FindObjectOfType<MissionSystem>();
             LoadGame();
+            RefreshMenu();
+            if (hud != null) { hud.st.menu_t = 0f; hud.st.menu_page_t = -0.35f; hud.st.menu_page = "main"; }
         }
 
         void OnApplicationPause(bool paused) { if (paused) SaveGame(); }
@@ -649,11 +845,7 @@ namespace Elosta
             }
             if (st.msg_t > 0f) st.msg_t -= Time.deltaTime;
             if (st.stars_flash_t > 0f) st.stars_flash_t -= Time.deltaTime;
-            if (st.title_on)
-            {
-                if (rig != null) rig.yaw += Time.deltaTime * 0.10f;
-                if (pad != null) pad.move = Vector2.zero;
-            }
+            if (st.title_on) MenuUpdate();
         }
 
         public void Button(string key)
@@ -661,6 +853,7 @@ namespace Elosta
             if (hud != null && hud.st.title_on) return;
             switch (key)
             {
+                case "menu": OpenMenu(); break;
                 // held, not toggled: TouchPad clears it when the finger leaves the button
                 case "run": if (player != null) player.runToggle = true; break;
                 // his start_attack: a punch from the stool stands him up first

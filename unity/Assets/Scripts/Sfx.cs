@@ -30,6 +30,7 @@ namespace Elosta
         int sirenFrame = -1;
         readonly Dictionary<Npc, float> npcBark = new Dictionary<Npc, float>();
 
+        public static bool MusicOn = true;
         public static float Lin(float db) { return db <= -79f ? 0f : Mathf.Pow(10f, db / 20f); }
 
         void Awake()
@@ -115,8 +116,9 @@ namespace Elosta
                 // the music steps back 8 dB while the narrator speaks: down in a quarter second, back
                 // up over a second, so the line is heard and the music does not pump
                 duckDb = Narration.Speaking ? Mathf.MoveTowards(duckDb, -8f, dt * 32f) : Mathf.MoveTowards(duckDb, 0f, dt * 8f);
-                calm.volume = Lin(calmDb + duckDb);
-                chase.volume = Lin(chaseDb + duckDb);
+                float mus = MusicOn ? 1f : 0f;   // the menu's music switch
+                calm.volume = Lin(calmDb + duckDb) * mus;
+                chase.volume = Lin(chaseDb + duckDb) * mus;
             }
 
             // traffic horn: ONE street timer, 6 to 16 s, and the horn comes from one moving car.

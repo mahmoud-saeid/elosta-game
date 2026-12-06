@@ -1207,6 +1207,25 @@ namespace Elosta
                             Debug.Log("SETUP tree frame at " + tpos.ToString("F1"));
                         }
                     }
+                    // the front menu over the street, main page and mission list
+                    {
+                        var hs = hud.st;
+                        bool tOn = hs.title_on;
+                        hs.title_on = true; hs.menu_t = 3f; hs.menu_page_t = 3f; hs.menu_black = 0f;
+                        hs.menu_has_save = true; hs.menu_mission_idx = 2;
+                        hs.menu_save_line = "المهمة ٣ من ٥ — ١٬٢٥٠ ج";
+                        hs.menu_titles = MissionSystem.TITLES; hs.menu_pay = MissionSystem.BASE_PAY;
+                        rigT.position = new Vector3(1.2f, 3.2f, -20f);
+                        rigT.LookAt(new Vector3(-0.6f, 1.7f, 0f));
+                        hs.menu_page = "main";
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu.png", 1280, 720);
+                        hs.menu_page = "missions";
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_m.png", 1280, 720);
+                        hs.menu_page = "settings";
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_s.png", 1280, 720);
+                        hs.menu_page = "main"; hs.title_on = tOn;
+                        Debug.Log("SETUP menu frames");
+                    }
                     // a car blowing up on the street, a quarter second in
                     {
                         Vector3 bp = new Vector3(-2.2f, 0.7f, 6f);

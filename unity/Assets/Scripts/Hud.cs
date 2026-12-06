@@ -27,7 +27,25 @@ public class HudState
     // the phone, from main.gd
     // the delivery order under way (hud.gd job panels)
     public string j_label = "";
-    public int j_dist, j_left;
+    public int j_dist;
+    public int j_left;
+    // the front menu (HudMenu.cs)
+    public string menu_page = "main";
+    public float menu_t = 0f;
+    public float menu_page_t = 0f;
+    public float menu_black = 1f;
+    public float menu_note_t = 0f;
+    public string menu_note = "";
+    public string menu_save_line = "";
+    public bool menu_has_save;
+    public bool menu_paused;
+    public bool menu_music = true;
+    public bool menu_sound = true;
+    public bool menu_confirm_reset;
+    public int menu_gfx = 2;
+    public int menu_mission_idx;
+    public string[] menu_titles = new string[0];
+    public int[] menu_pay = new int[0];
     public bool phone_open = false;
     public string phone_page = "";
 }
@@ -205,6 +223,7 @@ public partial class Hud : MonoBehaviour
     {
         var d = new List<Btn>();
         var m = st;
+        d.Add(new Btn { key = "menu", c = new Vector2(s.x - 56, 124), r = 32 });
         if (m.mode == "seated")
         {
             d.Add(new Btn { key = "tea", c = new Vector2(s.x / 2f - 150, s.y - 110), r = 60 });
@@ -357,7 +376,7 @@ public partial class Hud : MonoBehaviour
 
         var labels = new Dictionary<string, string>();
         labels["punch"] = "ضرب"; labels["kick"] = "ركل"; labels["run"] = "جري"; labels["act"] = "تفاعل";
-        labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل";
+        labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل"; labels["menu"] = "قايمة";
         // at the workshop the same button repairs the car instead of getting out
         if (m.mode == "car") labels["act"] = (m.prompt != null && m.prompt.StartsWith("صلّح")) ? "صلّح" : "انزل";
         var btns = Centers(s);
@@ -369,10 +388,11 @@ public partial class Hud : MonoBehaviour
             else if (b.key == "run") col = new Color(0.15f, 0.5f, 0.7f, 0.55f);
             else if (b.key == "act") col = new Color(0.15f, 0.65f, 0.3f, 0.7f);
             else if (b.key == "tea" || b.key == "shisha" || b.key == "stand") col = new Color(0.5f, 0.3f, 0.1f, 0.75f);
+            else if (b.key == "menu") col = new Color(0f, 0f, 0f, 0.5f);
             if (b.key == "run" && m.run_toggle) col = new Color(0.2f, 0.8f, 0.4f, 0.8f);
             m2.Circle(b.c.x, b.c.y, b.r, col);
             m2.Arc(b.c.x, b.c.y, b.r, 3f, C(1, 1, 1, 0.6f), 40);
-            m2.Text(b.c.x - b.r, b.c.y + 11, labels[b.key], 30, C(1, 1, 1), 1, b.r * 2);
+            m2.Text(b.c.x - b.r, b.c.y + (b.key == "menu" ? 7 : 11), labels[b.key], b.key == "menu" ? 18 : 30, C(1, 1, 1), 1, b.r * 2);
         }
 
         if (!string.IsNullOrEmpty(m.prompt))
@@ -399,30 +419,4 @@ public partial class Hud : MonoBehaviour
         if (m.m_fade > 0f) m2.Rect(0, 0, s.x, s.y, C(0f, 0f, 0f, Mathf.Clamp01(m.m_fade)));
     }
 
-    void DrawTitle(Mesh2 m2, Vector2 s)
-    {
-        // vertical shade gradient (GradientTexture2D in hud.gd)
-        int bands = 40;
-        for (int i = 0; i < bands; i++)
-        {
-            float t = i / (float)bands;
-            float a;
-            if (t < 0.35f) a = Mathf.Lerp(0f, 0.35f, t / 0.35f);
-            else if (t < 0.70f) a = Mathf.Lerp(0.35f, 0.70f, (t - 0.35f) / 0.35f);
-            else a = Mathf.Lerp(0.70f, 0.90f, (t - 0.70f) / 0.30f);
-            m2.Rect(0, s.y * i / bands, s.x, s.y / bands + 1f, C(0.02f, 0.01f, 0f, a));
-        }
-        m2.Rect(0, 0, s.x, s.y * 0.14f, C(0, 0, 0, 0.35f));
-        float ty = s.y * 0.30f;
-        m2.Text(2, ty + 2, "جاتا6 المصرية", 88, C(0.12f, 0.04f, 0f, 0.65f), 1, s.x);
-        m2.Text(0, ty, "جاتا6 المصرية", 88, C(1, 0.84f, 0.34f), 1, s.x);
-        m2.Rect(s.x * 0.28f, ty + 22, s.x * 0.44f, 4, C(1, 0.82f, 0.45f));
-        m2.Text(0, ty + 66, "حي الباشوات — الجيزة", 30, C(1, 1, 1, 0.9f), 1, s.x);
-        float bx = s.x / 2f - 170, by = s.y * 0.62f;
-        m2.Rect(bx + 4, by + 5, 340, 88, C(0, 0, 0, 0.5f));
-        m2.Rect(bx, by, 340, 88, C(0.98f, 0.78f, 0.24f));
-        m2.Rect(bx, by, 340, 5, C(1, 0.92f, 0.62f));
-        m2.Text(bx, by + 60, "ابدأ", 42, C(0.12f, 0.06f, 0.02f), 1, 340);
-        m2.Text(0, s.y - 34, "نسخة تجريبية — ٢٠٢٦", 20, C(1, 1, 1, 0.55f), 1, s.x);
-    }
 }

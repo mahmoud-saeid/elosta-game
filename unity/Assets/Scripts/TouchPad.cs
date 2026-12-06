@@ -39,7 +39,7 @@ namespace Elosta
                     {
                         if (hud != null && hud.st.title_on)
                         {
-                            if (hud.StartRect(p)) hud.st.title_on = false;
+                            if (root != null) root.MenuAction(hud.MenuTap(p));
                             continue;
                         }
                         // his tap(): the mission choice and fail buttons take a direct tap
@@ -111,7 +111,9 @@ namespace Elosta
                 if (Input.GetKeyDown(KeyCode.J) && root != null) root.Button("punch");
                 if (Input.GetKeyDown(KeyCode.K) && root != null) root.Button("kick");
                 if (root != null && root.player != null) root.player.runToggle = Input.GetKey(KeyCode.R);
-                if (Input.GetKeyDown(KeyCode.Space) && hud != null && hud.st.title_on) hud.st.title_on = false;
+                if (Input.GetKeyDown(KeyCode.Space) && hud != null && hud.st.title_on && root != null) root.MenuAction("continue");
+                if (Input.GetKeyDown(KeyCode.Escape) && root != null) root.OpenMenu();
+                if (hud != null && hud.st.title_on && Input.GetMouseButtonDown(0) && root != null) root.MenuAction(hud.MenuTap(Input.mousePosition));
             }
         }
     }

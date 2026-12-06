@@ -161,6 +161,7 @@ namespace Elosta
 
         public bool GiverActive()
         {
+            if (root != null && root.freeRoam) return false;   // the open world from the menu: no story
             return (state == "idle" || state == "ended") && missionIdx < 5;
         }
 
@@ -172,6 +173,7 @@ namespace Elosta
         public string PromptFor(Vector3 unityPos)
         {
             if (state != "idle" || !NearGiver(unityPos)) return "";
+            if (root != null && root.freeRoam) return "";
             if (missionIdx >= 5) return "المعلم صقر: الحكاية خلصت";
             return "مهمة " + Hud.ArNum(missionIdx + 1) + ": " + TITLES[missionIdx];
         }
@@ -1470,6 +1472,24 @@ namespace Elosta
             Cleanup();
             state = "idle";
             StartMission(i);
+        }
+
+        // the menu starts a mission from any state but a running one
+        public void ResetIdle()
+        {
+            if (state == "active") return;
+            Cleanup();
+            state = "idle";
+            cur = -1;
+            title = "";
+            obj = "";
+        }
+
+        public void RefreshGiver()
+        {
+            bool vis = GiverActive();
+            if (ring != null && ring.activeSelf != vis) ring.SetActive(vis);
+            if (beam != null && beam.activeSelf != vis) beam.SetActive(vis);
         }
 
         public void QuitMission()

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Elosta
 {
-    // main.gd _fit_driver / _seat_in / _sit_anim_for(drive = true): somebody at the wheel of the
+    // main.gd _fit_driver / _seat_in / _sit_anim_for with its driving flag: somebody at the wheel of the
     // traffic, the police cars and the microbus. His sitting take (sit_pose.txt, frame 0) is put on
     // one of the four walkers' rigs, the legs pushed down to the pedals (30 / -45 degrees) and the
     // arms raised to the wheel (60 / 50 degrees about the model's side axis), exactly his offsets.
