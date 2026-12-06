@@ -23,6 +23,9 @@ namespace Elosta
 
         public static void Shot() { Build(false); }
 
+        // the promo reel (PromoReel.Run) films the same scene the frame pass builds
+        public static GameObject BuildForPromo() { return Build(false); }
+
         // glTFast brings animations in as generic clips, which a legacy Animation
         // component cannot play, so the five clips go into a real AnimatorController.
         static AnimatorController BuildController()
