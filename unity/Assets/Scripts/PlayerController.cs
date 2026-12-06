@@ -26,6 +26,8 @@ namespace Elosta
         [System.NonSerialized] public string attackName = "";
         [System.NonSerialized] public int combo;
         [System.NonSerialized] public float comboT, hitT;
+        float attackTotal;
+        Transform lungeFoe;
         public GameRoot root;
 
         // read by the on-screen diagnostic in a device build
@@ -114,9 +116,44 @@ namespace Elosta
                 if (combo % 3 == 0) kind = "Kick";
             }
             attackName = kind;
-            attackT = kind == "Kick" ? 0.55f : 0.42f;
-            hitT = kind == "Punch" ? 0.28f : 0.35f;
-            Play(kind, 1.6f);
+            // His start_attack: the whole take at 1.6x, attack_t = min(length, 1.3) / 1.6, blended in
+            // over 0.05 s. The port cut the punch at 0.42 s behind a 0.18 s blend, so what showed was
+            // the wind-up: the right arm drawing back toward the camera, read as a punch thrown
+            // backwards. Measured on A_Punch.glb the left jab peaks 0.56 s into the take (0.35 s at
+            // 1.6x); on A_Kick.glb the right foot is out at 0.85-1.0 s (0.53-0.63 s). The hit lands
+            // there, not before the fist or foot arrives.
+            attackT = kind == "Kick" ? 1.3f / 1.6f : 1.03f / 1.6f;
+            attackTotal = attackT;
+            hitT = kind == "Punch" ? 0.35f : 0.55f;
+            // Turn to the nearest person in reach, so the blow goes where the player meant it
+            Transform foe = NearestFoe(2.6f);
+            if (foe != null && model != null)
+            {
+                Vector3 to = foe.position - transform.position; to.y = 0f;
+                if (to.sqrMagnitude > 0.01f) model.rotation = Quaternion.Euler(0f, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 0f);
+            }
+            lungeFoe = foe;
+            Play(kind, 1.6f, 0.05f);
+        }
+
+        // The closest standing person within reach: ahead of the model up to "reach", or anywhere
+        // round him within 1.4 m (someone right at his shoulder).
+        Transform NearestFoe(float reach)
+        {
+            if (root == null || model == null) return null;
+            float my = model.eulerAngles.y * Mathf.Deg2Rad;
+            Vector3 f = new Vector3(Mathf.Sin(my), 0f, Mathf.Cos(my));
+            Transform best = null; float bd = reach;
+            foreach (var n in root.npcs)
+            {
+                if (n == null || !n.isActiveAndEnabled || n.st == "down") continue;
+                Vector3 d = n.transform.position - transform.position; d.y = 0f;
+                float m = d.magnitude;
+                if (m >= bd) continue;
+                if (m > 1.4f && Vector3.Dot(d / Mathf.Max(m, 0.001f), f) < 0.34f) continue;   // ~70 degrees either side
+                bd = m; best = n.transform;
+            }
+            return best;
         }
 
         // do_hit in main.gd: one cone in front of the player, 2.1 m, 0.2 dot.
@@ -130,13 +167,13 @@ namespace Elosta
             root.PlayerHit(transform.position, fwd, dmg, attackName == "Kick");
         }
 
-        public void Play(string n, float speed = 1f)
+        public void Play(string n, float speed = 1f, float fade = 0.18f)
         {
             if (animator == null || animator.runtimeAnimatorController == null) return;
             if (curAnim != n)
             {
                 curAnim = n;
-                animator.CrossFade(n, 0.18f);
+                animator.CrossFade(n, fade);
             }
             animator.speed = speed;
         }
@@ -210,6 +247,20 @@ namespace Elosta
             }
 
             Vector3 dirm = move.magnitude > 0.01f ? move.normalized : Vector3.zero;
+            // a short step into the blow while it lands (0.2 m), stopping short of whoever is hit
+            if (attacking && model != null)
+            {
+                float el = attackTotal - attackT;
+                bool kick = attackName == "Kick";
+                if (el > (kick ? 0.30f : 0.12f) && el < (kick ? 0.52f : 0.32f))
+                {
+                    float my = model.eulerAngles.y * Mathf.Deg2Rad;
+                    Vector3 f = new Vector3(Mathf.Sin(my), 0f, Mathf.Cos(my));
+                    bool close = false;
+                    if (lungeFoe != null) { Vector3 d = lungeFoe.position - transform.position; d.y = 0f; close = d.magnitude < 0.85f; }
+                    if (!close) { dirm = f; speed = 0.95f; }
+                }
+            }
             vy -= gravity * dt;
             // a pull of 0.1 m/s is less than a frame of gravity can undo, so isGrounded flickered
             // and the walker never stood on anything; 2 m/s keeps the capsule pressed to the ground
