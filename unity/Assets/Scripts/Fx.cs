@@ -26,6 +26,8 @@ namespace Elosta
         public static Material Add { get { if (addMat == null) addMat = Mat(true, 0f); return addMat; } }
         public static Material Alpha { get { if (alphaMat == null) alphaMat = Mat(false, 0f); return alphaMat; } }
         static Material Solid { get { if (solidMat == null) solidMat = Mat(false, 1f); return solidMat; } }
+        static Material leafMat;
+        static Material Leaf { get { if (leafMat == null) leafMat = Mat(false, 3f); return leafMat; } }
 
         static Gradient Ramp(float[] at, Color[] cols)
         {
@@ -258,6 +260,23 @@ namespace Elosta
                     new Color(0.2f, 0.2f, 0.2f, 0f), new Color(0.2f, 0.2f, 0.2f, 0.5f), new Color(0.25f, 0.25f, 0.25f, 0f) }),
                 sizeCurve = Curve(0f, 0.6f, 1f, 1.6f), mat = Alpha, world = true });
             return ps.gameObject;
+        }
+
+        // _leaf_burst: a handful of leaves knocked off a tree, fluttering down
+        public static void LeafBurst(Vector3 pos, int n)
+        {
+            var root = new GameObject("LeafBurst");
+            root.transform.position = pos;
+            root.AddComponent<FxLife>().life = 2.6f;
+            var ps = Make("leaves", root.transform, Vector3.zero, new Spec {
+                amount = n, life = 2.2f, oneShot = true, explosive = 0.9f, sphere = 0.9f, spread = 70f,
+                v0 = 1.2f, v1 = 3.4f, gravityUp = -3.2f, damp = 1.4f, s0 = 0.12f, s1 = 0.2f, spin = 540f,
+                ramp = Ramp(new[] { 0f, 0.8f, 1f }, new[] {
+                    new Color(0.30f, 0.46f, 0.20f, 1f), new Color(0.36f, 0.44f, 0.18f, 1f), new Color(0.36f, 0.44f, 0.18f, 0f) }),
+                mat = Leaf, world = true });
+            // a few dry ones among the green
+            var main = ps.main;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f), new Color(1.5f, 1.25f, 0.7f));
         }
 
         // the cafe's shisha: a thin column of pale smoke off the table for five seconds

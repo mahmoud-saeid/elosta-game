@@ -230,6 +230,9 @@ namespace Elosta
             c.blown = true;
             c.hp = 0f;
             if (c.smokeFx != null) { Object.Destroy(c.smokeFx); c.smokeFx = null; }
+            ShowDrivers(c, false);
+            var copOf = c.GetComponent<Cop>();
+            if (copOf != null) { cops.Remove(copOf); Object.Destroy(copOf); }
             Vector3 pos = c.transform.position + new Vector3(0f, 0.7f, 0f);
             Sfx.Boom(pos);
             Fx.Explosion(pos);
@@ -298,6 +301,137 @@ namespace Elosta
                 r.materials = mats;
             }
             Fx.BurnWreck(c.transform);
+        }
+
+        // ---- hitstop (main.gd hitstop): the world nearly stops for a few frames on a heavy blow ----
+        float hitstopUntil;
+        bool hitstopOn;
+        public void Hitstop(int ms)
+        {
+            if (hitstopOn) return;
+            hitstopOn = true;
+            hitstopUntil = Time.unscaledTime + ms / 1000f;
+            Time.timeScale = 0.06f;
+        }
+
+        // ---- the street trees (main.gd trees in _drive): one hard hit leans a tree, two bring it down
+        class StreetTree
+        {
+            public Transform node, pivot;
+            public Vector3 pos;
+            public Collider col;
+            public int hits;
+            public bool fallen;
+            public float cool, animT = -1f;
+            public Quaternion from, to;
+        }
+        System.Collections.Generic.List<StreetTree> trees;
+
+        void FindTrees()
+        {
+            trees = new System.Collections.Generic.List<StreetTree>();
+            var root = GameObject.Find("Trees");
+            if (root == null) return;
+            var hitsBuf = new Collider[8];
+            foreach (Transform t in root.transform)
+            {
+                var rs = t.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) continue;
+                Bounds b = rs[0].bounds;
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                var st = new StreetTree { node = t, pos = new Vector3(b.center.x, 0f, b.center.z) };
+                int n = Physics.OverlapSphereNonAlloc(st.pos + Vector3.up, 1.0f, hitsBuf, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                    if (hitsBuf[i] is CapsuleCollider && hitsBuf[i].name.StartsWith("col")) { st.col = hitsBuf[i]; break; }
+                trees.Add(st);
+            }
+        }
+
+        void TreeTilt(StreetTree t, Vector3 away, float rad, float time)
+        {
+            if (t.pivot == null)
+            {
+                var pv = new GameObject("treePivot");
+                pv.transform.position = t.pos;
+                pv.transform.SetParent(t.node.parent, true);
+                t.node.SetParent(pv.transform, true);
+                t.pivot = pv.transform;
+            }
+            t.from = t.pivot.rotation;
+            Vector3 tip = Vector3.up * Mathf.Cos(rad) + away * Mathf.Sin(rad);
+            t.to = Quaternion.FromToRotation(Vector3.up, tip);
+            t.animT = 0f;
+            t.cool = Mathf.Max(t.cool, time);
+        }
+
+        void TreeAnim(float dt)
+        {
+            if (trees == null) return;
+            foreach (var t in trees)
+            {
+                if (t.cool > 0f) t.cool -= Time.deltaTime;
+                if (t.animT < 0f || t.pivot == null) continue;
+                float dur = t.fallen ? 1.1f : 0.25f;
+                t.animT += dt;
+                float k = Mathf.Clamp01(t.animT / dur);
+                float e = t.fallen ? k * k : 1f - (1f - k) * (1f - k);   // a fall speeds up, a lean settles
+                t.pivot.rotation = Quaternion.Slerp(t.from, t.to, e);
+                if (k >= 1f)
+                {
+                    t.animT = -1f;
+                    if (t.fallen)
+                    {
+                        Fx.LeafBurst(t.pos + (t.to * Vector3.up) * 3.5f + Vector3.up * 0.3f, 22);
+                        if (rig != null) rig.Shake(0.18f, 0.25f);
+                    }
+                }
+            }
+        }
+
+        void CarTrees(Car c)
+        {
+            if (trees == null) FindTrees();
+            Vector3 cp = c.transform.position;
+            foreach (var t in trees)
+            {
+                if (t.fallen || t.cool > 0f) continue;
+                Vector2 dd = new Vector2(cp.x - t.pos.x, cp.z - t.pos.z);
+                if (dd.magnitude >= 1.5f) continue;
+                float imp = Mathf.Abs(carSpeed);
+                Vector2 back = dd.magnitude > 0.01f ? dd.normalized : new Vector2(0f, 1f);
+                c.transform.position = new Vector3(cp.x + back.x * 0.9f, cp.y, cp.z + back.y * 0.9f);
+                cp = c.transform.position;
+                carSpeed = -carSpeed * 0.28f;
+                if (imp <= 3f) continue;
+                t.cool = 0.8f;
+                c.hp = Mathf.Max(0f, c.hp - imp * 1.6f);
+                if (rig != null) rig.Shake(Mathf.Clamp(imp * 0.035f, 0.10f, 0.40f), 0.30f);
+                if (imp > 9f) Hitstop(55);
+                Fx.LeafBurst(t.pos + Vector3.up * 3f, 14);
+                t.hits++;
+                Vector3 away = new Vector3(-back.x, 0f, -back.y);
+                if (t.hits == 1)
+                {
+                    Toast("خبطت الشجرة!");
+                    TreeTilt(t, away, 0.14f, 0.8f);
+                }
+                else
+                {
+                    Toast("الشجرة وقعت!");
+                    t.fallen = true;
+                    if (t.col != null) t.col.enabled = false;
+                    TreeTilt(t, away, 1.45f, 0.8f);
+                    Fx.LeafBurst(t.pos + Vector3.up * 2f, 26);
+                }
+            }
+        }
+
+        // the people at the wheel (DriverSeat bakes them in): out of sight while he drives
+        static void ShowDrivers(Car c, bool on)
+        {
+            if (c == null) return;
+            foreach (Transform ch in c.transform)
+                if (ch.name == "driver" && ch.gameObject.activeSelf != on) ch.gameObject.SetActive(on);
         }
 
         int NearSeat(Vector3 pp)
@@ -463,6 +597,8 @@ namespace Elosta
         {
             autosaveT += Time.unscaledDeltaTime;
             if (autosaveT > 20f) { autosaveT = 0f; SaveGame(); }
+            if (hitstopOn && Time.unscaledTime >= hitstopUntil) { hitstopOn = false; Time.timeScale = 1f; }
+            TreeAnim(Time.unscaledDeltaTime);
             CarHpFx();
             JobUpdate(Time.deltaTime);
             float dt = Time.deltaTime;
@@ -773,7 +909,7 @@ namespace Elosta
             Vector3 pp = player != null ? player.transform.position : Vector3.zero;
             foreach (var c in Car.All)
             {
-                if (c == null || c == driveCar || c.blown) continue;
+                if (c == null || c == driveCar || c.blown || c.GetComponent<Cop>() != null) continue;
                 float d = Vector3.Distance(c.transform.position, pp);
                 if (d < bd) { bd = d; best = c; }
             }
@@ -791,6 +927,7 @@ namespace Elosta
             // his enter_car: once the paint job is bought, every car he takes gets it
             else if (upPaint > 0f) MissionSystem.PaintBody(c.gameObject, UpCol);
             if (playerModel != null) playerModel.gameObject.SetActive(false);
+            if (c != taxiCar) ShowDrivers(c, false);
             // the rig's yaw is the negative of a Unity heading: rig yaw -h puts the camera straight
             // behind a car facing h. Copying h itself put it on the mirrored side the moment the car
             // was not pointing down +z. Godot's 8 m car distance and 0.3 pitch (main.gd 3218-3222).
@@ -824,6 +961,7 @@ namespace Elosta
                 player.transform.position = new Vector3(Mathf.Clamp(p.x, -226f, 226f), 0.05f, -pgz);
             }
             if (playerModel != null) playerModel.gameObject.SetActive(true);
+            ShowDrivers(driveCar, !driveCar.blown);
             driveCar.enabled = true;
             Sfx.EngineOff();
             taxiRide = false;
@@ -920,14 +1058,19 @@ namespace Elosta
                 if (imp > 2f)
                 {
                     c.hp = Mathf.Max(0f, c.hp - imp * 1.2f);
+                    // the other car takes it too: a police car rammed hard enough smokes, then burns
+                    o.hp = Mathf.Max(0f, o.hp - imp * (o.GetComponent<Cop>() != null ? 1.5f : 1.0f));
                     Toast("خبطت!");
                     if (rig != null) rig.Shake(Mathf.Clamp(imp * 0.035f, 0.10f, 0.42f), 0.28f);
+                    if (imp > 9f) Hitstop(55);
                 }
                 Vector2 push = dist > 0.01f ? d / dist : new Vector2(1f, 0f);
                 c.transform.position = new Vector3(cp.x + push.x * 0.5f, cp.y, cp.z + push.y * 0.5f);
                 carSpeed *= -0.3f;
                 cp = c.transform.position;
             }
+
+            CarTrees(c);
 
             // and running people over
             if (Mathf.Abs(carSpeed) > 5f)
@@ -993,6 +1136,8 @@ namespace Elosta
                 Vector3 d = pp - c.transform.position; d.y = 0f;
                 float dl = d.magnitude;
                 float spd = (7f + stars * 1.8f) * dCopSpd;
+                var cc = c.GetComponent<Car>();
+                if (cc != null) spd *= 0.5f + 0.5f * Mathf.Clamp01(cc.hp / 100f);
 
                 if (c.role == "leave")
                 {
@@ -1074,6 +1219,10 @@ namespace Elosta
             go.transform.position = new Vector3(gx, 0f, -zz);
             var cop = go.AddComponent<Cop>();
             cop.role = "chase";
+            // a body like any car: it can be rammed, smoke and burn, and walkers cannot pass through
+            var copCar = go.AddComponent<Car>();
+            copCar.parked = true;
+            copCar.hp = 100f;
             if (i == 1 && stars >= 2)
             {
                 Vector3 fwd = player.transform.forward; fwd.y = 0f;
@@ -1108,6 +1257,7 @@ namespace Elosta
                 n.transform.position += d.normalized * 0.35f;
                 Sfx.NpcBark(n);
                 if (rig != null) rig.Shake(kick ? 0.16f : 0.09f, kick ? 0.16f : 0.11f);
+                Hitstop(kick ? 70 : 42);
                 fightT = 16f;
                 if (n.hp <= 0f) Ko(n);
                 else { n.st = "fight"; n.ft = 10f; if (n.animator != null) n.animator.speed = 1.6f; }

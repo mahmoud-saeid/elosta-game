@@ -507,6 +507,7 @@ namespace Elosta
                 }
                 var carC = car.AddComponent<Car>();
                 carC.dir = dir;
+                DriverSeat.Seat(car, kinds[i], i);
                 Debug.Log("SETUP car " + kinds[i] + " dir " + dir + " renderers " + carRends.Length);
             }
 
@@ -796,6 +797,7 @@ namespace Elosta
                     by = -60f - bb.min.y;
                 }
                 busTpl.transform.position = new Vector3(0f, by, 0f);
+                DriverSeat.Seat(busTpl, "microbus", 2);
                 busTpl.SetActive(false);
                 Debug.Log("SETUP bus template ready");
             }
@@ -926,6 +928,7 @@ namespace Elosta
                     y0 = -60f - b.min.y;
                 }
                 tpl.transform.position = new Vector3(0f, y0, 0f);
+                DriverSeat.Seat(tpl, "police", 1);
                 tpl.SetActive(false);
                 root.copTemplate = tpl;
                 Debug.Log("SETUP cop template ready at y " + y0.ToString("F2"));
@@ -1167,6 +1170,42 @@ namespace Elosta
                             Debug.Log("SETUP cafe frame");
                         }
                         else Debug.LogWarning("SETUP cafe frame skipped clip=" + (sitClip != null) + " anim=" + (pan != null));
+                    }
+                    // drivers at the wheel: the first taxi and the microbus, from the kerb side
+                    rigT.position = new Vector3(-6.4f, 1.7f, 56.6f);
+                    rigT.LookAt(new Vector3(-2.6f, 1.0f, 60f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_driver.png", 640, 360);
+                    rigT.position = new Vector3(-7.2f, 2.0f, 11.8f);
+                    rigT.LookAt(new Vector3(-2.6f, 1.2f, 16f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_driver_b.png", 640, 360);
+                    Debug.Log("SETUP driver frames");
+                    // a street tree brought down by a car, as GameRoot.TreeTilt lays it, leaves still falling
+                    {
+                        var treesRoot = GameObject.Find("Trees");
+                        if (treesRoot != null && treesRoot.transform.childCount > 3)
+                        {
+                            var tn = treesRoot.transform.GetChild(3);
+                            var trs = tn.GetComponentsInChildren<Renderer>();
+                            Bounds tb = trs[0].bounds;
+                            foreach (var r in trs) tb.Encapsulate(r.bounds);
+                            Vector3 tpos = new Vector3(tb.center.x, 0f, tb.center.z);
+                            var pv = new GameObject("treePivot");
+                            pv.transform.position = tpos;
+                            var oldParent = tn.parent;
+                            tn.SetParent(pv.transform, true);
+                            Vector3 away = new Vector3(-Mathf.Sign(tpos.x), 0f, 0.25f).normalized;
+                            pv.transform.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.up * Mathf.Cos(1.45f) + away * Mathf.Sin(1.45f));
+                            Elosta.Fx.LeafBurst(tpos + Vector3.up * 2.5f, 26);
+                            foreach (var ps in Object.FindObjectsOfType<ParticleSystem>()) ps.Simulate(0.45f, true, true);
+                            rigT.position = new Vector3(-Mathf.Sign(tpos.x) * 3.5f, 2.6f, tpos.z - 9f);
+                            rigT.LookAt(tpos + new Vector3(-Mathf.Sign(tpos.x) * 2.5f, 0.8f, 0f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_tree.png", 640, 360);
+                            pv.transform.rotation = Quaternion.identity;
+                            tn.SetParent(oldParent, true);
+                            Object.DestroyImmediate(pv);
+                            foreach (var ex in GameObject.FindObjectsOfType<Elosta.FxLife>()) Object.DestroyImmediate(ex.gameObject);
+                            Debug.Log("SETUP tree frame at " + tpos.ToString("F1"));
+                        }
                     }
                     // a car blowing up on the street, a quarter second in
                     {

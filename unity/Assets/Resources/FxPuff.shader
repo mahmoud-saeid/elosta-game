@@ -1,7 +1,7 @@
 // Particles and decals for the fire and smoke effects (car explosions, burning wrecks, damage
 // smoke, the cafe shisha). His Godot used soft round billboards (_fx_soft) blended additively for
 // fire and alpha for smoke; this draws the same soft disc procedurally so no texture is needed.
-// _Shape: 0 soft puff with a little breakup, 1 solid (debris), 2 thin ring (shockwave).
+// _Shape: 0 soft puff with a little breakup, 1 solid (debris), 2 thin ring (shockwave), 3 leaf.
 // Kept in Resources so the player build always carries it for Shader.Find.
 Shader "Game/FxPuff"
 {
@@ -59,6 +59,14 @@ Shader "Game/FxPuff"
                     float n = noise(i.uv * 5.0) * 0.6 + noise(i.uv * 11.0) * 0.4;
                     a = saturate(1.0 - d) ;
                     a = a * a * (0.55 + 0.9 * n);
+                }
+                else if (_Shape > 2.5)
+                {
+                    // a leaf: pointed at both ends, a darker midrib
+                    float2 q = i.uv * 2.0 - 1.0;
+                    float w = 0.46 * (1.0 - q.y * q.y);
+                    a = saturate((w - abs(q.x)) * 18.0);
+                    i.color.rgb *= 1.0 - 0.35 * saturate(1.0 - abs(q.x) * 25.0);
                 }
                 else if (_Shape > 1.5)
                 {
