@@ -12,7 +12,8 @@ namespace Elosta
     // Run by .github/workflows/promo.yml only; the game build never calls it.
     public static class PromoReel
     {
-        const int W = 1080, H = 1920, FPS = 30;
+        // rendered at 720x1280 and scaled to 1080x1920 afterwards: the CI renderer is software
+        const int W = 720, H = 1280, FPS = 30;
         const float DT = 1f / FPS;
         static Camera cam;
         static RenderTexture rt;
@@ -27,7 +28,7 @@ namespace Elosta
             if (cam == null) { Debug.LogError("PROMO no camera"); return; }
             cam.fieldOfView = 62f;
             cam.nearClipPlane = 0.08f;
-            rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 2 };
             tex = new Texture2D(W, H, TextureFormat.RGB24, false);
 
             var root = Object.FindObjectOfType<GameRoot>();
@@ -48,7 +49,7 @@ namespace Elosta
             StartCrowd(root);
 
             // 1. the street: up from the fallen leaves under a tree to the length of the street
-            Begin("s1");
+            if (Want("s1")) { Begin("s1");
             for (int i = 0; i < 105; i++)
             {
                 float e = Ease(i / 104f);
@@ -59,7 +60,8 @@ namespace Elosta
             }
 
             // 2. on foot: he walks the pavement toward a camera that backs away in front of him
-            Begin("s2");
+            }
+            if (Want("s2")) { SetTod(tod, 0.36f); Begin("s2");
             if (model != null) model.gameObject.SetActive(true);
             for (int i = 0; i < 90; i++)
             {
@@ -67,7 +69,7 @@ namespace Elosta
                 float z = -6f + t * 1.63f;
                 playerGo.transform.position = new Vector3(-7.4f, 0.16f, z);
                 if (model != null) model.rotation = Quaternion.Euler(0f, 0f, 0f);
-                Pose(pa, "Walk", t / 1.03f);
+                HeroPose(model, "Walk", t);
                 float e = Ease(i / 89f);
                 Vector3 p = new Vector3(Mathf.Lerp(-5.2f, -4.6f, e), Mathf.Lerp(1.0f, 1.6f, e), z + Mathf.Lerp(2.6f, 3.6f, e));
                 Shoot(p, new Vector3(-7.3f, 1.15f, z + 0.3f));
@@ -75,7 +77,8 @@ namespace Elosta
             }
 
             // 3. a fight, filmed from the side so the blows read: punch, punch, kick, he goes down
-            Begin("s3");
+            }
+            if (Want("s3")) { SetTod(tod, 0.36f); if (model != null) model.gameObject.SetActive(true); Begin("s3");
             Npc foe = null;
             if (root != null) foreach (var c in root.npcs) if (c != null) { foe = c; break; }
             Vector3 me = new Vector3(-1.6f, 0f, 8f);
@@ -92,10 +95,10 @@ namespace Elosta
             for (int i = 0; i < 90; i++)
             {
                 float t = i * DT;
-                if (t < 0.64f) Pose(pa, "Punch", t * 1.6f / 1.03f, false);
-                else if (t < 1.28f) Pose(pa, "Punch", (t - 0.64f) * 1.6f / 1.03f, false);
-                else if (t < 2.09f) Pose(pa, "Kick", (t - 1.28f) * 1.6f / 2.2f, false);
-                else Pose(pa, "Idle", (t - 2.09f) / 8.33f);
+                if (t < 0.64f) HeroPose(model, "Punch", t * 1.6f);
+                else if (t < 1.28f) HeroPose(model, "Punch", (t - 0.64f) * 1.6f);
+                else if (t < 2.09f) HeroPose(model, "Kick", (t - 1.28f) * 1.6f);
+                else HeroPose(model, "Idle", t - 2.09f);
                 if (foe != null)
                 {
                     // rocked back a little by each punch, and down on his back from the kick
@@ -115,7 +118,8 @@ namespace Elosta
             }
 
             // 4. driving: the taxi down the street, the camera chasing low behind it
-            Begin("s4");
+            }
+            if (Want("s4")) { SetTod(tod, 0.36f); Begin("s4");
             if (model != null) model.gameObject.SetActive(false);
             var drive = Pick(cars, "car_taxi");
             for (int i = 0; i < 105; i++)
@@ -133,8 +137,8 @@ namespace Elosta
             }
 
             // 5. night, the chase: a red hatchback flat out, the police car on its bumper, lights going
-            SetTod(tod, 0.93f);
-            Begin("s5");
+            }
+            if (Want("s5")) { SetTod(tod, 0.93f); if (model != null) model.gameObject.SetActive(false); Begin("s5");
             var runner = Pick(cars, "car_hatch");
             GameObject cop = null;
             // the template ships hidden, and GameObject.Find does not see inactive objects
@@ -158,9 +162,10 @@ namespace Elosta
                 StepWorld(root, cars, null, runner);
             }
             if (cop != null) cop.SetActive(false);
+            }
 
             // 6. the close: a crane up over the street at night, lamps and windows lit
-            Begin("s6");
+            if (Want("s6")) { SetTod(tod, 0.93f); if (model != null) model.gameObject.SetActive(false); Begin("s6");
             for (int i = 0; i < 105; i++)
             {
                 float e = Ease(i / 104f);
@@ -168,7 +173,29 @@ namespace Elosta
                 Shoot(p, Vector3.Lerp(new Vector3(0f, 2f, 20f), new Vector3(0f, 4f, -40f), e));
                 StepWorld(root, cars);
             }
+            }
             Debug.Log("PROMO done");
+        }
+
+        static string want = System.Environment.GetEnvironmentVariable("PROMO_SHOTS") ?? "";
+        static bool Want(string shot) { return want == "" || ("," + want + ",").Contains("," + shot + ","); }
+
+        // The hero is posed straight from the baked takes, sampled onto his bones. Animator.Play
+        // with a zero-length Update did not change his state in a batch editor (the walk shot
+        // came out in the punch's guard).
+        static AnimationClip HeroClip(string n)
+        {
+            return AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_" + n + ".anim");
+        }
+
+        static void HeroPose(Transform model, string n, float time)
+        {
+            if (model == null) return;
+            var c = HeroClip(n);
+            if (c == null) { Debug.LogWarning("PROMO no clip " + n); return; }
+            var an = model.GetComponent<Animator>();
+            if (an != null) an.enabled = false;
+            c.SampleAnimation(model.gameObject, c.isLooping ? Mathf.Repeat(time, c.length) : Mathf.Min(time, c.length));
         }
 
         static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }

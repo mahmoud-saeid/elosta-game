@@ -13,9 +13,16 @@ permissions:
 
 jobs:
   promo:
-    name: Film the promo
+    name: Film ${{ matrix.shot }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 140
+    # one shot per job, in parallel: a 1080x1920 frame takes several seconds on the
+    # runner's software renderer, and the six shots in one job ran out of time
+    strategy:
+      fail-fast: false
+      matrix:
+        # two jobs at a time is what the Unity seat has carried so far (Frame + Build)
+        shot: ["s2,s3", "s4,s5,s6"]
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@main
@@ -31,11 +38,12 @@ jobs:
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          PROMO_SHOTS: ${{ matrix.shot }}
         run: |
           set -uo pipefail
           docker pull unityci/editor:ubuntu-6000.3.10f1-android-4
           docker run --rm \
-            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e PROMO_SHOTS \
             -v "$PWD":/project -w /project \
             unityci/editor:ubuntu-6000.3.10f1-android-4 \
             bash -lc '
@@ -53,7 +61,7 @@ jobs:
                 echo "world build exited with $?, try $try"
               done
               grep -aE "WORLD |KIT |error CS" /project/build/world.log | red | tail -8 || true
-              timeout 3600 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+              timeout 6000 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
                 -projectPath /project/unity -executeMethod Elosta.PromoReel.Run \
                 -quit -logFile /project/build/promo.log || echo "promo exited with $?"
               grep -aE "PROMO|error CS|Exception" /project/build/promo.log | red | tail -40 || true
@@ -78,10 +86,10 @@ jobs:
         run: |
           set -uo pipefail
           cd out
-          git init -q -b promo-render
+          git init -q -b promo-render-${{ strategy.job-index }}
           git config user.name "promo-bot"
           git config user.email "promo-bot@users.noreply.github.com"
           git add -A
           git commit -q -m "Promo shots from ${GITHUB_SHA}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" promo-render
-          echo "pushed promo-render"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" promo-render-${{ strategy.job-index }}
+          echo "pushed promo-render-${{ strategy.job-index }}"
