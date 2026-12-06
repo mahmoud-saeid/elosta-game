@@ -1172,13 +1172,13 @@ namespace Elosta
                         else Debug.LogWarning("SETUP cafe frame skipped clip=" + (sitClip != null) + " anim=" + (pan != null));
                     }
                     // drivers at the wheel: the first taxi and the microbus, from the kerb side
-                    rigT.position = new Vector3(-6.4f, 1.7f, 56.6f);
-                    rigT.LookAt(new Vector3(-2.6f, 1.0f, 60f));
+                    rigT.position = new Vector3(5.6f, 1.55f, 35.4f);
+                    rigT.LookAt(new Vector3(2.6f, 1.0f, 38.2f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_driver.png", 640, 360);
-                    rigT.position = new Vector3(-7.2f, 2.0f, 11.8f);
+                    rigT.position = new Vector3(-5.6f, 1.7f, 13.6f);
                     rigT.LookAt(new Vector3(-2.6f, 1.2f, 16f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_driver_b.png", 640, 360);
-                    Debug.Log("SETUP driver frames");
+                    Debug.Log("SETUP driver frames " + DriverSeat.Summary);
                     // a street tree brought down by a car, as GameRoot.TreeTilt lays it, leaves still falling
                     {
                         var treesRoot = GameObject.Find("Trees");

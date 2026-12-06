@@ -23,6 +23,7 @@ namespace Elosta
             public Vector3 head, hip;
         }
         static readonly Dictionary<string, Baked> cache = new Dictionary<string, Baked>();
+        public static string Summary = "";
         static Dictionary<string, Quaternion> sit;
         static Vector3 sitHips;
         const float HeroHipsY = 0.966f;
@@ -119,6 +120,10 @@ namespace Elosta
             Transform head;
             bk.head = bones.TryGetValue("Head", out head) ? head.position : new Vector3(0f, 1.2f, 0f);
             bk.hip = hips != null ? hips.position : new Vector3(0f, 0.55f, 0f);
+            // the posed skeleton's own extent: from the lowest bone to a little over the head bone
+            float boneLow = float.MaxValue;
+            foreach (var kv in bones) boneLow = Mathf.Min(boneLow, kv.Value.position.y);
+            float boneH = (bk.head.y - boneLow) + 0.11f;
             int k2 = 0;
             foreach (var smr in p.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -135,6 +140,34 @@ namespace Elosta
                 bk.rel.Add(Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one));
                 k2++;
             }
+            // BakeMesh's handling of scale differs between rigs (some carry it on the root node,
+            // some in the mesh), so the baked size is measured and matched to the posed skeleton
+            float mLow = float.MaxValue, mHigh = float.MinValue;
+            for (int i = 0; i < bk.meshes.Count; i++)
+            {
+                var b2 = bk.meshes[i].bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = new Vector3((c & 1) == 0 ? b2.min.x : b2.max.x, (c & 2) == 0 ? b2.min.y : b2.max.y, (c & 4) == 0 ? b2.min.z : b2.max.z);
+                    float yy = bk.rel[i].MultiplyPoint3x4(corner).y;
+                    mLow = Mathf.Min(mLow, yy); mHigh = Mathf.Max(mHigh, yy);
+                }
+            }
+            float meshH = mHigh - mLow;
+            float fix = meshH > 0.01f ? boneH / meshH : 1f;
+            if (Mathf.Abs(fix - 1f) > 0.08f)
+            {
+                for (int i = 0; i < bk.rel.Count; i++)
+                {
+                    var r0 = bk.rel[i];
+                    Vector3 pos0 = r0.GetColumn(3);
+                    // a bake without the rig's scale is the right shape at the wrong size about the
+                    // renderer's own origin, which is where it is scaled back
+                    bk.rel[i] = Matrix4x4.TRS(pos0, r0.rotation, r0.lossyScale * fix);
+                }
+            }
+            Summary += nm + ": bones " + hit + " skel " + boneH.ToString("F2") + " mesh " + meshH.ToString("F2")
+                       + " fix " + fix.ToString("F2") + " head " + bk.head.y.ToString("F2") + "; ";
             foreach (var mf in p.GetComponentsInChildren<MeshFilter>())
             {
                 var mr = mf.GetComponent<MeshRenderer>();

@@ -86,6 +86,17 @@ public class Mesh2
         Quad(x, y, w, h, col);
     }
 
+    // a rectangle shaded from one colour on the left to another on the right (smooth, no bands)
+    public void RectH(float x, float y, float w, float h, Color32 left, Color32 right)
+    {
+        if (w <= 0f || h <= 0f) return;
+        int a = AddVert(x, y, WU, WV, left);
+        int b = AddVert(x + w, y, WU, WV, right);
+        int cc = AddVert(x + w, y + h, WU, WV, right);
+        int d = AddVert(x, y + h, WU, WV, left);
+        Tri(a, b, cc); Tri(a, cc, d);
+    }
+
     public void RectOutline(float x, float y, float w, float h, float th, Color32 col)
     {
         Rect(x, y, w, th, col); Rect(x, y + h - th, w, th, col);

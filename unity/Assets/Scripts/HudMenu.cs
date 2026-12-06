@@ -90,13 +90,14 @@ public partial class Hud
         float fadeIn = EaseOut(t / 0.9f);
 
         // the band: clear on the left where the street shows, dark behind the menu on the right
-        int bands = 36;
+        // a few wide steps of a smooth ramp, so the dark comes in along a curve, not a line
         float bandX = s.x * 0.30f;
-        for (int i = 0; i < bands; i++)
+        float[] at = { 0f, 0.25f, 0.5f, 0.75f, 1f };
+        for (int i = 0; i < at.Length - 1; i++)
         {
-            float k = i / (float)(bands - 1);
-            float a = Mathf.SmoothStep(0f, 0.86f, k) * fadeIn;
-            m2.Rect(bandX + (s.x - bandX) * i / bands, 0, (s.x - bandX) / bands + 1f, s.y, C(0.03f, 0.02f, 0.01f, a));
+            float x0 = bandX + (s.x - bandX) * at[i], x1 = bandX + (s.x - bandX) * at[i + 1];
+            float a0 = Mathf.SmoothStep(0f, 0.86f, at[i]) * fadeIn, a1 = Mathf.SmoothStep(0f, 0.86f, at[i + 1]) * fadeIn;
+            m2.RectH(x0, 0, x1 - x0, s.y, C(0.03f, 0.02f, 0.01f, a0), C(0.03f, 0.02f, 0.01f, a1));
         }
         // letterbox bars, the film look
         float bar = 38f * fadeIn;
@@ -185,7 +186,7 @@ public partial class Hud
             m2.Rect(right - tw, s.y - 120f, tw, 40f, C(0, 0, 0, 0.7f * Mathf.Clamp01(m.menu_note_t)));
             m2.Text(right - tw, s.y - 93f, m.menu_note, 22, C(1f, 0.9f, 0.6f, Mathf.Clamp01(m.menu_note_t)), 1, tw);
         }
-        m2.Text(right - 400f, s.y - bar - 14f, "نسخة تجريبية — ٢٠٢٦", 17, C(1, 1, 1, 0.45f * ta), 2, 400f);
+        if (m.menu_page == "main") m2.Text(right - 400f, s.y - bar - 14f, "نسخة تجريبية — ٢٠٢٦", 17, C(1, 1, 1, 0.45f * ta), 2, 400f);
 
         // the opening: up out of black
         float black = m.menu_black;

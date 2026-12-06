@@ -523,8 +523,8 @@ namespace Elosta
             ApplyGraphics(gfxLevel);
         }
 
-        // 2: the look above. 1: hard shadows to 25 m at 85 % resolution. 0: no shadows, no post
-        // effects, 70 % resolution, for the phones that cannot hold the frame rate
+        // 2: the look above. 1: hard shadows to 25 m at 85 % resolution. 0: no shadows and 70 %
+        // resolution, for the phones that cannot hold the frame rate
         void ApplyGraphics(int level)
         {
             gfxLevel = Mathf.Clamp(level, 0, 2);
@@ -547,8 +547,6 @@ namespace Elosta
             float f = gfxLevel == 2 ? 1f : (gfxLevel == 1 ? 0.85f : 0.7f);
             if (Application.isMobilePlatform && nativeW > 0)
                 Screen.SetResolution(Mathf.RoundToInt(nativeW * f), Mathf.RoundToInt(nativeH * f), true);
-            var pf = gameCam != null ? gameCam.GetComponent<PostFX>() : null;
-            if (pf != null) pf.enabled = gfxLevel > 0;
         }
 
         void RefreshMenu()
