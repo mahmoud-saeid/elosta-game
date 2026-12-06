@@ -443,6 +443,62 @@ public static class WorldBuilder
         }
         else Debug.LogWarning("TREE no ficus source or no tree bases: bases=" + treeBases.Count);
 
+        // Fallen ficus leaves: two scattered patches on the pavement under every street tree and
+        // one in the gutter beside the kerb, where the wind leaves them. Flat cut-out quads with a
+        // generated leaf texture (leaves_scatter.png: dry yellow, brown and faded green, thick in
+        // the middle and thin at the edge so a patch has no visible square). They take the sun's
+        // shadows but cast none, and are batched with the street.
+        var leafTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/leaves_scatter.png");
+        int nLeaf = 0;
+        if (leafTex != null && treeBases.Count > 0)
+        {
+            var lm = new Material(Shader.Find("Standard"));
+            lm.name = "Leaves";
+            lm.mainTexture = leafTex;
+            lm.SetFloat("_Mode", 1f);
+            lm.SetFloat("_Cutoff", 0.5f);
+            lm.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            lm.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+            lm.SetInt("_ZWrite", 1);
+            lm.EnableKeyword("_ALPHATEST_ON");
+            lm.DisableKeyword("_ALPHABLEND_ON");
+            lm.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            lm.SetOverrideTag("RenderType", "TransparentCutout");
+            lm.renderQueue = 2450;
+            lm.SetFloat("_Glossiness", 0.06f);
+            var leafRoot = new GameObject("Leaves");
+            leafRoot.transform.SetParent(root.transform, false);
+            var quad = Prim(PrimitiveType.Quad);
+            var rnd = new System.Random(1234);
+            Func<float, float, float> R = (a, b) => a + (float)rnd.NextDouble() * (b - a);
+            foreach (var tb in treeBases)
+            {
+                float sx = tb.x >= 0f ? 1f : -1f;
+                for (int k = 0; k < 3; k++)
+                {
+                    bool gutter = k == 2;
+                    float size = gutter ? R(0.9f, 1.3f) : R(1.5f, 2.4f);
+                    // pavement runs 6 to 9 m out at 0.16 m; the gutter is the road just inside it
+                    float x = gutter ? sx * R(5.35f, 5.6f) : sx * Mathf.Clamp(Mathf.Abs(tb.x) + R(-0.7f, 1.2f), 6.1f + size * 0.25f, 8.8f - size * 0.25f);
+                    float y = gutter ? 0.012f : 0.168f;
+                    float z = tb.z + R(-1.8f, 1.8f);
+                    var lg = new GameObject("leaves_" + nLeaf);
+                    lg.transform.SetParent(leafRoot.transform, false);
+                    lg.transform.position = new Vector3(x, y, z);
+                    // a quad faces -z; 90 about x lays it face up
+                    lg.transform.rotation = Quaternion.Euler(90f, R(0f, 360f), 0f);
+                    lg.transform.localScale = new Vector3(size, size, 1f);
+                    lg.AddComponent<MeshFilter>().sharedMesh = quad;
+                    var lr = lg.AddComponent<MeshRenderer>();
+                    lr.sharedMaterial = lm;
+                    lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    lr.receiveShadows = true;
+                    nLeaf++;
+                }
+            }
+        }
+        Debug.Log("LEAVES patches=" + nLeaf + " tex=" + (leafTex != null));
+
         // Environment (main.gd _env): sun rot(-48,-28), energy 0.88, colour (1,.92,.78); fog exp 0.0035; ambient 0.66
         var sunGo = new GameObject("Sun");
         var sun = sunGo.AddComponent<Light>(); sun.type = LightType.Directional; sun.color = new Color(1f, 0.92f, 0.78f); sun.intensity = 1.3f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.85f;

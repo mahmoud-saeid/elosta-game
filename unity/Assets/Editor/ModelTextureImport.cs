@@ -56,6 +56,15 @@ public class ModelTextureImport : AssetPostprocessor
             ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
         ti.textureCompression = TextureImporterCompression.CompressedHQ;
         ti.sRGBTexture = !data;
+        // the fallen-leaf scatter is a cut-out: keep its coverage in the small mips, or the leaves
+        // thin out and vanish a few metres away
+        if (lower.Contains("leaves_scatter"))
+        {
+            ti.alphaIsTransparency = true;
+            ti.mipMapsPreserveCoverage = true;
+            ti.alphaTestReferenceValue = 0.5f;
+            ti.wrapMode = TextureWrapMode.Clamp;
+        }
 
         var android = ti.GetPlatformTextureSettings("Android");
         android.overridden = true;

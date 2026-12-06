@@ -1084,6 +1084,11 @@ namespace Elosta
                     rigT.LookAt(new Vector3(-58f, 9f, 76f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_outer_b.png", 640, 360);
                     Debug.Log("SETUP outer frames");
+                    // the leaves under the street tree at Godot (6.6, 22), and the gutter beside it
+                    rigT.position = new Vector3(2.2f, 1.9f, -16.5f);
+                    rigT.LookAt(new Vector3(6.8f, 0.2f, -22.5f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_leaves.png", 640, 360);
+                    Debug.Log("SETUP leaves frame");
 
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }

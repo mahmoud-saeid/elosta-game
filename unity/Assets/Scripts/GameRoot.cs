@@ -54,6 +54,18 @@ namespace Elosta
             // the Diag line sat at 30 whatever the scene cost. 60 is his Godot build's rate.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
+            // The look was set up in the editor scripts (soft shadows, 2 cascades, 70 m), but those
+            // write the editor's own quality level. A phone runs its platform default, Medium: hard
+            // 512-pixel shadows that end 20 m away, no texture filtering at grazing angles. This is
+            // the phone's own version of that look, trimmed to what it held at 50-60 fps:
+            // soft shadows to 40 m in 2 cascades at 1024, and anisotropic filtering on every
+            // texture, which keeps the road, pavement and walls sharp toward the far end.
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowResolution = ShadowResolution.Medium;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowDistance = 40f;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
             if (hud == null) hud = FindObjectOfType<Hud>();
             if (player == null) player = FindObjectOfType<PlayerController>();
             if (rig == null) rig = FindObjectOfType<CameraRig>();
