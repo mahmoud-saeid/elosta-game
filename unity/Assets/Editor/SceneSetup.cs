@@ -155,7 +155,7 @@ namespace Elosta
 
 
         // Each pedestrian model carries its own walk take, so it gets its own controller.
-        static AnimatorController BuildWalkController(string name, AnimationClip walk)
+        static AnimatorController BuildWalkController(string name, AnimationClip walk, Dictionary<string, AnimationClip> extra = null)
         {
             string ctrlPath = "Assets/Scenes/" + name + "Controller.controller";
             AssetDatabase.DeleteAsset(ctrlPath);
@@ -166,6 +166,15 @@ namespace Elosta
             var states = ctrl.layers[0].stateMachine.states;
             states[states.Length - 1].state.name = "Walk";
             Debug.Log("SETUP walk " + name + " clip " + walk.name + " " + walk.length.ToString("F2") + "s");
+            // the rest of a walker's moves, for the fights and the running away: Idle, Run, Punch
+            if (extra != null)
+                foreach (var kv in extra)
+                {
+                    if (kv.Value == null) continue;
+                    ctrl.AddMotion(kv.Value);
+                    var st3 = ctrl.layers[0].stateMachine.states;
+                    st3[st3.Length - 1].state.name = kv.Key;
+                }
             AssetDatabase.SaveAssets();
             return ctrl;
         }
@@ -274,9 +283,29 @@ namespace Elosta
             return i >= 0 ? name.Substring(i + 1) : name;
         }
 
-        static AnimationClip RetargetWalk(GameObject npc, string name)
+        // his other takes (A_Idle, A_Run, A_Punch) put on a walker's rig the same way as the walk
+        static Dictionary<string, AnimationClip> RetargetMoves(GameObject npc, string name)
         {
-            var src = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Game/c/c/A_Walk.glb");
+            var d = new Dictionary<string, AnimationClip>();
+            d["Idle"] = RetargetWalk(npc, name, "Idle", true);
+            d["Run"] = RetargetWalk(npc, name, "Run", true);
+            d["Punch"] = RetargetWalk(npc, name, "Punch", false);
+            return d;
+        }
+
+        // a crowd model's own takes, saved looping or not
+        static Dictionary<string, AnimationClip> OwnMoves(string glb, string name)
+        {
+            var d = new Dictionary<string, AnimationClip>();
+            d["Idle"] = BakeClip(OwnClip(glb, "Idle"), name + "_OwnIdle", true, true);
+            d["Run"] = BakeClip(OwnClip(glb, "Run"), name + "_OwnRun", true, true);
+            d["Punch"] = BakeClip(OwnClip(glb, "Punch_Right"), name + "_OwnPunch", false, true);
+            return d;
+        }
+
+        static AnimationClip RetargetWalk(GameObject npc, string name, string take = "Walk", bool loop = true)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Game/c/c/A_" + take + ".glb");
             if (src == null) { Debug.LogWarning("SETUP no A_Walk clip"); return null; }
             var map = new Dictionary<string, string>();
             foreach (var t in npc.GetComponentsInChildren<Transform>())
@@ -284,7 +313,7 @@ namespace Elosta
                 string leaf = Bare(t.name);
                 if (!map.ContainsKey(leaf)) map[leaf] = BonePath(npc.transform, t);
             }
-            var dst = new AnimationClip { name = name + "_Walk", frameRate = src.frameRate };
+            var dst = new AnimationClip { name = name + "_" + take, frameRate = src.frameRate };
             int made = 0;
             foreach (var b in AnimationUtility.GetCurveBindings(src))
             {
@@ -298,16 +327,16 @@ namespace Elosta
                 AnimationUtility.SetEditorCurve(dst, new EditorCurveBinding { path = full, type = b.type, propertyName = b.propertyName }, curve);
                 made++;
             }
-            dst.wrapMode = WrapMode.Loop;
+            dst.wrapMode = loop ? WrapMode.Loop : WrapMode.Once;
             // an Animator loops by loopTime, which a clip made in code has off: without this the
             // street walkers took one step and then slid along the pavement frozen mid-stride
             var rs = AnimationUtility.GetAnimationClipSettings(dst);
-            rs.loopTime = true;
+            rs.loopTime = loop;
             AnimationUtility.SetAnimationClipSettings(dst, rs);
             // A clip made in memory does not survive the controller asset being saved: the state ends
             // up with no motion and the character stands in bind pose. Every pedestrian built from
             // this path had that fault, which is why they walked with their arms out.
-            string clipPath = "Assets/Scenes/" + name + "_Walk.asset";
+            string clipPath = "Assets/Scenes/" + name + "_" + take + ".asset";
             AssetDatabase.DeleteAsset(clipPath);
             AssetDatabase.CreateAsset(dst, clipPath);
             Debug.Log("SETUP retarget " + name + " curves " + made + " len " + dst.length.ToString("F2") + " saved " + clipPath);
@@ -573,7 +602,7 @@ namespace Elosta
                     walkClips[nm] = ownWalk != null ? ownWalk : RetargetWalk(npc, nm);
                     Debug.Log("SETUP walkclip " + nm + " own=" + (ownWalk != null));
                 }
-                if (!walkCtrls.ContainsKey(nm)) walkCtrls[nm] = BuildWalkController(nm, walkClips[nm]);
+                if (!walkCtrls.ContainsKey(nm)) walkCtrls[nm] = BuildWalkController(nm, walkClips[nm], RetargetMoves(npc, nm));
                 an.runtimeAnimatorController = walkCtrls[nm];
                 CheckBindings(npc, walkClips[nm], nm);
                 Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
@@ -723,7 +752,9 @@ namespace Elosta
                 if (fwalk != null)
                 {
                     // its own controller name, so it never rebuilds the street pedestrians'
-                    fan.runtimeAnimatorController = BuildWalkController("Tpl" + fn, fwalk);
+                    var moves = walkClips.ContainsKey(fn) ? RetargetMoves(fo, "Tpl" + fn) : OwnMoves("Assets/Game/h/" + fn + ".glb", "Tpl" + fn);
+                    if (moves["Idle"] == null || moves["Run"] == null) moves = RetargetMoves(fo, "Tpl" + fn);
+                    fan.runtimeAnimatorController = BuildWalkController("Tpl" + fn, fwalk, moves);
                     CheckBindings(fo, fwalk, "Tpl" + fn);
                     fan.Play("Walk", 0, 0f);
                 }
@@ -750,6 +781,7 @@ namespace Elosta
                     sy = -60f - sb.min.y;
                 }
                 sedanTpl.transform.position = new Vector3(0f, sy, 0f);
+                DriverSeat.Seat(sedanTpl, "sedan", 3);
                 sedanTpl.SetActive(false);
                 Debug.Log("SETUP sedan template ready");
             }
@@ -769,6 +801,7 @@ namespace Elosta
                     hy = -60f - hb.min.y;
                 }
                 hatchTpl.transform.position = new Vector3(0f, hy, 0f);
+                DriverSeat.Seat(hatchTpl, "hatch", 2);
                 hatchTpl.SetActive(false);
                 Debug.Log("SETUP hatch template ready");
             }
@@ -1242,6 +1275,40 @@ namespace Elosta
                         hs.menu_page = "main"; hs.title_on = tOn;
                         Debug.Log("SETUP menu frames");
                     }
+                    // the hero with a club and with the pistol, standing in his idle take
+                    {
+                        var idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim");
+                        var pan2 = playerGo.GetComponentInChildren<Animator>();
+                        Transform handT = null;
+                        if (pan2 != null)
+                            foreach (var t in pan2.GetComponentsInChildren<Transform>(true))
+                                if (t.name.EndsWith("RightHand")) { handT = t; break; }
+                        if (idleClip != null && pan2 != null && handT != null)
+                        {
+                            pan2.enabled = false;
+                            playerGo.transform.position = new Vector3(0.5f, 0.05f, -20f);
+                            pan2.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
+                            idleClip.SampleAnimation(pan2.gameObject, 0.5f);
+                            rigT.position = new Vector3(0.5f - 0.6f, 1.5f, -20f - 2.4f);
+                            rigT.LookAt(new Vector3(0.5f, 1.0f, -20f));
+                            foreach (var kind in new[] { "club", "bat" })
+                            {
+                                var w = GameRoot.WeaponForShot(handT, kind);
+                                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_weapon_" + kind + ".png", 640, 360);
+                                Object.DestroyImmediate(w);
+                            }
+                            pan2.enabled = true;
+                            Debug.Log("SETUP weapon frames hand=" + handT.name + " scale=" + handT.lossyScale.ToString("F3"));
+                        }
+                        else Debug.LogWarning("SETUP weapon frames skipped");
+                    }
+                    // the edge of the map from the pyramids road: the city should carry on
+                    rigT.position = new Vector3(-120f, 3.2f, 205f);
+                    rigT.LookAt(new Vector3(-175f, 12f, 292f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_edge.png", 640, 360);
+                    rigT.position = new Vector3(150f, 3.2f, 95f);
+                    rigT.LookAt(new Vector3(240f, 10f, 160f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_edge_b.png", 640, 360);
                     // a car blowing up on the street, a quarter second in
                     {
                         Vector3 bp = new Vector3(-2.2f, 0.7f, 6f);

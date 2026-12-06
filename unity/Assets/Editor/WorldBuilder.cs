@@ -352,6 +352,30 @@ public static class WorldBuilder
                 }
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GetMat(n.mat, hint);
                 nm++;
+                // His pyramids carry a square box collider 10 % wider than the base radius, which is
+                // well inside the real foot of a four-sided cone turned 45 degrees: you walked a few
+                // metres into every face. The pyramid's own shape is its collider now.
+                if (n.mesh == "cyl" && n.size != null && n.size.Length >= 3 && n.xf.p[2] <= -70f && n.size[2] * n.xf.s[1] >= 3f && n.size[1] >= 3f)
+                {
+                    var pc = new GameObject("colPyramid");
+                    pc.transform.SetParent(go.transform, false);
+                    var mc = pc.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mesh;
+                    mc.convex = true;
+                }
+                // the pharmacy booth and the food kiosk on the pavements stood in the way of nothing:
+                // the player walked into them and the camera went through their signs
+                if (n.mesh == "box" && n.size != null && n.size.Length >= 3)
+                {
+                    float sx = n.size[0] * n.xf.s[0], sy = n.size[1] * n.xf.s[1], sz = n.size[2] * n.xf.s[2];
+                    if (Mathf.Abs(n.xf.p[0]) >= 5.6f && Mathf.Abs(n.xf.p[0]) <= 8.9f && Mathf.Abs(n.xf.p[2]) < 72f
+                        && Mathf.Min(sx, sz) >= 0.6f && Mathf.Max(sx, sz) <= 4.5f && sy >= 0.9f && n.xf.p[1] - sy * 0.5f < 0.4f)
+                    {
+                        var bcg = new GameObject("colBooth");
+                        bcg.transform.SetParent(go.transform, false);
+                        bcg.AddComponent<BoxCollider>();
+                    }
+                }
             }
             else if (n.kind == "col")
             {
@@ -401,6 +425,60 @@ public static class WorldBuilder
         Debug.Log("WORLD facades=" + nFacade);
         Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
             + " pedcaps skipped=" + ncaps);
+
+        // ---- the city goes on: a ring of blocks round the edge of the map ----
+        // Past the map's last road there was nothing, ground ending in sky, and the world read as
+        // a set. The player is held inside x +/-226 and z 70..286; just outside that line stand
+        // rows of tall plain blocks with the same drawn facades as the outer buildings, and the
+        // desert floor runs on under them, so every view ends in more city.
+        {
+            var ringRoot = new GameObject("CityEdge");
+            ringRoot.transform.SetParent(root.transform, false);
+            var rnd = new System.Random(41);
+            var cols = new[] { new float[] { 0.80f, 0.72f, 0.58f, 1f }, new float[] { 0.74f, 0.66f, 0.54f, 1f },
+                               new float[] { 0.70f, 0.64f, 0.58f, 1f }, new float[] { 0.82f, 0.76f, 0.64f, 1f } };
+            int nEdge = 0;
+            System.Action<float, float, float, float, float> blockAt = (x, z, w, d, h) =>
+            {
+                var g = new GameObject("edge" + nEdge);
+                g.transform.SetParent(ringRoot.transform, false);
+                g.transform.position = new Vector3(x, h * 0.5f, z);
+                g.transform.localScale = new Vector3(w, h, d);
+                g.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Cube);
+                var m = new Mat { color = cols[nEdge % cols.Length], rough = 0.9f };
+                g.AddComponent<MeshRenderer>().sharedMaterial = GetMat(m, "facade");
+                nEdge++;
+            };
+            // the far south edge, across the whole map
+            for (float x = -262f; x <= 262f; )
+            {
+                float w = 14f + (float)rnd.NextDouble() * 10f;
+                blockAt(x + w * 0.5f, 300f + (float)rnd.NextDouble() * 4f, w, 16f, 14f + (float)rnd.NextDouble() * 26f);
+                x += w + 1.5f;
+            }
+            // the east and west edges, from the street's end to the far edge
+            foreach (float sx in new[] { -1f, 1f })
+                for (float z = 64f; z <= 300f; )
+                {
+                    float d = 14f + (float)rnd.NextDouble() * 10f;
+                    blockAt(sx * (242f + (float)rnd.NextDouble() * 4f), z + d * 0.5f, 16f, d, 12f + (float)rnd.NextDouble() * 24f);
+                    z += d + 1.5f;
+                }
+            // a second, taller row behind, so gaps in the first never show sky at street level
+            for (float x = -280f; x <= 280f; x += 30f)
+                blockAt(x, 324f, 26f, 18f, 30f + (float)rnd.NextDouble() * 30f);
+            foreach (float sx in new[] { -1f, 1f })
+                for (float z = 70f; z <= 330f; z += 30f)
+                    blockAt(sx * 268f, z, 18f, 26f, 26f + (float)rnd.NextDouble() * 30f);
+            // the ground under them and beyond, a little below his district floor
+            var gnd = new GameObject("edgeGround");
+            gnd.transform.SetParent(ringRoot.transform, false);
+            gnd.transform.position = new Vector3(0f, -0.14f, 180f);
+            gnd.transform.localScale = new Vector3(80f, 1f, 50f);
+            gnd.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Plane);
+            gnd.AddComponent<MeshRenderer>().sharedMaterial = GetMat(new Mat { color = new float[] { 0.62f, 0.57f, 0.47f, 1f }, rough = 1f });
+            Debug.Log("WORLD city edge blocks=" + nEdge);
+        }
 
         // ---- his trees, as a tree ----
         // Both ficus models carry their own LOD1, which stays off: thirteen trees at 712

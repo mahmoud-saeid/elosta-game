@@ -13,6 +13,8 @@ namespace Elosta
         public float followLerp = 10f;
         public float shakeAmp, shakeT, shakeDur;
 
+        readonly RaycastHit[] hits = new RaycastHit[16];
+
         public void Shake(float amp, float dur)
         {
             shakeAmp = Mathf.Max(shakeAmp, amp);
@@ -30,11 +32,18 @@ namespace Elosta
             // from the head toward where the camera wants to be; the first building box it meets
             // (the world dump's colliders, named "col") pulls the camera in front of it. Tree trunks,
             // cars and people are left out, so the view does not jump at every lamp post.
+            // Every hit along the way is looked at, not only the first: a person, a car or a lamp in
+            // front of a wall used to be the first hit, was skipped, and the wall behind it was never
+            // seen, so the camera went through it. Building boxes and the landmark meshes count.
             float want = dist;
-            RaycastHit hit;
-            if (Physics.SphereCast(tgt, 0.25f, off / dist, out hit, dist, ~0, QueryTriggerInteraction.Ignore)
-                && hit.collider is BoxCollider && hit.collider.name.StartsWith("col"))
-                want = Mathf.Max(0.35f, hit.distance - 0.1f);
+            int nh = Physics.SphereCastNonAlloc(tgt, 0.25f, off / dist, hits, dist, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nh; i++)
+            {
+                var hc = hits[i].collider;
+                if (hc == null || !(hc is BoxCollider || hc is MeshCollider) || !hc.name.StartsWith("col")) continue;
+                if (hits[i].distance <= 0f) continue;   // started inside it: let the next one decide
+                want = Mathf.Min(want, Mathf.Max(0.35f, hits[i].distance - 0.1f));
+            }
             Vector3 goal = tgt + off * (want / dist);
             // pulled in at once (a lerp would show the wall's inside for a few frames), let out slowly
             if (want < dist - 0.05f && (goal - tgt).sqrMagnitude < (transform.position - tgt).sqrMagnitude)

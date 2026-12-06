@@ -4,7 +4,7 @@ namespace Elosta
 {
     // Owns the frame to frame state that main.gd kept on the scene root, and routes
     // HUD button taps to the player. Gameplay systems attach here as they are ported.
-    public class GameRoot : MonoBehaviour
+    public partial class GameRoot : MonoBehaviour
     {
         public Hud hud;
         public PlayerController player;
@@ -427,7 +427,7 @@ namespace Elosta
         }
 
         // the people at the wheel (DriverSeat bakes them in): out of sight while he drives
-        static void ShowDrivers(Car c, bool on)
+        public static void ShowDrivers(Car c, bool on)
         {
             if (c == null) return;
             foreach (Transform ch in c.transform)
@@ -795,6 +795,7 @@ namespace Elosta
             TreeAnim(Time.unscaledDeltaTime);
             CarHpFx();
             JobUpdate(Time.deltaTime);
+            CombatUpdate(Time.deltaTime);
             float dt = Time.deltaTime;
             // _taxi_ride_talk in main.gd: a second line 25 s into a taxi ride
             if (taxiRide && !taxiLine2 && player != null && player.mode == "car" && driveCar == taxiCar)
@@ -855,7 +856,12 @@ namespace Elosta
                 // held, not toggled: TouchPad clears it when the finger leaves the button
                 case "run": if (player != null) player.runToggle = true; break;
                 // his start_attack: a punch from the stool stands him up first
-                case "punch": if (player != null) { StandUp(); player.Attack("Punch"); } break;
+                case "punch":
+                    if (player == null) break;
+                    StandUp();
+                    if (weapon == "pistol") Shoot();
+                    else player.Attack("Punch");
+                    break;
                 case "kick": if (player != null) { StandUp(); player.Attack("Kick"); } break;
                 case "tea": if (player != null && player.mode == "seated") Order("tea"); break;
                 case "shisha": if (player != null && player.mode == "seated") Order("shisha"); break;
@@ -882,6 +888,7 @@ namespace Elosta
                              && missions.PromptFor(player.transform.position) != "") missions.StartMission(missions.missionIdx);
                     else if (promptKind == "sit") SitDown(promptSeat);
                     else if (promptKind == "job") JobStart();
+                    else if (promptKind == "weapon") TakePickup(promptSeat);
                     else if (promptKind == "pharm" || promptKind == "food") VenueAction(promptKind);
                     else if (promptCar != null) EnterCar(promptCar);
                     break;
@@ -1010,6 +1017,8 @@ namespace Elosta
             }
             string mp = missions != null ? missions.PromptFor(pp) : "";
             if (mp != "") { hud.st.prompt = mp; promptKind = "mission"; return; }
+            int wp = NearPickup(pp);
+            if (wp >= 0) { hud.st.prompt = "خد " + WeaponName(pickups[wp].kind); promptKind = "weapon"; promptSeat = wp; return; }
             if (jobStage == 0 && Flat(JobGiver, pp) < 3.2f) { hud.st.prompt = "خد أوردر التوصيل"; promptKind = "job"; return; }
             int seat = NearSeat(pp);
             if (seat >= 0) { hud.st.prompt = "اقعد"; promptKind = "sit"; promptSeat = seat; return; }
@@ -1111,6 +1120,11 @@ namespace Elosta
         {
             if (c == null || player == null) return;
             driveCar = c;
+            Car.Driven = c;
+            var rf = c.GetComponent<RoadFollower>();
+            if (rf != null) Object.Destroy(rf);
+            c.external = false;
+            c.parked = true;
             c.enabled = false;
             carSpeed = 0f;
             player.mode = "car";
@@ -1152,11 +1166,12 @@ namespace Elosta
                 player.transform.position = new Vector3(Mathf.Clamp(p.x, -226f, 226f), 0.05f, -pgz);
             }
             if (playerModel != null) playerModel.gameObject.SetActive(true);
-            ShowDrivers(driveCar, !driveCar.blown);
+            // the car is his now: its driver does not come back when he gets out
             driveCar.enabled = true;
             Sfx.EngineOff();
             taxiRide = false;
             driveCar = null;
+            Car.Driven = null;
             carSpeed = 0f;
             player.mode = "foot";
             if (rig != null) { rig.target = player.transform; rig.dist = 5.2f; }
@@ -1291,7 +1306,7 @@ namespace Elosta
             for (int i = 0; i < n; i++)
             {
                 var h = wallHits[i];
-                if (h == null || !(h is BoxCollider) || !h.name.StartsWith("col")) continue;
+                if (h == null || !(h is BoxCollider || h is MeshCollider) || !h.name.StartsWith("col")) continue;
                 if (self != null && h.transform.IsChildOf(self.transform)) continue;
                 return true;
             }
@@ -1318,6 +1333,7 @@ namespace Elosta
             {
                 pursuitWas = false;
                 foreach (var c0 in cops) { c0.role = "leave"; c0.leave_t = 0f; }
+                OfficersLeave();
                 Toast("هربت منهم!");
             }
             for (int i = cops.Count - 1; i >= 0; i--)
@@ -1357,6 +1373,10 @@ namespace Elosta
                     c.bt_t += dt;
                     if (c.bt_t > 10f) c.role = "chase";
                 }
+                else if (c.menOut && player.mode == "foot")
+                {
+                    // parked where the men got out
+                }
                 else
                 {
                     if (dl > 4f)
@@ -1371,14 +1391,12 @@ namespace Elosta
                 if (stars > 0 && dl < 25f) Sfx.CopBark(c.transform.position);
                 Sfx.SirenFrom(c.transform.position);
 
-                if (stars > 0 && player.mode == "foot" && dl < 5f)
-                {
-                    c.grab += dt;
-                    if (c.grab > 0.9f) BeginArrest();
-                }
-                else c.grab = 0f;
+                // On foot, the car pulls up and two men get out to take him (OfficersOut). The old
+                // rule arrested him the moment a car came within 5 m, before anyone had touched him.
+                if (stars > 0 && player.mode == "foot" && dl < 18f && !c.menOut) OfficersOut(c);
 
-                if (dl < 22f)
+                // the shooting from the car is for the big wanted levels only
+                if (stars >= 3 && dl < 22f)
                 {
                     c.sh += dt;
                     if (c.sh > 0.8f)
@@ -1437,21 +1455,39 @@ namespace Elosta
         public void PlayerHit(Vector3 pos, Vector3 fwd, float dmg, bool kick)
         {
             Sfx.Hit(pos, kick);
+            // a weapon in the hand hits harder and a little further (kicks stay kicks)
+            if (!kick) { dmg *= WeaponDamage(); }
+            float reach = kick ? 2.1f : 2.1f + WeaponReach();
+            bool landed = false;
             foreach (var n in npcs)
             {
                 if (n == null || n.st == "down") continue;
                 Vector3 d = n.transform.position - pos; d.y = 0f;
                 float len = d.magnitude;
-                if (len > 2.1f || len < 0.001f) continue;
+                if (len > reach || len < 0.001f) continue;
                 if (Vector3.Dot(d.normalized, fwd) <= 0.2f) continue;
+                landed = true;
                 n.hp -= dmg;
-                n.transform.position += d.normalized * 0.35f;
+                n.transform.position += d.normalized * (dmg > 1.5f ? 0.7f : 0.35f);
                 Sfx.NpcBark(n);
-                if (rig != null) rig.Shake(kick ? 0.16f : 0.09f, kick ? 0.16f : 0.11f);
-                Hitstop(kick ? 70 : 42);
+                if (rig != null) rig.Shake(kick || dmg > 1.5f ? 0.16f : 0.09f, kick ? 0.16f : 0.11f);
+                Hitstop(kick || dmg > 1.5f ? 70 : 42);
                 fightT = 16f;
+                if (n.officer) { heat = Mathf.Max(heat, stars) + 0.5f * dHeat; heatDecay = 0f; stars = Mathf.Min(5, Mathf.CeilToInt(heat)); }
                 if (n.hp <= 0f) Ko(n);
-                else { n.st = "fight"; n.ft = 10f; if (n.animator != null) n.animator.speed = 1.6f; }
+                else n.OnHit();
+            }
+            if (landed) ScareAround(pos, 11f, null);
+        }
+
+        // people near a fight or a shot back away from it
+        public void ScareAround(Vector3 pos, float radius, Npc except)
+        {
+            foreach (var w in npcs)
+            {
+                if (w == null || w == except || w.st == "down" || w.st == "fight" || w.officer || w.persistent) continue;
+                Vector3 d = w.transform.position - pos; d.y = 0f;
+                if (d.magnitude < radius) w.Scare(Random.Range(6f, 10f));
             }
         }
 
@@ -1459,6 +1495,7 @@ namespace Elosta
         public void Ko(Npc n)
         {
             n.KnockDown();
+            ScareAround(n.transform.position, 12f, n);
             heat += 0.6f * dHeat;
             heatDecay = 0f;
             stars = Mathf.Min(5, Mathf.CeilToInt(heat));
@@ -1496,6 +1533,13 @@ namespace Elosta
             cash = Mathf.Floor(cash / 2f);
             heat = 0f;
             stars = 0;
+            // the chase is over with the arrest (or the hospital): no "you got away" afterwards
+            pursuitWas = false;
+            foreach (var c0 in cops) if (c0 != null) Object.Destroy(c0.gameObject);
+            cops.Clear();
+            OfficersLeave();
+            DropWeapon();
+            if (player.mode == "car" && driveCar != null) { carSpeed = 0f; ExitCar(); }
         }
 
         public void Toast(string m)

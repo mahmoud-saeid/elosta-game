@@ -145,6 +145,13 @@ public static class KitBuilder
         if (index % 3 != 1) Prop(parent, "prop_dish", c, yaw, roofY, w * 0.08f, -2.2f);
 
         Signs(parent, c, yaw, w, ground, index);
+        // The kit replaced the dump's block, and the block's collider went with it, so nothing
+        // stopped the camera at a street building: it swung into the flats. One box per block.
+        var colGo = new GameObject("colKit" + index);
+        colGo.transform.SetParent(parent, false);
+        colGo.transform.position = c + new Vector3(0f, (roofY + 1.2f) * 0.5f, 0f);
+        var bc = colGo.AddComponent<BoxCollider>();
+        bc.size = new Vector3(HalfDepth * 2f, roofY + 1.2f, w);
         return placed;
     }
 }

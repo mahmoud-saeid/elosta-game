@@ -9,5 +9,8 @@ namespace Elosta
         public string role = "chase";
         public Vector3 bt;
         public float bt_t, leave_t, ram_t, grab, sh;
+        // the two men he let out on foot
+        public bool menOut;
+        public System.Collections.Generic.List<Npc> men = new System.Collections.Generic.List<Npc>();
     }
 }

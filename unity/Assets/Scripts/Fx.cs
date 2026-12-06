@@ -26,7 +26,8 @@ namespace Elosta
         public static Material Add { get { if (addMat == null) addMat = Mat(true, 0f); return addMat; } }
         public static Material Alpha { get { if (alphaMat == null) alphaMat = Mat(false, 0f); return alphaMat; } }
         static Material Solid { get { if (solidMat == null) solidMat = Mat(false, 1f); return solidMat; } }
-        static Material leafMat;
+        static Material leafMat, addSolid;
+        static Material AddSolid { get { if (addSolid == null) addSolid = Mat(true, 1f); return addSolid; } }
         static Material Leaf { get { if (leafMat == null) leafMat = Mat(false, 3f); return leafMat; } }
 
         static Gradient Ramp(float[] at, Color[] cols)
@@ -260,6 +261,44 @@ namespace Elosta
                     new Color(0.2f, 0.2f, 0.2f, 0f), new Color(0.2f, 0.2f, 0.2f, 0.5f), new Color(0.25f, 0.25f, 0.25f, 0f) }),
                 sizeCurve = Curve(0f, 0.6f, 1f, 1.6f), mat = Alpha, world = true });
             return ps.gameObject;
+        }
+
+        // the pistol: a flash at the muzzle and a streak to where the round went
+        public static void Muzzle(Vector3 muzzle, Vector3 end)
+        {
+            var root = new GameObject("Muzzle");
+            root.transform.position = muzzle;
+            var life = root.AddComponent<FxLife>();
+            life.life = 0.09f;
+            var lg = new GameObject("flash");
+            lg.transform.SetParent(root.transform, false);
+            var l = lg.AddComponent<Light>();
+            l.type = LightType.Point; l.color = new Color(1f, 0.8f, 0.45f); l.range = 6f; l.intensity = 3f;
+            l.shadows = LightShadows.None;
+            life.light = l; life.light0 = 3f;
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Kill(q.GetComponent<Collider>());
+            q.transform.SetParent(root.transform, false);
+            var mr = q.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = Add;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var cam = Camera.main;
+            if (cam != null) q.transform.rotation = Quaternion.LookRotation(q.transform.position - cam.transform.position);
+            q.transform.localScale = Vector3.one * 0.35f;
+            var mf = q.GetComponent<MeshFilter>();
+            var cols = new Color[4];
+            for (int i = 0; i < 4; i++) cols[i] = new Color(1f, 0.85f, 0.5f, 1f);
+            mf.mesh.colors = cols;
+            // the streak
+            var lr = root.AddComponent<LineRenderer>();
+            lr.positionCount = 2;
+            lr.SetPosition(0, muzzle);
+            lr.SetPosition(1, end);
+            lr.startWidth = 0.03f; lr.endWidth = 0.01f;
+            lr.sharedMaterial = AddSolid;
+            lr.startColor = new Color(1f, 0.9f, 0.6f, 0.9f);
+            lr.endColor = new Color(1f, 0.8f, 0.5f, 0.2f);
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         // _leaf_burst: a handful of leaves knocked off a tree, fluttering down

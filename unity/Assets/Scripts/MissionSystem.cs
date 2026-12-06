@@ -261,6 +261,7 @@ namespace Elosta
             go.transform.position = new Vector3(3f, 0f, -52f);
             go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             bus = go.AddComponent<Car>();
+            GameRoot.ShowDrivers(bus, false);   // his to drive: nobody at the wheel
             bus.parked = true;
             bus.hp = 100f;
             pax.Clear();
@@ -273,6 +274,8 @@ namespace Elosta
             SetPhase("board", "اركب الميكروباص وابدأ الشغل");
             SetTarget(go.transform.position);
         }
+
+        public GameObject Person(string who, Vector3 pos) { return SpawnPerson(who, pos); }
 
         GameObject SpawnPerson(string who, Vector3 pos)
         {
@@ -418,6 +421,7 @@ namespace Elosta
             go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             PaintBody(go, new Color(0.2f, 0.22f, 0.28f));
             m2car = go.AddComponent<Car>();
+            GameRoot.ShowDrivers(m2car, false);   // his to drive: nobody at the wheel
             m2car.parked = true;
             m2car.hp = 100f;
             shipments = 0;
@@ -675,6 +679,7 @@ namespace Elosta
             go.transform.rotation = Quaternion.identity;
             PaintBody(go, new Color(0.55f, 0.1f, 0.1f));
             m3car = go.AddComponent<Car>();
+            GameRoot.ShowDrivers(m3car, false);   // his to drive: nobody at the wheel
             m3car.parked = true;
             m3car.hp = 100f;
 
@@ -771,6 +776,8 @@ namespace Elosta
             n.hp = hp;
             n.st = "fight";
             n.ft = 10f;
+            n.persistent = true;
+            n.punchDmg = 4f;
             if (n.animator == null) n.animator = go.GetComponentInChildren<Animator>();
             if (root != null && !root.npcs.Contains(n)) root.npcs.Add(n);
             if (!m3foes.Contains(n)) m3foes.Add(n);
@@ -1303,6 +1310,7 @@ namespace Elosta
             go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             PaintBody(go, new Color(0.16f, 0.2f, 0.3f));
             m5car = go.AddComponent<Car>();
+            GameRoot.ShowDrivers(m5car, false);   // his to drive: nobody at the wheel
             m5car.parked = true;
             m5car.hp = 100f;
             chaseI = 0;

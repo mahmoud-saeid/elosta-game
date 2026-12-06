@@ -27,6 +27,9 @@ public class HudState
     // the phone, from main.gd
     // the delivery order under way (hud.gd job panels)
     public string j_label = "";
+    // the weapon in his hand, shown under the cash
+    public string weapon = "";
+    public bool weapon_gun;
     public int j_dist;
     public int j_left;
     // the front menu (HudMenu.cs)
@@ -274,6 +277,11 @@ public partial class Hud : MonoBehaviour
 
         TopBox(m2, 108, 40);
         m2.Text(20, 137, ArNum(m.cash) + " ج", 26, C(0.62f, 1f, 0.52f), 1, 264);
+        if (!string.IsNullOrEmpty(m.weapon) && m.mode != "car")
+        {
+            TopBox(m2, 158f, 34f);
+            m2.Text(20, 184, m.weapon, 22, C(1f, 0.85f, 0.5f), 1, 264);
+        }
 
         // the car panel his HUD shows while you are driving: body health and the speed
         if (m.mode == "car" && m.car_hp >= 0f)
@@ -378,6 +386,7 @@ public partial class Hud : MonoBehaviour
         labels["punch"] = "ضرب"; labels["kick"] = "ركل"; labels["run"] = "جري"; labels["act"] = "تفاعل";
         labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل"; labels["menu"] = "قايمة";
         // at the workshop the same button repairs the car instead of getting out
+        if (m.weapon_gun) labels["punch"] = "نار";
         if (m.mode == "car") labels["act"] = (m.prompt != null && m.prompt.StartsWith("صلّح")) ? "صلّح" : "انزل";
         var btns = Centers(s);
         for (int i = 0; i < btns.Count; i++)

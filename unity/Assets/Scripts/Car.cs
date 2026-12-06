@@ -15,6 +15,11 @@ namespace Elosta
         [System.NonSerialized] public bool blown;
         [System.NonSerialized] public GameObject smokeFx;
         public static readonly System.Collections.Generic.List<Car> All = new System.Collections.Generic.List<Car>();
+        // the car the player is driving: it is switched off while he drives, so it is not in All,
+        // but the traffic still has to see it
+        public static Car Driven;
+        // a road car (RoadFollower) moves itself; Update leaves it alone
+        [System.NonSerialized] public bool external;
 
         Transform[] wheels;
         float[] radius;
@@ -43,22 +48,59 @@ namespace Elosta
             var rs = GetComponentsInChildren<Renderer>();
             if (rs.Length > 0)
             {
-                Bounds b = rs[0].bounds;
-                foreach (var r in rs) b.Encapsulate(r.bounds);
-                boundsOffset = b.center - transform.position;
-                ext = b.extents;
+                // measured in the car's own frame, so a car standing at any angle (the road cars
+                // outside the street run east-west) gets a body along its length
+                Vector3 mn = Vector3.one * 1e9f, mx = Vector3.one * -1e9f;
+                foreach (var r in rs)
+                {
+                    if (r is ParticleSystemRenderer) continue;
+                    var wb = r.bounds;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var corner = new Vector3((c & 1) == 0 ? wb.min.x : wb.max.x, (c & 2) == 0 ? wb.min.y : wb.max.y, (c & 4) == 0 ? wb.min.z : wb.max.z);
+                        var l = transform.InverseTransformPoint(corner);
+                        mn = Vector3.Min(mn, l); mx = Vector3.Max(mx, l);
+                    }
+                }
+                localCenter = (mn + mx) * 0.5f;
+                ext = (mx - mn) * 0.5f;
                 if (GetComponent<Collider>() == null)
                 {
                     body = gameObject.AddComponent<BoxCollider>();
-                    body.center = transform.InverseTransformPoint(b.center);
-                    // the car is turned 0 or 180 degrees, so local and world sizes match
-                    body.size = new Vector3(b.size.x, b.size.y, b.size.z);
+                    body.center = localCenter;
+                    body.size = mx - mn;
                 }
             }
         }
 
         BoxCollider body;
-        Vector3 boundsOffset, ext;
+        float laneX = float.NaN, cur, blockedT;
+        bool passing;
+
+        // metres of free road ahead of 'from' along 'fwd' in a 2 m wide lane at x = lane, bumper
+        // to bumper; anything in Car.All counts, and the car he is driving
+        public float GapAhead(Vector3 from, Vector3 fwd, float lane, bool laneThroughFrom = false)
+        {
+            Vector3 laneP = laneThroughFrom ? from : new Vector3(lane, from.y, from.z);
+            float best = 99f;
+            for (int i = -1; i < All.Count; i++)
+            {
+                var o = i < 0 ? Driven : All[i];
+                if (o == null || o == this) continue;
+                Vector3 d = o.transform.position + o.boundsOffset - from;
+                if (Mathf.Abs(d.y) > 3f) continue;
+                Vector3 side = Vector3.Cross(Vector3.up, fwd);
+                float lat = Vector3.Dot(o.transform.position + o.boundsOffset - laneP, side);
+                if (Mathf.Abs(lat) > 1.9f) continue;
+                float ahead = Vector3.Dot(d, fwd);
+                if (ahead <= 0f) continue;
+                float g = ahead - ext.z - Mathf.Max(o.ext.z, o.ext.x);
+                if (g < best) best = g;
+            }
+            return best;
+        }
+        Vector3 localCenter, ext;
+        Vector3 boundsOffset { get { return transform.rotation * localCenter; } }
         PlayerController walker;
 
         // A walker in front of a moving car holds it still instead of being driven through.
@@ -83,17 +125,33 @@ namespace Elosta
                 foot = walker != null && walker.mode == "foot";
                 body.enabled = foot;
             }
-            if (parked) return;
-            if (WalkerAhead()) return;
+            if (parked || external) return;
+            float dt = Time.deltaTime;
             Vector3 p = transform.position;
-            float gz = -p.z + dir * speed * Time.deltaTime;
+            if (float.IsNaN(laneX)) { laneX = p.x; cur = speed; }
+            // Traffic keeps its distance: it slows for whatever is in its lane ahead (a car, the
+            // one he left in the road, a wreck) and stops behind it. In main.gd every car drove
+            // straight through every other one. Held for three seconds by something that does not
+            // move, it pulls out toward the centre line, passes, and goes back to its lane.
+            Vector3 fwd = new Vector3(0f, 0f, -dir);
+            float gap = WalkerAhead() ? 0f : GapAhead(p, fwd, p.x);
+            float want = gap > 16f ? speed : speed * Mathf.Clamp01((gap - 1.2f) / 12f);
+            cur = Mathf.MoveTowards(cur, want, (want < cur ? 16f : 4f) * dt);
+            if (cur < 0.4f && gap < 5f) blockedT += dt; else if (!passing) blockedT = 0f;
+            float passX = laneX * -0.22f;
+            if (!passing && blockedT > 3f && GapAhead(p, fwd, passX) > 9f) passing = true;
+            if (passing && Mathf.Abs(p.x - passX) < 0.2f && GapAhead(p - fwd * 8f, fwd, laneX) > 16f) { passing = false; blockedT = 0f; }
+            float nx = Mathf.MoveTowards(p.x, passing ? passX : laneX, 2.2f * dt);
+            float gz = -p.z + dir * cur * dt;
             if (gz > halfLen - 2f) gz = -halfLen + 2f;
             if (gz < -halfLen + 2f) gz = halfLen - 2f;
-            transform.position = new Vector3(p.x, p.y, -gz);
+            transform.position = new Vector3(nx, p.y, -gz);
+            float steer = (nx - p.x) / Mathf.Max(0.001f, cur * dt);
+            transform.rotation = Quaternion.Euler(0f, (dir > 0f ? 180f : 0f) + Mathf.Clamp(steer * -dir * 20f, -14f, 14f), 0f);
 
             if (wheels != null)
             {
-                float metres = speed * Time.deltaTime;
+                float metres = cur * dt;
                 for (int i = 0; i < wheels.Length; i++)
                 {
                     if (wheels[i] == null) continue;

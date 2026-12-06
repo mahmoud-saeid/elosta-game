@@ -23,6 +23,10 @@ namespace Elosta
         [System.NonSerialized] public string curAnim = "";
         [System.NonSerialized] public float health = 100f;
         [System.NonSerialized] public float attackT;
+        // the pistol held out at the target: the right arm is laid along the facing after the
+        // animation has posed it
+        [System.NonSerialized] public float aimT;
+        Transform armR, foreR, handR;
         [System.NonSerialized] public string attackName = "";
         [System.NonSerialized] public int combo;
         [System.NonSerialized] public float comboT, hitT;
@@ -318,6 +322,24 @@ namespace Elosta
                 if (stepT <= 0f) { stepT = run ? 0.3f : 0.46f; Sfx.Step(transform.position); }
             }
             else stepT = 0f;
+        }
+    
+        void LateUpdate()
+        {
+            if (aimT <= 0f || model == null) return;
+            aimT -= Time.deltaTime;
+            if (armR == null)
+                foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.EndsWith("RightArm")) armR = t;
+                    else if (t.name.EndsWith("RightForeArm")) foreR = t;
+                    else if (t.name.EndsWith("RightHand")) handR = t;
+                }
+            if (armR == null || foreR == null || handR == null) return;
+            // a little down from level, along where he faces
+            Vector3 dir = (model.forward + Vector3.down * 0.06f).normalized;
+            armR.rotation = Quaternion.FromToRotation(foreR.position - armR.position, dir) * armR.rotation;
+            foreR.rotation = Quaternion.FromToRotation(handR.position - foreR.position, dir) * foreR.rotation;
         }
     }
 }
