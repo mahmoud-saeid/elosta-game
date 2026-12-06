@@ -77,6 +77,16 @@ namespace Elosta
         // lower or higher than that, so once he has stood idle for a moment the lowest toe is read
         // and the model is moved until it sits on the ground. Toe-base bones sit about 4 cm above the
         // sole. Once only, clamped to 40 cm, and the result is printed in the diagnostic.
+        // how far to move "me" so it stands r away from "other", on the ground plane
+        Vector3 Apart(Vector3 me, Vector3 other, float r)
+        {
+            Vector3 d = me - other; d.y = 0f;
+            float m = d.magnitude;
+            if (m >= r) return Vector3.zero;
+            if (m < 0.001f) { d = -transform.forward; d.y = 0f; m = Mathf.Max(d.magnitude, 0.001f); if (m < 0.01f) { d = Vector3.right; m = 1f; } }
+            return d / m * (r - m);
+        }
+
         void FitFeet()
         {
             if (footDone || model == null || soles == null || soles.Length == 0) { if (soles != null && soles.Length == 0) FootInfo = "feet: no toe bones"; return; }
@@ -136,6 +146,20 @@ namespace Elosta
             float dt = Time.deltaTime;
             Vector2 sv = pad != null ? pad.move : Vector2.zero;
             float yawDeg = rig != null ? rig.yaw * Mathf.Rad2Deg : 0f;
+
+            // In a car the body rides with it (GameRoot.Drive writes the position every frame). The
+            // capsule used to keep running here with gravity and the street clamps, and a
+            // CharacterController keeps its own copy of the position, so its Move could drag the
+            // player back to where he got in: cops, missions and the map would read the wrong spot.
+            // It is switched off while driving and switched back on, at the door, when he gets out.
+            if (mode != "foot")
+            {
+                if (cc != null && cc.enabled) cc.enabled = false;
+                vy = 0f;
+                lastPos = transform.position;
+                return;
+            }
+            if (cc != null && !cc.enabled) { cc.enabled = true; Physics.SyncTransforms(); }
 
             // Godot: move = Vector3(sv.x, 0, sv.y).rotated(UP, cam_yaw); forward is -z there.
             Vector3 move = Vector3.zero;
@@ -197,6 +221,22 @@ namespace Elosta
             // street clamps, written in Godot space
             Vector3 p = transform.position;
             float gx = p.x, gz = -p.z;
+            // People are solid. Walkers and the mission giver have no colliders (they are moved by
+            // hand, and a moving static collider would fight the CharacterController), so the
+            // walker slid straight through them, and stood inside the giver to talk to him. Each body
+            // is a 0.3 m circle against his 0.3 m one, pushed apart on the ground plane.
+            if (mode == "foot" && root != null)
+            {
+                Vector3 push = Vector3.zero;
+                foreach (var n in root.npcs)
+                {
+                    if (n == null || !n.isActiveAndEnabled || n.st == "down") continue;
+                    push += Apart(p, n.transform.position, 0.6f);
+                }
+                if (root.missions != null && root.missions.giver != null)
+                    push += Apart(p, root.missions.giver.position, 0.7f);
+                if (push.sqrMagnitude > 0f) { gx += push.x; gz -= push.z; }
+            }
             if (gz > -70f)
             {
                 gx = Mathf.Clamp(gx, -8.6f, 8.6f);

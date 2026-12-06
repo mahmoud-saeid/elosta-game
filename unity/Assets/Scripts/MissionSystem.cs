@@ -1002,7 +1002,9 @@ namespace Elosta
                             root.carSpeed = 0f;
                         }
                         root.player.transform.position = cutPos;
-                        if (root.rig != null) root.rig.yaw = (cutYaw + 180f) * Mathf.Deg2Rad;
+                        // behind the heading: rig yaw is the negative of a Unity heading. Godot's
+                        // "cam_yaw = rotation + PI" carried over unchanged put the camera in front.
+                        if (root.rig != null) root.rig.yaw = -cutYaw * Mathf.Deg2Rad;
                     }
                     fadePhase = 1;
                     if (cutCb != null) { var cb = cutCb; cutCb = null; cb(); }

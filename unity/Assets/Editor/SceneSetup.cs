@@ -1074,6 +1074,17 @@ namespace Elosta
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_zone3.png", 1280, 720);
                     Debug.Log("SETUP zone3 frame");
 
+                    // the blocks just past the street's end, where the facades are drawn on: one shot
+                    // along the row from the cross road, one at a corner so a side wall shows too
+                    playerGo.transform.position = new Vector3(-14f, 0.05f, 92f);
+                    rigT.position = new Vector3(-10f, 3.0f, 100f);
+                    rigT.LookAt(new Vector3(-40f, 8f, 74f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_outer.png", 640, 360);
+                    rigT.position = new Vector3(-30f, 2.4f, 96f);
+                    rigT.LookAt(new Vector3(-58f, 9f, 76f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_outer_b.png", 640, 360);
+                    Debug.Log("SETUP outer frames");
+
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
                     ms.SpawnWeddingForShot();

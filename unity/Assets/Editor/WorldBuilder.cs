@@ -118,7 +118,8 @@ public static class WorldBuilder
         var alb = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_c.jpg");
         if (alb == null) return null;
         var rough = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/" + cls + "_r.jpg");
-        var sh = Shader.Find("Game/CityTri");
+        var sh = Shader.Find(hint == "facade" ? "Game/Facade" : "Game/CityTri");
+        if (sh == null) sh = Shader.Find("Game/CityTri");
         if (sh == null) return null;
         var mat = new Material(sh);
         mat.SetColor("_Color", new Color(m.color[0], m.color[1], m.color[2], 1f));
@@ -217,6 +218,7 @@ public static class WorldBuilder
         var treeBases = new List<Vector3>();
         int treeParts = 0;
         int ncaps = 0;
+        int nFacade = 0;
 
         // ---- the modeller's street kit replaces the avenue blocks ----
         // A block is the body box, the facade and shop quads in front of it, the shop fittings,
@@ -338,6 +340,16 @@ public static class WorldBuilder
                     float mx0 = Mathf.Max(r0, Mathf.Max(g0, b0)), mn0 = Mathf.Min(r0, Mathf.Min(g0, b0));
                     if ((mx0 <= 0.001f ? 0f : (mx0 - mn0) / mx0) < 0.32f) hint = "pave";
                 }
+                // The tall plain blocks outside the street are whole buildings in his layout, but
+                // only their road-facing side has a painted facade quad; every other wall was a
+                // blank slab. They get windows, floors and a shopfront drawn on (Game/Facade).
+                else if (n.mesh == "box" && n.xf.p[2] <= -70f && n.size != null && n.size.Length >= 3
+                    && n.mat != null && string.IsNullOrEmpty(n.mat.tex) && n.mat.emis == null
+                    && n.size[1] * n.xf.s[1] >= 5f && Mathf.Min(n.size[0] * n.xf.s[0], n.size[2] * n.xf.s[2]) >= 3f)
+                {
+                    hint = "facade";
+                    nFacade++;
+                }
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GetMat(n.mat, hint);
                 nm++;
             }
@@ -386,6 +398,7 @@ public static class WorldBuilder
             else if (n.kind == "scene") ns++;
             else if (n.kind == "label") nlab++;
         }
+        Debug.Log("WORLD facades=" + nFacade);
         Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
             + " pedcaps skipped=" + ncaps);
 

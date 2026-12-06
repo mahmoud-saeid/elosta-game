@@ -14,6 +14,8 @@ namespace Elosta
         public float hp = 3f, ft, atk, t;
         public bool chase, gather;
         public Transform player;
+        // the x he walks along, taken on his first step; he returns to it after stepping aside
+        float laneX = float.NaN;
         public Animator animator;
         public GameRoot root;
 
@@ -49,6 +51,21 @@ namespace Elosta
         {
             Vector3 p = transform.position;
             float gz = -p.z + dir * speed * dt;
+            // A walker steps aside for the player instead of walking through him: within 1.6 m
+            // ahead and 0.7 m to either side he drifts sideways off the player's line, and drifts
+            // back to his own lane once past. Pavement edges are kept (kerb at 6 m, shopfronts 9 m).
+            if (float.IsNaN(laneX)) laneX = p.x;
+            float wantX = laneX;
+            if (player != null)
+            {
+                Vector3 tp = player.position - p; tp.y = 0f;
+                float ahead = -tp.z * dir;   // Unity -z is his direction of travel when dir > 0
+                if (ahead > -0.3f && ahead < 1.6f && Mathf.Abs(tp.x) < 0.75f)
+                    wantX = player.position.x + (tp.x > 0f ? -0.8f : 0.8f);
+            }
+            float nx = Mathf.MoveTowards(p.x, wantX, 1.3f * dt);
+            if (Mathf.Abs(laneX) > 5.5f) nx = Mathf.Sign(laneX) * Mathf.Clamp(Mathf.Abs(nx), 6.2f, 8.7f);
+            p.x = nx;
             if (Mathf.Abs(gz) > halfLen - 3f)
             {
                 dir = -dir;

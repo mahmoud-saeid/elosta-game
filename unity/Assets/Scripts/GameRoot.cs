@@ -20,6 +20,8 @@ namespace Elosta
         // driving, from _drive in main.gd
         public Car driveCar;
         public float carSpeed;
+        // the stick's steering, eased in and out so a flick does not snap the car round
+        float steerS;
         Car promptCar;
         public Transform playerModel;
         public MissionSystem missions;
@@ -315,7 +317,17 @@ namespace Elosta
             player.mode = "car";
             if (c == taxiCar) { taxiRide = true; taxiRideT = 0f; taxiLine2 = false; Sfx.TaxiLine(); }
             if (playerModel != null) playerModel.gameObject.SetActive(false);
-            if (rig != null) { rig.target = c.transform; rig.yaw = c.transform.eulerAngles.y * Mathf.Deg2Rad; }
+            // the rig's yaw is the negative of a Unity heading: rig yaw -h puts the camera straight
+            // behind a car facing h. Copying h itself put it on the mirrored side the moment the car
+            // was not pointing down +z. Godot's 8 m car distance and 0.3 pitch (main.gd 3218-3222).
+            steerS = 0f;
+            if (rig != null)
+            {
+                rig.target = c.transform;
+                rig.yaw = -c.transform.eulerAngles.y * Mathf.Deg2Rad;
+                rig.dist = 8f;
+                rig.pitch = 0.3f;
+            }
             Toast("ركبت العربية، اسحب لفوق للبنزين ولتحت للفرامل");
         }
 
@@ -344,7 +356,7 @@ namespace Elosta
             driveCar = null;
             carSpeed = 0f;
             player.mode = "foot";
-            if (rig != null) rig.target = player.transform;
+            if (rig != null) { rig.target = player.transform; rig.dist = 5.2f; }
         }
 
         // _drive in main.gd: throttle and brake from the stick, steering that scales
@@ -369,25 +381,54 @@ namespace Elosta
             }
             else carSpeed = Mathf.Lerp(carSpeed, 0f, Mathf.Min(1f, 0.7f * dt));
 
-            float steer = (player.dead || player.arrested) ? 0f : sv.x;
+            float steerIn = (player.dead || player.arrested) ? 0f : sv.x;
+            // eased: in over ~0.3 s, back to centre faster, so the stick feels like a wheel
+            steerS = Mathf.MoveTowards(steerS, steerIn, dt * (Mathf.Abs(steerIn) > Mathf.Abs(steerS) ? 3.5f : 6f));
+            // and gentler at speed: full rate up to 8 m/s, 60 % of it at the 22 m/s top
+            float hiSpeed = Mathf.Lerp(1f, 0.6f, Mathf.Clamp01((Mathf.Abs(carSpeed) - 8f) / 14f));
             float yaw = c.transform.eulerAngles.y;
-            yaw -= steer * Mathf.Clamp(carSpeed / 6f, -1f, 1f) * (upTyres > 0f ? 1.9f : 1.5f) * dt * Mathf.Rad2Deg;
-            c.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            // Godot's "rotation.y -= steer" turns right in Godot's frame. The port mirrors z, which
+            // flips the sense of every turn about Y: copied as it was, the stick steered the car the
+            // wrong way. In Unity a right turn is a growing heading.
+            yaw += steerS * Mathf.Clamp(carSpeed / 6f, -1f, 1f) * (upTyres > 0f ? 1.9f : 1.5f) * hiSpeed * dt * Mathf.Rad2Deg;
             float rad = yaw * Mathf.Deg2Rad;
             Vector3 fwd = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
-            Vector3 np = c.transform.position + fwd * carSpeed * dt;
+            Vector3 old = c.transform.position;
+            Vector3 np = old + fwd * carSpeed * dt;
             float gz = -np.z;
             if (gz > -70f)
             {
-                if (Mathf.Abs(np.x) > 8.2f) { np.x = Mathf.Clamp(np.x, -8.2f, 8.2f); carSpeed *= 0.8f; }
-                gz = Mathf.Clamp(gz, -halfLen + 3f, halfLen - 3f);
+                if (Mathf.Abs(np.x) > 8.2f)
+                {
+                    np.x = Mathf.Clamp(np.x, -8.2f, 8.2f);
+                    carSpeed *= 0.8f;
+                    // his kerb nudge: scraping the kerb straightens the car along the street
+                    yaw = Mathf.LerpAngle(yaw, Mathf.Cos(rad) > 0f ? 0f : 180f, 0.1f);
+                }
+                // Only the far end is a wall (main.gd 3309-3311). The port clamped both ends to 69 m,
+                // so the near end stopped the car a metre before the street opens onto the outer
+                // roads and nobody could ever drive out of the street.
+                if (gz > halfLen - 3f) { gz = halfLen - 3f; carSpeed = -carSpeed * 0.3f; }
             }
             else
             {
                 np.x = Mathf.Clamp(np.x, -226f, 226f);
                 gz = Mathf.Clamp(gz, -286f, -70f);
+                // his car_walls: the outer blocks are solid. The port had none, so the car drove
+                // through the buildings out there. The building boxes are the dump's colliders.
+                if (HitsWall(new Vector3(np.x, old.y, -gz), c))
+                {
+                    np = old; gz = -old.z;
+                    float imp = Mathf.Abs(carSpeed);
+                    if (imp > 4f && rig != null) rig.Shake(Mathf.Clamp(imp * 0.03f, 0.08f, 0.35f), 0.25f);
+                    carSpeed = -carSpeed * 0.3f;
+                }
             }
+            c.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             c.transform.position = new Vector3(np.x, c.transform.position.y, -gz);
+            // the camera swings round behind the car, as main.gd 3221 does with lerp_angle
+            if (rig != null)
+                rig.yaw = Mathf.LerpAngle(rig.yaw * Mathf.Rad2Deg, -yaw, Mathf.Min(1f, dt * 3f)) * Mathf.Deg2Rad;
 
             // collisions with the other cars: damage, a shove back and a bounce
             Vector3 cp = c.transform.position;
@@ -425,6 +466,24 @@ namespace Elosta
 
             // the player rides with the car, so cops, missions and the camera all follow
             if (player != null) player.transform.position = cp;
+        }
+
+        static readonly Collider[] wallHits = new Collider[8];
+
+        // A building box from the world dump in the car's way. Only the dump's own colliders count
+        // (WorldBuilder names them "col"); the car's body, the player, people and the ground do not.
+        // The sphere sits 1.5 m up with a 1 m radius, clear of kerbs and pavement slabs.
+        bool HitsWall(Vector3 at, Car self)
+        {
+            int n = Physics.OverlapSphereNonAlloc(at + new Vector3(0f, 1.5f, 0f), 1f, wallHits, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = wallHits[i];
+                if (h == null || !(h is BoxCollider) || !h.name.StartsWith("col")) continue;
+                if (self != null && h.transform.IsChildOf(self.transform)) continue;
+                return true;
+            }
+            return false;
         }
 
         // The chase from main.gd: one car at a time, off screen, then chase, block or leave.
