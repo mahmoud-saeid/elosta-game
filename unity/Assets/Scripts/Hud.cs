@@ -350,7 +350,8 @@ public partial class Hud : MonoBehaviour
         var labels = new Dictionary<string, string>();
         labels["punch"] = "ضرب"; labels["kick"] = "ركل"; labels["run"] = "جري"; labels["act"] = "تفاعل";
         labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل";
-        if (m.mode == "car") labels["act"] = "انزل";
+        // at the workshop the same button repairs the car instead of getting out
+        if (m.mode == "car") labels["act"] = (m.prompt != null && m.prompt.StartsWith("صلّح")) ? "صلّح" : "انزل";
         var btns = Centers(s);
         for (int i = 0; i < btns.Count; i++)
         {

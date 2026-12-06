@@ -1089,6 +1089,14 @@ namespace Elosta
                     rigT.LookAt(new Vector3(6.8f, 0.2f, -22.5f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_leaves.png", 640, 360);
                     Debug.Log("SETUP leaves frame");
+                    // his venues: the pharmacy booth (west, Godot z 10) and the workshop (west, z -36)
+                    rigT.position = new Vector3(-1.2f, 2.0f, -3.5f);
+                    rigT.LookAt(new Vector3(-7.6f, 1.4f, -10.5f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_pharm.png", 640, 360);
+                    rigT.position = new Vector3(1.5f, 2.6f, 28f);
+                    rigT.LookAt(new Vector3(-7.2f, 1.6f, 36f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_mech.png", 640, 360);
+                    Debug.Log("SETUP venue frames");
 
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }

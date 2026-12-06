@@ -25,7 +25,18 @@ namespace Elosta
         Car promptCar;
         public Transform playerModel;
         public MissionSystem missions;
-        public float upEngine, upTyres;
+        public float upEngine, upTyres, upPaint;
+        // what the action button does here, decided with the prompt (his prompt_kind)
+        string promptKind = "";
+
+        // His three street venues from main.gd _venues, Godot z mirrored. The booths, the cross, the
+        // awning and the signs come with the world dump; these are the spots that answer the button.
+        static readonly Vector3 PharmPos = new Vector3(-6.4f, 0f, -10f);   // pharmacy booth, west, r 2.4
+        static readonly Vector3 FoodPos = new Vector3(6.4f, 0f, 14f);      // food kiosk, east, r 2.4
+        static readonly Vector3 MechPos = new Vector3(-5.0f, 0f, 36f);     // workshop, west, r 5.5 (6 on foot)
+        static readonly Color UpCol = new Color(0.58f, 0.09f, 0.07f);      // his up_col, the paint job
+
+        static float Flat(Vector3 a, Vector3 b) { return new Vector2(a.x - b.x, a.z - b.z).magnitude; }
         public float fightT;
         float deadT, arrestT;
 
@@ -182,9 +193,11 @@ namespace Elosta
                 case "kick": if (player != null) player.Attack("Kick"); break;
                 case "phone": phoneOpen = !phoneOpen; break;
                 case "act":
-                    if (player != null && player.mode == "car")
+                    if (player == null) break;
+                    if (player.mode == "car")
                     {
-                        if (Mathf.Abs(carSpeed) < 3f) ExitCar();
+                        if (promptKind == "mech_fix") VenueAction("mech_fix");
+                        else if (Mathf.Abs(carSpeed) < 3f) ExitCar();
                     }
                     else if (taxiState == "arrived" && taxiCar != null && player != null
                              && (taxiCar.transform.position - player.transform.position).magnitude < 8f)
@@ -193,8 +206,11 @@ namespace Elosta
                         Narration.Raise("taxi_ride_started", NarrationManifest.FreePlayClip("taxi_ride_started"));
                     }
                     else if (missions != null && missions.state == "failed") missions.Retry();
+                    else if (promptKind == "up_engine" || promptKind == "up_tyres" || promptKind == "up_paint")
+                        VenueAction(promptKind);
                     else if (missions != null && missions.state == "idle"
                              && missions.PromptFor(player.transform.position) != "") missions.StartMission(missions.missionIdx);
+                    else if (promptKind == "pharm" || promptKind == "food") VenueAction(promptKind);
                     else if (promptCar != null) EnterCar(promptCar);
                     break;
                 default: break;   // act, tea, shisha, stand, phone arrive with traffic and missions
@@ -290,14 +306,104 @@ namespace Elosta
             Debug.Log("PHOTO taken n=" + photoN);
         }
 
+        // update_prompt in main.gd, in his order: the workshop, the mission giver, the two booths,
+        // then the nearest car. In a car only the workshop (repair) and getting out.
         void UpdatePrompt()
         {
+            promptKind = "";
+            promptCar = null;
             if (hud == null || player == null) return;
-            if (player.mode == "car") { hud.st.prompt = "انزل"; promptCar = null; return; }
-            if (player.dead || player.arrested) { hud.st.prompt = ""; promptCar = null; return; }
+            if (player.dead || player.arrested) { hud.st.prompt = ""; return; }
+            if (player.mode == "car")
+            {
+                if (driveCar != null && Flat(driveCar.transform.position, MechPos) < 5.5f)
+                {
+                    hud.st.prompt = "صلّح العربية (40 ج)";
+                    promptKind = "mech_fix";
+                    return;
+                }
+                hud.st.prompt = "انزل";
+                return;
+            }
+            Vector3 pp = player.transform.position;
+            if (Flat(pp, MechPos) < 6f)
+            {
+                string uk = UpgradeNext();
+                promptKind = uk;
+                hud.st.prompt = uk == "" ? "الورشة — كل حاجة مظبوطة"
+                    : uk == "up_engine" ? "ترقية موتور — ٣٠٠ ج"
+                    : uk == "up_tyres" ? "ترقية كاوتش — ٢٠٠ ج"
+                    : "رش العربية — ١٥٠ ج";
+                return;
+            }
+            string mp = missions != null ? missions.PromptFor(pp) : "";
+            if (mp != "") { hud.st.prompt = mp; promptKind = "mission"; return; }
+            if (Flat(pp, PharmPos) < 2.4f) { hud.st.prompt = "صيدلية: علاج 60 ج"; promptKind = "pharm"; return; }
+            if (Flat(pp, FoodPos) < 2.4f) { hud.st.prompt = "كشك: أكل 15 ج"; promptKind = "food"; return; }
             promptCar = NearestCar();
-            string mp = missions != null ? missions.PromptFor(player.transform.position) : "";
-            hud.st.prompt = promptCar != null ? "اركب" : mp;
+            if (promptCar != null) { hud.st.prompt = "اركب"; promptKind = "car"; }
+            else hud.st.prompt = "";
+        }
+
+        // upgrade_next: the engine, then the tyres, then the paint
+        string UpgradeNext()
+        {
+            if (upEngine <= 0f) return "up_engine";
+            if (upTyres <= 0f) return "up_tyres";
+            if (upPaint <= 0f) return "up_paint";
+            return "";
+        }
+
+        // the venue half of his do_action, prices and toasts as he wrote them
+        void VenueAction(string kind)
+        {
+            switch (kind)
+            {
+                case "mech_fix":
+                    if (driveCar == null) return;
+                    if (cash < 40f) { Toast("الميكانيكي عايز 40 ج"); return; }
+                    cash -= 40f;
+                    driveCar.hp = 100f;
+                    Toast("الميكانيكي صلّح العربية");
+                    return;
+                case "up_engine":
+                    if (cash < 300f) { Toast("الموتور بـ ٣٠٠ ج ومعاكش"); return; }
+                    cash -= 300f; upEngine = 1f;
+                    Toast("الموتور اتظبط — سحب وسرعة أعلى");
+                    return;
+                case "up_tyres":
+                    if (cash < 200f) { Toast("الكاوتش بـ ٢٠٠ ج"); return; }
+                    cash -= 200f; upTyres = 1f;
+                    Toast("كاوتش جديد — تحكم أحسن");
+                    return;
+                case "up_paint":
+                    if (cash < 150f) { Toast("الرش بـ ١٥٠ ج"); return; }
+                    cash -= 150f; upPaint = 1f;
+                    var pc = NearestCar();
+                    if (pc != null) MissionSystem.PaintBody(pc.gameObject, UpCol);
+                    Toast("رشيت العربية");
+                    return;
+                case "pharm":
+                    if (player.health >= 99f) Toast("صحتك كاملة");
+                    else if (cash < 60f) Toast("العلاج بـ 60 ج ومعاكش");
+                    else
+                    {
+                        cash -= 60f;
+                        player.health = Mathf.Min(100f, player.health + 60f);
+                        Toast("اشتريت علاج، الصحة +60");
+                    }
+                    return;
+                case "food":
+                    if (player.health >= 99f) Toast("صحتك كاملة");
+                    else if (cash < 15f) Toast("الساندوتش بـ 15 ج");
+                    else
+                    {
+                        cash -= 15f;
+                        player.health = Mathf.Min(100f, player.health + 25f);
+                        Toast("فول وطعمية، الصحة +25");
+                    }
+                    return;
+            }
         }
 
         public Car NearestCar()
@@ -328,6 +434,8 @@ namespace Elosta
             carSpeed = 0f;
             player.mode = "car";
             if (c == taxiCar) { taxiRide = true; taxiRideT = 0f; taxiLine2 = false; Sfx.TaxiLine(); }
+            // his enter_car: once the paint job is bought, every car he takes gets it
+            else if (upPaint > 0f) MissionSystem.PaintBody(c.gameObject, UpCol);
             if (playerModel != null) playerModel.gameObject.SetActive(false);
             // the rig's yaw is the negative of a Unity heading: rig yaw -h puts the camera straight
             // behind a car facing h. Copying h itself put it on the mirrored side the moment the car
