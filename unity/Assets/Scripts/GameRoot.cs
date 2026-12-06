@@ -378,7 +378,9 @@ namespace Elosta
             var c = driveCar;
             if (c == null) return;
             Vector2 sv = pad != null ? pad.move : Vector2.zero;
-            float vmax = 22f * (0.45f + 0.55f * 1f) * (upEngine > 0f ? 1.28f : 1f);
+            // his vmax: a battered car loses top speed, down to 45 % at no health (main.gd 3287).
+            // The port had the health term fixed at 1, so crashes cost nothing.
+            float vmax = 22f * (0.45f + 0.55f * Mathf.Clamp01(c.hp / 100f)) * (upEngine > 0f ? 1.28f : 1f);
             float thr = -sv.y;
             if (player.dead || player.arrested) thr = 0f;
             if (thr > 0.2f)
