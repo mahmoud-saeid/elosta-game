@@ -11,6 +11,9 @@ namespace Elosta
         public float halfLen = 72f;
         public float hp = 100f;
         public bool parked;
+        // car_explode: blown once, then a burnt wreck that stays parked; the smoke under 45 hp
+        [System.NonSerialized] public bool blown;
+        [System.NonSerialized] public GameObject smokeFx;
         public static readonly System.Collections.Generic.List<Car> All = new System.Collections.Generic.List<Car>();
 
         Transform[] wheels;

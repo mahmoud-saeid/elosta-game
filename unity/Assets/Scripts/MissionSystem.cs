@@ -183,6 +183,7 @@ namespace Elosta
             if (state == "active") return;
             cur = i;
             state = "active";
+            if (root != null) root.JobCancel();   // missions.gd start: a mission drops the running order
             tPhase = 0f;
             title = TITLES[i];
             pay = Mathf.RoundToInt(BASE_PAY[i] * (1f + 0.3f * missionIdx));
@@ -1398,6 +1399,7 @@ namespace Elosta
         public void Choose(int c)
         {
             if (state != "choice") return;
+            if (root != null) root.missionChoice = c == 0 ? "stay" : "newpage";
             if (c == 0) Succeed("سيد فضل مع المعلم صقر. الحارة لسه بتاعته، والدفتر اتحرق.");
             else Succeed("سيد مشي وفتح صفحة جديدة. الدفتر راح للنيابة والحارة اتغيرت.");
             Debug.Log("MISSION CHOICE n=5 choice=" + (c == 0 ? "stay" : "newpage"));
@@ -1432,6 +1434,7 @@ namespace Elosta
             int i = cur;
             if (root != null) root.cash += pay;
             missionIdx = Mathf.Max(missionIdx, i + 1);
+            if (root != null) root.SaveGame();   // his succeed(): m.save_game()
             state = "success";
             banner = "نجحت المهمة  +" + Hud.ArNum(pay) + " ج";
             bannerT = 5f;

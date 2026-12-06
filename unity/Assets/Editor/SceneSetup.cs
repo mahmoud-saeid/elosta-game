@@ -45,8 +45,55 @@ namespace Elosta
                 states[states.Length - 1].state.name = n;
                 Debug.Log("SETUP clip " + n + " " + clip.length.ToString("F2") + "s");
             }
+            // the cafe's sitting take, from his sit.tres (see sit_pose.txt): state "Sit", looping
+            var sit = SitClip();
+            if (sit != null)
+            {
+                ctrl.AddMotion(sit);
+                var st2 = ctrl.layers[0].stateMachine.states;
+                st2[st2.Length - 1].state.name = "Sit";
+            }
             AssetDatabase.SaveAssets();
             return ctrl;
+        }
+
+        // sit_pose.txt: one line a bone, "rot|pos <TAB> path <TAB> t,x,y,z[,w];..." in Unity space
+        static AnimationClip SitClip()
+        {
+            string file = "Assets/Editor/sit_pose.txt";
+            if (!System.IO.File.Exists(file)) { Debug.LogWarning("SETUP no sit_pose.txt"); return null; }
+            var clip = new AnimationClip { name = "Jg_Sit", frameRate = 30f };
+            int n = 0;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var line in System.IO.File.ReadAllLines(file))
+            {
+                if (line.StartsWith("#") || line.Trim() == "") continue;
+                var parts = line.Split('\t');
+                if (parts.Length < 3) continue;
+                bool isRot = parts[0] == "rot";
+                string[] comps = isRot ? new[] { "x", "y", "z", "w" } : new[] { "x", "y", "z" };
+                var curves = new AnimationCurve[comps.Length];
+                for (int c = 0; c < comps.Length; c++) curves[c] = new AnimationCurve();
+                foreach (var key in parts[2].Split(';'))
+                {
+                    var v = key.Split(',');
+                    if (v.Length < comps.Length + 1) continue;
+                    float t = float.Parse(v[0], inv);
+                    for (int c = 0; c < comps.Length; c++) curves[c].AddKey(new Keyframe(t, float.Parse(v[c + 1], inv)));
+                }
+                string prop = isRot ? "localRotation." : "localPosition.";
+                for (int c = 0; c < comps.Length; c++) clip.SetCurve(parts[1], typeof(Transform), prop + comps[c], curves[c]);
+                n++;
+            }
+            clip.EnsureQuaternionContinuity();
+            var cs = AnimationUtility.GetAnimationClipSettings(clip);
+            cs.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, cs);
+            string path = "Assets/Scenes/Clip_Jg_Sit.anim";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(clip, path);
+            Debug.Log("SETUP sit clip tracks=" + n + " len=" + clip.length.ToString("F2"));
+            return clip;
         }
 
 

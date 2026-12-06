@@ -25,6 +25,9 @@ public class HudState
     public float m_fade = 0f;
     public float m_strip = -1f, m_detect = -1f;
     // the phone, from main.gd
+    // the delivery order under way (hud.gd job panels)
+    public string j_label = "";
+    public int j_dist, j_left;
     public bool phone_open = false;
     public string phone_page = "";
 }
@@ -263,6 +266,11 @@ public partial class Hud : MonoBehaviour
             m2.Text(20, 227, ArNum((int)(Mathf.Abs(m.car_speed) * 3.6f)) + " كم/س", 24, C(1, 1, 1), 1, 264);
         }
 
+        if (!string.IsNullOrEmpty(m.j_label) && m.m_state != "active")
+        {
+            Panel(m2, s, m.j_label, 96f, 22, C(1f, 0.93f, 0.62f), 22f, 38f);
+            Panel(m2, s, ArNum(m.j_dist) + " م — " + ArTime(m.j_left), 144f, 18, C(1f, 0.88f, 0.6f), 18f, 32f);
+        }
         // the mission panels, laid out as missions.gd draw_hud does
         if ((m.m_state == "active" || m.m_state == "choice") && !string.IsNullOrEmpty(m.m_title))
         {

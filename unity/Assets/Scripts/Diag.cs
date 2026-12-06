@@ -15,7 +15,7 @@ namespace Elosta
         GUIStyle st;
         int rend, cols;
         // bumped with every device build, so a screenshot says which build is on the phone
-        string build = "b3";
+        string build = "b4";
         string s = "";
         float nextText, nextCount;
         int frames;

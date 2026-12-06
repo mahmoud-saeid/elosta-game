@@ -28,6 +28,7 @@ namespace Elosta
         public float upEngine, upTyres, upPaint;
         // what the action button does here, decided with the prompt (his prompt_kind)
         string promptKind = "";
+        int promptSeat = -1;
 
         // His three street venues from main.gd _venues, Godot z mirrored. The booths, the cross, the
         // awning and the signs come with the world dump; these are the spots that answer the button.
@@ -37,6 +38,278 @@ namespace Elosta
         static readonly Color UpCol = new Color(0.58f, 0.09f, 0.07f);      // his up_col, the paint job
 
         static float Flat(Vector3 a, Vector3 b) { return new Vector2(a.x - b.x, a.z - b.z).magnitude; }
+
+        // ---- the cafe, قهوة البلد (main.gd _venues / sit_down / stand_up / order) -----------
+        // Four stools round two tables on the east pavement at Godot z 30 +/- 2; the stools at
+        // x 6.7 face the table (+x), the ones at 8.5 face back (-x). Godot z mirrored.
+        static readonly Vector3[] Seats = {
+            new Vector3(6.7f, 0.16f, -28f), new Vector3(8.5f, 0.16f, -28f),
+            new Vector3(6.7f, 0.16f, -32f), new Vector3(8.5f, 0.16f, -32f) };
+        static readonly Vector3 CafeTable = new Vector3(7.6f, 0.7f, -28f);
+        int seatIdx = -1;
+        Vector3 modelRest;
+        bool modelRestSet;
+
+        void SitDown(int i)
+        {
+            if (player == null || i < 0 || i >= Seats.Length) return;
+            seatIdx = i;
+            player.mode = "seated";
+            player.transform.position = Seats[i];
+            if (playerModel != null)
+            {
+                if (!modelRestSet) { modelRest = playerModel.localPosition; modelRestSet = true; }
+                playerModel.rotation = Quaternion.Euler(0f, Seats[i].x < 7f ? 90f : -90f, 0f);
+                // his stools are low (0.33 m) for a take made on a chair: settle him 10 cm
+                playerModel.localPosition = modelRest + new Vector3(0f, -0.10f, 0f);
+            }
+            player.Play("Sit", 1f, 0.25f);
+            Toast("قعدت على القهوة");
+        }
+
+        public void StandUp()
+        {
+            if (player == null || player.mode != "seated") return;
+            player.mode = "foot";
+            seatIdx = -1;
+            if (playerModel != null && modelRestSet) playerModel.localPosition = modelRest;
+            var p = player.transform.position;
+            player.transform.position = new Vector3(Mathf.Clamp(p.x - 0.3f, -8.6f, 8.6f), 0.05f, p.z);
+            player.curAnim = "";
+            player.Play("Idle");
+        }
+
+        void Order(string kind)
+        {
+            if (player == null) return;
+            if (kind == "tea")
+            {
+                if (cash < 10f) { Toast("مفيش فلوس كفاية"); return; }
+                cash -= 10f;
+                player.health = Mathf.Min(100f, player.health + 5f);
+                Toast("شاي سخن، الصحة +5");
+            }
+            else
+            {
+                if (cash < 25f) { Toast("مفيش فلوس كفاية"); return; }
+                cash -= 25f;
+                player.health = Mathf.Min(100f, player.health + 8f);
+                Fx.Shisha(new Vector3(CafeTable.x, 0.95f, seatIdx >= 0 ? Seats[seatIdx].z : CafeTable.z));
+                Toast("شيشة تفاحتين، الصحة +8");
+            }
+            SaveGame();
+        }
+
+        // ---- delivery side jobs (main.gd job_start / _job_apply / _job_update) ---------------
+        // A chain of three orders handed out at the stand by the kiosk; each must reach its door
+        // before the clock runs out. Godot z mirrored.
+        struct Job { public Vector3 pos; public string name; public int pay; public float t; }
+        static readonly Job[] JobChain = {
+            new Job { pos = new Vector3(-6.4f, 0f, -10f), name = "صيدلية ٢٤ ساعة", pay = 60, t = 120f },
+            new Job { pos = new Vector3(-5f, 0f, 36f), name = "ورشة المعلم", pay = 90, t = 150f },
+            new Job { pos = new Vector3(7.6f, 0f, -30f), name = "قهوة البلد", pay = 140, t = 180f } };
+        static readonly Vector3 JobGiver = new Vector3(6.4f, 0f, 18.5f);
+        [System.NonSerialized] public int jobStage;
+        float jobT;
+        GameObject jobMarker, giverMarker;
+
+        static GameObject GlowDisc(string name, Color col, Color emit)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name = name;
+            Object.Destroy(g.GetComponent<Collider>());
+            var mr = g.GetComponent<MeshRenderer>();
+            var gs = Shader.Find("Game/Glow");
+            if (gs == null) gs = Shader.Find("Sprites/Default");
+            var mat = new Material(gs);
+            mat.color = col;
+            if (mat.HasProperty("_Emission")) { mat.SetColor("_Emission", emit); mat.SetFloat("_Energy", 1.5f); }
+            mr.material = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g;
+        }
+
+        public void JobStart()
+        {
+            jobI = 0;
+            jobStage = 1;
+            JobApply();
+        }
+
+        void JobApply()
+        {
+            var j = JobChain[jobI];
+            jobT = j.t;
+            if (jobMarker == null) jobMarker = GlowDisc("DeliveryMarker", new Color(1f, 0.8f, 0.2f, 0.5f), new Color(1f, 0.72f, 0.12f));
+            jobMarker.transform.position = j.pos + new Vector3(0f, 0.06f, 0f);
+            jobMarker.transform.localScale = new Vector3(3.4f, 0.025f, 3.4f);
+            jobMarker.SetActive(true);
+            Toast("أوردر: " + j.name + " — " + Hud.ArNum(j.pay) + " ج");
+        }
+
+        public void JobCancel()
+        {
+            jobStage = 0;
+            if (jobMarker != null) jobMarker.SetActive(false);
+        }
+
+        void JobUpdate(float dt)
+        {
+            if (hud != null) { hud.st.j_label = ""; }
+            // the stand's soft ring, so the order counter can be found while no order runs
+            bool showGiver = jobStage == 0 && (missions == null || missions.state != "active");
+            if (giverMarker == null && showGiver)
+            {
+                giverMarker = GlowDisc("DeliveryStand", new Color(1f, 0.85f, 0.3f, 0.35f), new Color(1f, 0.7f, 0.15f));
+                giverMarker.transform.position = JobGiver + new Vector3(0f, 0.04f, 0f);
+                giverMarker.transform.localScale = new Vector3(1.6f, 0.02f, 1.6f);
+            }
+            if (giverMarker != null && giverMarker.activeSelf != showGiver) giverMarker.SetActive(showGiver);
+            if (jobStage != 1 || player == null) return;
+            if (player.dead || player.arrested) { JobCancel(); return; }
+            jobT -= dt;
+            var j = JobChain[jobI];
+            Vector3 pp = player.mode == "car" && driveCar != null ? driveCar.transform.position : player.transform.position;
+            float d = Flat(j.pos, pp);
+            if (hud != null)
+            {
+                hud.st.j_label = j.name;
+                hud.st.j_dist = (int)d;
+                hud.st.j_left = (int)Mathf.Max(0f, jobT);
+            }
+            if (jobMarker != null)
+            {
+                var mp = jobMarker.transform.position;
+                jobMarker.transform.position = new Vector3(mp.x, 0.06f + Mathf.Sin(Time.time * 1000f / 420f) * 0.05f, mp.z);
+            }
+            if (d < 5f)
+            {
+                cash += j.pay;
+                jobI++;
+                if (jobI >= JobChain.Length)
+                {
+                    jobI = 0;
+                    JobCancel();
+                    Toast("خلصت الشغلانة! +" + Hud.ArNum(j.pay) + " ج");
+                    SaveGame();
+                    return;
+                }
+                Toast("تم التوصيل! +" + Hud.ArNum(j.pay) + " ج — الأوردر اللي بعده");
+                SaveGame();
+                JobApply();
+                return;
+            }
+            if (jobT <= 0f)
+            {
+                jobI = 0;
+                JobCancel();
+                Toast("فات الوقت — الأوردر راح");
+            }
+        }
+
+        // ---- car damage, explosions and wrecks (main.gd _car_hp_fx / car_explode / _burn_wreck) ----
+        void CarHpFx()
+        {
+            for (int i = Car.All.Count - 1; i >= 0; i--)
+                if (i < Car.All.Count) CheckCar(Car.All[i]);
+            if (driveCar != null) CheckCar(driveCar);
+        }
+
+        void CheckCar(Car c)
+        {
+            if (c == null || c.blown) return;
+            if (c.hp <= 0f) { CarExplode(c); return; }
+            bool smoke = c.hp < 45f;
+            if (smoke && c.smokeFx == null) c.smokeFx = Fx.DamageSmoke(c.transform);
+            else if (!smoke && c.smokeFx != null) { Object.Destroy(c.smokeFx); c.smokeFx = null; }
+        }
+
+        public void CarExplode(Car c)
+        {
+            if (c == null || c.blown) return;
+            c.blown = true;
+            c.hp = 0f;
+            if (c.smokeFx != null) { Object.Destroy(c.smokeFx); c.smokeFx = null; }
+            Vector3 pos = c.transform.position + new Vector3(0f, 0.7f, 0f);
+            Sfx.Boom(pos);
+            Fx.Explosion(pos);
+            Vector3 camP = gameCam != null ? gameCam.transform.position : pos;
+            if (rig != null) rig.Shake(0.55f * Mathf.Clamp(1f - Vector3.Distance(pos, camP) / 26f, 0.25f, 1f), 0.55f);
+            // shove everything nearby: walkers knocked flat, cars thrown and hurt (the chain
+            // reaction fires next frame, as his call_deferred does)
+            foreach (var n in npcs)
+            {
+                if (n == null) continue;
+                Vector3 dn = n.transform.position - pos; dn.y = 0f;
+                if (dn.magnitude >= 13f) continue;
+                if (n.st != "down") n.KnockDown();
+                if (dn.magnitude > 0.1f) n.transform.position += dn.normalized * 1.6f;
+            }
+            foreach (var o in Car.All.ToArray())
+            {
+                if (o == null || o == c || o.blown) continue;
+                Vector3 dc = o.transform.position - pos; dc.y = 0f;
+                float dcl = dc.magnitude;
+                if (dcl >= 11f) continue;
+                if (dcl > 0.1f) o.transform.position += dc.normalized * 1.8f;
+                o.hp = Mathf.Max(0f, o.hp - (dcl < 6f ? 70f : 35f));
+            }
+            bool inside = player != null && player.mode == "car" && driveCar == c;
+            if (inside) { carSpeed = 0f; ExitCar(); }
+            if (player != null)
+            {
+                Vector3 dp = player.transform.position - pos; dp.y = 0f;
+                float dpl = dp.magnitude;
+                if (dpl < 14f)
+                {
+                    float k = 1f - dpl / 14f;
+                    HurtPlayer(38f * k);
+                    if (dpl > 0.1f && player.mode == "foot")
+                    {
+                        player.transform.position += dp.normalized * (1.4f * k);
+                        Physics.SyncTransforms();
+                    }
+                    Toast("الانفجار شالك!");
+                }
+            }
+            BurnWreck(c);
+            Toast("العربية فرقعت!");
+            Debug.Log("EXPLFX pos=" + pos);
+        }
+
+        // the wreck: charred black, a short fire, then it sits there for good
+        void BurnWreck(Car c)
+        {
+            c.parked = true;
+            c.speed = 0f;
+            foreach (var r in c.GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer) continue;
+                var mats = r.materials;
+                foreach (var m in mats)
+                {
+                    if (m.HasProperty("_Color")) m.color = new Color(0.07f, 0.065f, 0.06f, 1f);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.07f, 0.065f, 0.06f, 1f));
+                    if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.1f);
+                    if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0f);
+                    if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.black);
+                    m.DisableKeyword("_EMISSION");
+                }
+                r.materials = mats;
+            }
+            Fx.BurnWreck(c.transform);
+        }
+
+        int NearSeat(Vector3 pp)
+        {
+            int best = -1; float bd = 1.6f;
+            for (int i = 0; i < Seats.Length; i++)
+            {
+                float d = Flat(Seats[i], pp);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
         public float fightT;
         float deadT, arrestT;
 
@@ -125,8 +398,73 @@ namespace Elosta
         bool taxiRide, taxiLine2;
         float taxiRideT;
 
+        // ---- save_game / load_game in main.gd -----------------------------------------------
+        // His user://save.json, kept here in PlayerPrefs as the same JSON fields. Written on every
+        // purchase, every mission and delivery paid, every 20 s, and whenever the phone pauses or
+        // closes the game (his NOTIFICATION_APPLICATION_PAUSED / FOCUS_OUT / CLOSE_REQUEST).
+        [System.Serializable]
+        class SaveData
+        {
+            public int save_ver = 2;
+            public float cash, health = 100f;
+            public int stars, job_i, mission_idx;
+            public string mission_choice = "";
+            public int up_engine, up_tyres, up_paint;
+        }
+        const string SaveKey = "elosta_save";
+        [System.NonSerialized] public string missionChoice = "";
+        [System.NonSerialized] public int jobI;
+        float autosaveT;
+        bool loaded;
+
+        public void SaveGame()
+        {
+            if (!loaded) return;   // never overwrite a save with the defaults before it was read
+            var d = new SaveData
+            {
+                cash = cash, stars = stars, job_i = jobI,
+                mission_idx = missions != null ? missions.missionIdx : 0,
+                mission_choice = missionChoice,
+                up_engine = upEngine > 0f ? 1 : 0, up_tyres = upTyres > 0f ? 1 : 0, up_paint = upPaint > 0f ? 1 : 0,
+                health = player != null ? player.health : 100f,
+            };
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(d));
+            PlayerPrefs.Save();
+        }
+
+        void LoadGame()
+        {
+            loaded = true;
+            if (!PlayerPrefs.HasKey(SaveKey)) return;
+            SaveData v = null;
+            try { v = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey)); } catch (System.Exception) { v = null; }
+            if (v == null) return;
+            cash = v.cash;
+            stars = v.stars;
+            jobI = Mathf.Max(0, v.job_i);
+            if (missions != null) missions.missionIdx = Mathf.Clamp(v.mission_idx, 0, 5);
+            missionChoice = v.mission_choice ?? "";
+            upEngine = v.up_engine; upTyres = v.up_tyres; upPaint = v.up_paint;
+            if (player != null) player.health = Mathf.Clamp(v.health, 1f, 100f);
+            Debug.Log("SAVE loaded cash=" + cash + " mission_idx=" + v.mission_idx + " up=" + v.up_engine + v.up_tyres + v.up_paint);
+        }
+
+        void Start()
+        {
+            if (missions == null) missions = FindObjectOfType<MissionSystem>();
+            LoadGame();
+        }
+
+        void OnApplicationPause(bool paused) { if (paused) SaveGame(); }
+        void OnApplicationFocus(bool focus) { if (!focus) SaveGame(); }
+        void OnApplicationQuit() { SaveGame(); }
+
         void Update()
         {
+            autosaveT += Time.unscaledDeltaTime;
+            if (autosaveT > 20f) { autosaveT = 0f; SaveGame(); }
+            CarHpFx();
+            JobUpdate(Time.deltaTime);
             float dt = Time.deltaTime;
             // _taxi_ride_talk in main.gd: a second line 25 s into a taxi ride
             if (taxiRide && !taxiLine2 && player != null && player.mode == "car" && driveCar == taxiCar)
@@ -189,11 +527,16 @@ namespace Elosta
             {
                 // held, not toggled: TouchPad clears it when the finger leaves the button
                 case "run": if (player != null) player.runToggle = true; break;
-                case "punch": if (player != null) player.Attack("Punch"); break;
-                case "kick": if (player != null) player.Attack("Kick"); break;
+                // his start_attack: a punch from the stool stands him up first
+                case "punch": if (player != null) { StandUp(); player.Attack("Punch"); } break;
+                case "kick": if (player != null) { StandUp(); player.Attack("Kick"); } break;
+                case "tea": if (player != null && player.mode == "seated") Order("tea"); break;
+                case "shisha": if (player != null && player.mode == "seated") Order("shisha"); break;
+                case "stand": StandUp(); break;
                 case "phone": phoneOpen = !phoneOpen; break;
                 case "act":
                     if (player == null) break;
+                    if (player.mode == "seated") { StandUp(); break; }
                     if (player.mode == "car")
                     {
                         if (promptKind == "mech_fix") VenueAction("mech_fix");
@@ -210,6 +553,8 @@ namespace Elosta
                         VenueAction(promptKind);
                     else if (missions != null && missions.state == "idle"
                              && missions.PromptFor(player.transform.position) != "") missions.StartMission(missions.missionIdx);
+                    else if (promptKind == "sit") SitDown(promptSeat);
+                    else if (promptKind == "job") JobStart();
                     else if (promptKind == "pharm" || promptKind == "food") VenueAction(promptKind);
                     else if (promptCar != null) EnterCar(promptCar);
                     break;
@@ -313,7 +658,7 @@ namespace Elosta
             promptKind = "";
             promptCar = null;
             if (hud == null || player == null) return;
-            if (player.dead || player.arrested) { hud.st.prompt = ""; return; }
+            if (player.dead || player.arrested || player.mode == "seated") { hud.st.prompt = ""; return; }
             if (player.mode == "car")
             {
                 if (driveCar != null && Flat(driveCar.transform.position, MechPos) < 5.5f)
@@ -338,6 +683,9 @@ namespace Elosta
             }
             string mp = missions != null ? missions.PromptFor(pp) : "";
             if (mp != "") { hud.st.prompt = mp; promptKind = "mission"; return; }
+            if (jobStage == 0 && Flat(JobGiver, pp) < 3.2f) { hud.st.prompt = "خد أوردر التوصيل"; promptKind = "job"; return; }
+            int seat = NearSeat(pp);
+            if (seat >= 0) { hud.st.prompt = "اقعد"; promptKind = "sit"; promptSeat = seat; return; }
             if (Flat(pp, PharmPos) < 2.4f) { hud.st.prompt = "صيدلية: علاج 60 ج"; promptKind = "pharm"; return; }
             if (Flat(pp, FoodPos) < 2.4f) { hud.st.prompt = "كشك: أكل 15 ج"; promptKind = "food"; return; }
             promptCar = NearestCar();
@@ -365,16 +713,19 @@ namespace Elosta
                     cash -= 40f;
                     driveCar.hp = 100f;
                     Toast("الميكانيكي صلّح العربية");
+                    SaveGame();
                     return;
                 case "up_engine":
                     if (cash < 300f) { Toast("الموتور بـ ٣٠٠ ج ومعاكش"); return; }
                     cash -= 300f; upEngine = 1f;
                     Toast("الموتور اتظبط — سحب وسرعة أعلى");
+                    SaveGame();
                     return;
                 case "up_tyres":
                     if (cash < 200f) { Toast("الكاوتش بـ ٢٠٠ ج"); return; }
                     cash -= 200f; upTyres = 1f;
                     Toast("كاوتش جديد — تحكم أحسن");
+                    SaveGame();
                     return;
                 case "up_paint":
                     if (cash < 150f) { Toast("الرش بـ ١٥٠ ج"); return; }
@@ -382,6 +733,7 @@ namespace Elosta
                     var pc = NearestCar();
                     if (pc != null) MissionSystem.PaintBody(pc.gameObject, UpCol);
                     Toast("رشيت العربية");
+                    SaveGame();
                     return;
                 case "pharm":
                     if (player.health >= 99f) Toast("صحتك كاملة");
@@ -391,6 +743,7 @@ namespace Elosta
                         cash -= 60f;
                         player.health = Mathf.Min(100f, player.health + 60f);
                         Toast("اشتريت علاج، الصحة +60");
+                        SaveGame();
                     }
                     return;
                 case "food":
@@ -401,6 +754,7 @@ namespace Elosta
                         cash -= 15f;
                         player.health = Mathf.Min(100f, player.health + 25f);
                         Toast("فول وطعمية، الصحة +25");
+                        SaveGame();
                     }
                     return;
             }
@@ -419,7 +773,7 @@ namespace Elosta
             Vector3 pp = player != null ? player.transform.position : Vector3.zero;
             foreach (var c in Car.All)
             {
-                if (c == null || c == driveCar) continue;
+                if (c == null || c == driveCar || c.blown) continue;
                 float d = Vector3.Distance(c.transform.position, pp);
                 if (d < bd) { bd = d; best = c; }
             }
@@ -543,6 +897,8 @@ namespace Elosta
                     np = old; gz = -old.z;
                     float imp = Mathf.Abs(carSpeed);
                     if (imp > 4f && rig != null) rig.Shake(Mathf.Clamp(imp * 0.03f, 0.08f, 0.35f), 0.25f);
+                    // a wall hit costs the car what a car hit does (main.gd 3368)
+                    if (imp > 4f) { c.hp = Mathf.Max(0f, c.hp - imp * 1.2f); Toast("خبطت!"); }
                     carSpeed = -carSpeed * 0.3f;
                 }
             }
