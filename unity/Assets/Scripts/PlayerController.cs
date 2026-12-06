@@ -329,12 +329,11 @@ namespace Elosta
             if (aimT <= 0f || model == null) return;
             aimT -= Time.deltaTime;
             if (armR == null)
-                foreach (var t in model.GetComponentsInChildren<Transform>(true))
-                {
-                    if (t.name.EndsWith("RightArm")) armR = t;
-                    else if (t.name.EndsWith("RightForeArm")) foreR = t;
-                    else if (t.name.EndsWith("RightHand")) handR = t;
-                }
+            {
+                armR = GameRoot.SkinBone(model, "RightArm");
+                foreR = GameRoot.SkinBone(model, "RightForeArm");
+                handR = GameRoot.SkinBone(model, "RightHand");
+            }
             if (armR == null || foreR == null || handR == null) return;
             // a little down from level, along where he faces
             Vector3 dir = (model.forward + Vector3.down * 0.06f).normalized;

@@ -1279,10 +1279,7 @@ namespace Elosta
                     {
                         var idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim");
                         var pan2 = playerGo.GetComponentInChildren<Animator>();
-                        Transform handT = null;
-                        if (pan2 != null)
-                            foreach (var t in pan2.GetComponentsInChildren<Transform>(true))
-                                if (t.name.EndsWith("RightHand")) { handT = t; break; }
+                        Transform handT = pan2 != null ? GameRoot.SkinBone(pan2.transform, "RightHand") : null;
                         if (idleClip != null && pan2 != null && handT != null)
                         {
                             pan2.enabled = false;

@@ -197,9 +197,27 @@ namespace Elosta
         {
             if (handBone != null) return handBone;
             if (playerModel == null) return null;
-            foreach (var t in playerModel.GetComponentsInChildren<Transform>(true))
-                if (t.name.EndsWith("RightHand")) { handBone = t; break; }
+            handBone = SkinBone(playerModel, "RightHand");
             return handBone;
+        }
+
+        // a bone the visible mesh is actually skinned to. The hero's file carries a second,
+        // unanimated copy of the skeleton, and the first "RightHand" in the hierarchy belongs to
+        // it: a club put there hung at his hip while his fists were up.
+        public static Transform SkinBone(Transform model, string suffix)
+        {
+            Transform best = null;
+            int most = -1;
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.bones == null || smr.bones.Length <= most) continue;
+                foreach (var b in smr.bones)
+                    if (b != null && b.name.EndsWith(suffix)) { best = b; most = smr.bones.Length; break; }
+            }
+            if (best != null) return best;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                if (t.name.EndsWith(suffix)) return t;
+            return null;
         }
 
         // the pistol: the nearest person in front, or else the nearest close by, or a car ahead
