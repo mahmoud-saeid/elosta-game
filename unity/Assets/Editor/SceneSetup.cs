@@ -1145,6 +1145,44 @@ namespace Elosta
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_mech.png", 640, 360);
                     Debug.Log("SETUP venue frames");
 
+                    // the cafe: the hero on the first stool in his sitting take, sampled straight
+                    // from the clip (edit-mode Animator updates are unreliable)
+                    {
+                        var sitClip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Sit.anim");
+                        var pan = playerGo.GetComponentInChildren<Animator>();
+                        if (sitClip != null && pan != null)
+                        {
+                            var mt = pan.transform;
+                            Vector3 lp0 = mt.localPosition; Quaternion lr0 = mt.rotation;
+                            pan.enabled = false;
+                            playerGo.transform.position = new Vector3(6.7f, 0.16f, -28f);
+                            mt.rotation = Quaternion.Euler(0f, 90f, 0f);
+                            mt.localPosition = lp0 + new Vector3(0f, -0.10f, 0f);
+                            sitClip.SampleAnimation(pan.gameObject, 2f);
+                            rigT.position = new Vector3(10.2f, 1.7f, -25.6f);
+                            rigT.LookAt(new Vector3(7.0f, 0.8f, -28.2f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_cafe.png", 640, 360);
+                            mt.localPosition = lp0; mt.rotation = lr0;
+                            pan.enabled = true;
+                            Debug.Log("SETUP cafe frame");
+                        }
+                        else Debug.LogWarning("SETUP cafe frame skipped clip=" + (sitClip != null) + " anim=" + (pan != null));
+                    }
+                    // a car blowing up on the street, a quarter second in
+                    {
+                        Vector3 bp = new Vector3(-2.2f, 0.7f, 6f);
+                        Elosta.Fx.Explosion(bp);
+                        foreach (var ps in Object.FindObjectsOfType<ParticleSystem>()) ps.Simulate(0.25f, true, true);
+                        playerGo.transform.position = new Vector3(4f, 0.05f, -8f);
+                        rigT.position = new Vector3(5.5f, 2.4f, -9f);
+                        rigT.LookAt(new Vector3(-2.2f, 2.2f, 6f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_boom.png", 640, 360);
+                        foreach (var ex in GameObject.FindObjectsOfType<Elosta.FxLife>()) Object.DestroyImmediate(ex.gameObject);
+                        foreach (var gq in GameObject.FindObjectsOfType<MeshRenderer>())
+                            if (gq != null && gq.gameObject.name == "scorch") Object.DestroyImmediate(gq.gameObject);
+                        Debug.Log("SETUP boom frame");
+                    }
+
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
                     ms.SpawnWeddingForShot();

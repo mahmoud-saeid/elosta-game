@@ -8,6 +8,8 @@ namespace Elosta
     public static class Fx
     {
         static Material addMat, alphaMat, solidMat;
+        // the editor's frame renders build effects outside play mode, where Destroy is refused
+        static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
         static Mesh cube;
 
         static Material Mat(bool additive, float shape)
@@ -196,7 +198,7 @@ namespace Elosta
 
             // the shockwave ring on the ground
             var ring = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.Destroy(ring.GetComponent<Collider>());
+            Kill(ring.GetComponent<Collider>());
             ring.name = "shockwave";
             ring.transform.position = new Vector3(pos.x, 0.07f, pos.z);
             ring.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
@@ -211,7 +213,7 @@ namespace Elosta
 
             // the scorch mark stays
             var sc = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.Destroy(sc.GetComponent<Collider>());
+            Kill(sc.GetComponent<Collider>());
             sc.name = "scorch";
             sc.transform.position = new Vector3(pos.x, 0.03f, pos.z);
             sc.transform.rotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
