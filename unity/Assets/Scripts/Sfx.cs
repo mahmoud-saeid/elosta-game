@@ -96,6 +96,7 @@ namespace Elosta
         }
 
         float calmDb = -80f, chaseDb = -80f;
+        float duckDb;
 
         void Update()
         {
@@ -111,8 +112,11 @@ namespace Elosta
                 if (pl.dead || pl.arrested) { calmT = -34f; chaseT = -80f; }
                 calmDb = Mathf.MoveTowards(calmDb, calmT, dt * 18f);
                 chaseDb = Mathf.MoveTowards(chaseDb, chaseT, dt * 18f);
-                calm.volume = Lin(calmDb);
-                chase.volume = Lin(chaseDb);
+                // the music steps back 8 dB while the narrator speaks: down in a quarter second, back
+                // up over a second, so the line is heard and the music does not pump
+                duckDb = Narration.Speaking ? Mathf.MoveTowards(duckDb, -8f, dt * 32f) : Mathf.MoveTowards(duckDb, 0f, dt * 8f);
+                calm.volume = Lin(calmDb + duckDb);
+                chase.volume = Lin(chaseDb + duckDb);
             }
 
             // traffic horn: ONE street timer, 6 to 16 s, and the horn comes from one moving car.

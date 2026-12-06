@@ -33,6 +33,9 @@ namespace Elosta
             voice.Play(c);
         }
 
+        // true while a line is being spoken; Sfx lowers the music under it
+        public static bool Speaking { get { return voice != null && voice.Playing; } }
+
         // true when a clip with this name is in the build, for anything that wants to ask first
         public static bool Has(string clip)
         {
@@ -52,6 +55,8 @@ namespace Elosta
             src.spatialBlend = 0f;
             src.volume = 1f;
         }
+
+        public bool Playing { get { return src != null && src.isPlaying; } }
 
         public void Play(AudioClip c)
         {
