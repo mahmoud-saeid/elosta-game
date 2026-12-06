@@ -81,7 +81,7 @@ jobs:
                 -projectPath /project/unity \
                 -executeMethod Elosta.SceneSetup.Setup \
                 -quit -logFile /project/build/setup.log || echo "setup exited with $?"
-              grep -aE "SETUP|KIT|WORLD|error CS" /project/build/setup.log | red | tail -25 || true
+              grep -aE "SETUP|KIT|WORLD|error CS" /project/build/setup.log | red | tail -60 || true
               if ! grep -q "m_Name: Player" /project/unity/Assets/Scenes/Street.unity; then
                 echo "=== the scene has no player, stopping ==="; tail -60 /project/build/setup.log | red; exit 1
               fi

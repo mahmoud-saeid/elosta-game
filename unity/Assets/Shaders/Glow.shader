@@ -38,7 +38,10 @@ Shader "Game/Glow"
 
             float4 frag (v2f i) : SV_Target
             {
-                return float4(_Color.rgb + _Emission.rgb * _Energy, _Color.a);
+                // His Godot added emission above 1 and let bloom carry it. With no bloom the sum
+                // clips to white and his translucent yellow marker rendered as a flat pale disc, so
+                // the unlit path returns his albedo at his alpha and nothing else.
+                return float4(_Color.rgb, _Color.a);
             }
             ENDCG
         }

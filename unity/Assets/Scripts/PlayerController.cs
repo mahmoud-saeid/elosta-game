@@ -8,6 +8,8 @@ namespace Elosta
     {
         public float walkSpeed = 2.4f;
         public float runSpeed = 6.8f;
+        // the stick alone tops out here; the run button is what unlocks his 6.8
+        public float walkMax = 4.2f;
         public float gravity = 20f;
         public float halfLen = 72f;
         public Transform model;
@@ -137,8 +139,11 @@ namespace Elosta
 
             // Godot: move = Vector3(sv.x, 0, sv.y).rotated(UP, cam_yaw); forward is -z there.
             Vector3 move = Vector3.zero;
+            // Godot space becomes Unity space by mirroring z, and mirroring z reverses the sense of
+            // a rotation about Y: his rotated(UP, cam_yaw) is Euler(0, -yaw, 0) here. With +yaw the
+            // stick was right only at yaw 0 and exactly reversed at 180 degrees.
             if (sv.magnitude > 0.15f && !dead && !arrested && mode == "foot")
-                move = Quaternion.Euler(0f, yawDeg, 0f) * new Vector3(sv.x, 0f, -sv.y);
+                move = Quaternion.Euler(0f, -yawDeg, 0f) * new Vector3(sv.x, 0f, -sv.y);
 
             if (comboT > 0f) comboT -= dt;
             if (hitT > 0f)
@@ -146,31 +151,36 @@ namespace Elosta
                 hitT -= dt;
                 if (hitT <= 0f) DoHit();
             }
-            if (attackT > 0f)
+            // his main.gd 3244-3260: while attack_t runs the walk block is skipped entirely, so no
+            // walk clip is played and speed stays 0. Without this the movement block crossfaded the
+            // punch away on the very next frame and the punch never showed.
+            bool attacking = attackT > 0f;
+            if (attacking)
             {
                 attackT -= dt;
-                if (attackT <= 0f) { attackName = ""; curAnim = ""; }
+                if (attackT <= 0f) { attackName = ""; curAnim = ""; attacking = false; }
             }
-            bool run = runToggle || sv.magnitude > 0.85f || Input.GetKey(KeyCode.LeftShift);
+            bool run = runToggle || Input.GetKey(KeyCode.LeftShift);
             float speed = 0f;
-            if (move.magnitude > 0.1f)
+            if (!attacking)
             {
-                // Between his two numbers by how far the stick is pushed: his 90 px stick saturates at
-                // once on a phone, so a flat "run above 0.85" left no walk at all. A light push walks
-                // at 2.4, a full push (or the run button) runs at 6.8, and in between is between.
-                float defl = Mathf.Clamp01((sv.magnitude - 0.4f) / 0.6f);
-                speed = (runToggle || Input.GetKey(KeyCode.LeftShift)) ? runSpeed : Mathf.Lerp(walkSpeed, runSpeed, defl);
-                if (sv.magnitude < 0.01f && !runToggle) speed = walkSpeed;
-                run = speed > (walkSpeed + runSpeed) * 0.5f;
-                Play(run ? "Run" : "Walk");
-                if (model != null)
+                if (move.magnitude > 0.1f)
                 {
-                    float target = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
-                    float y = Mathf.LerpAngle(model.eulerAngles.y, target, Mathf.Min(1f, dt * 12f));
-                    model.rotation = Quaternion.Euler(0f, y, 0f);
+                    // Between his two numbers by how far the stick is pushed: his 90 px stick saturates
+                    // at once on a phone, so a flat "run above 0.85" left no walk at all. The stick
+                    // alone now tops out at walkMax; the run button is held for his 6.8.
+                    float defl = Mathf.Clamp01((sv.magnitude - 0.4f) / 0.6f);
+                    speed = run ? runSpeed : Mathf.Lerp(walkSpeed, walkMax, defl);
+                    Play(run ? "Run" : "Walk");
+                    if (model != null)
+                    {
+                        float target = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
+                        float y = Mathf.LerpAngle(model.eulerAngles.y, target, Mathf.Min(1f, dt * 12f));
+                        model.rotation = Quaternion.Euler(0f, y, 0f);
+                    }
                 }
+                else Play("Idle");
             }
-            else Play("Idle");
 
             Vector3 dirm = move.magnitude > 0.01f ? move.normalized : Vector3.zero;
             vy -= gravity * dt;

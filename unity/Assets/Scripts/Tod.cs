@@ -25,9 +25,13 @@ namespace Elosta
         // whatever their colour), so the ambient is three plain colours instead: sky, horizon and
         // ground. They are the sky panorama's own tones, and the same code runs in the CI frame.
         public bool trilight = true;
-        public Color ambSky = new Color(0.50f, 0.60f, 0.78f);
-        public Color ambEq = new Color(0.47f, 0.50f, 0.56f);
-        public Color ambGround = new Color(0.24f, 0.22f, 0.21f);
+        // Warmer and less blue than the first pass. The old values (sky 0.50/0.60/0.78) filled every
+        // shadow with a cold grey-blue that turned the ficus canopies grey on the phone; these keep
+        // red at or above blue in the bounce light, so foliage stays green. The street is ochre,
+        // sand and warm stone, so a warm bounce is also the more faithful guess.
+        public Color ambSky = new Color(0.60f, 0.62f, 0.64f);
+        public Color ambEq = new Color(0.54f, 0.52f, 0.44f);
+        public Color ambGround = new Color(0.30f, 0.26f, 0.20f);
         public List<Light> lamps = new List<Light>();
         public List<float> lampBase = new List<float>();
 
@@ -113,7 +117,10 @@ namespace Elosta
             RenderSettings.fogColor = Color.Lerp(
                 Color.Lerp(new Color(0.88f, 0.8f, 0.66f), new Color(0.9f, 0.5f, 0.3f), dusk),
                 new Color(0.09f, 0.11f, 0.17f), night);
-            RenderSettings.fogDensity = Mathf.Lerp(0.0016f, 0.0032f, night);
+            // his main.gd 552: lerpf(0.0035, 0.0050, night). The port had less than half of it, and
+            // with thin fog the end of the street and the edge of the world were visible where his
+            // build hides them in haze.
+            RenderSettings.fogDensity = Mathf.Lerp(0.0035f, 0.0050f, night);
 
             if (!logged)
             {

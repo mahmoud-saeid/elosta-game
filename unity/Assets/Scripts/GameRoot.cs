@@ -153,7 +153,8 @@ namespace Elosta
             if (hud != null && hud.st.title_on) return;
             switch (key)
             {
-                case "run": if (player != null) player.runToggle = !player.runToggle; break;
+                // held, not toggled: TouchPad clears it when the finger leaves the button
+                case "run": if (player != null) player.runToggle = true; break;
                 case "punch": if (player != null) player.Attack("Punch"); break;
                 case "kick": if (player != null) player.Attack("Kick"); break;
                 case "phone": phoneOpen = !phoneOpen; break;

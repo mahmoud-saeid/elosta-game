@@ -210,7 +210,7 @@ public static class WorldBuilder
         var json = File.ReadAllText("Assets/world.json.txt");
         var world = JsonUtility.FromJson<World>(json);
         var root = new GameObject("Street");
-        int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0;
+        int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0, nlskip = 0;
         // his street tree is a bark cylinder with three foliage spheres round it, and every tree
         // sits on a 2.6 m trunk at x = +/-6.6. The parts are dropped and a real tree is planted
         // on the same foot after the node loop.
@@ -302,6 +302,12 @@ public static class WorldBuilder
                 var go = new GameObject(n.name);
                 go.transform.SetParent(root.transform, false);
                 go.transform.position = P(n.xf.p);
+                // His outer ground plane and the cross road both sit at exactly y = 0 in the dump, so
+                // on a phone they fight for the same depth values and the road patches out. His plaza
+                // planes are lifted 10 cm; the ground goes 6 cm down instead, so every road stays on
+                // top of it. This is a guess at the missing roads outside the street, not a measurement.
+                if (n.mesh == "plane" && n.size != null && n.size.Length >= 2 && n.size[0] * n.size[1] > 20000f)
+                    go.transform.position += new Vector3(0f, -0.06f, 0f);
                 go.transform.rotation = Q(n.xf.q);
                 Vector3 s = new Vector3(n.xf.s[0], n.xf.s[1], n.xf.s[2]);
                 Mesh mesh = null; Vector3 extra = Vector3.one;
@@ -369,6 +375,10 @@ public static class WorldBuilder
             }
             else if (n.kind == "light")
             {
+                // 55 point lights over the whole map, each paid for by every object near it. Only the
+                // street's own lamps stay; the map's lights further out go dark at night, which is the
+                // trade for the frame time.
+                if (Mathf.Abs(n.xf.p[0]) > 12f || n.xf.p[2] > 90f || n.xf.p[2] < -80f) { nlskip++; continue; }
                 var go = new GameObject("L"); go.transform.SetParent(root.transform, false); go.transform.position = P(n.xf.p);
                 var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(n.color[0], n.color[1], n.color[2]); l.range = n.range; l.intensity = n.energy * 1.5f; l.shadows = LightShadows.None;
                 nl++;
@@ -376,7 +386,7 @@ public static class WorldBuilder
             else if (n.kind == "scene") ns++;
             else if (n.kind == "label") nlab++;
         }
-        Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
+        Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
             + " pedcaps skipped=" + ncaps);
 
         // ---- his trees, as a tree ----
@@ -507,6 +517,20 @@ public static class WorldBuilder
         var hud = hudGo.AddComponent<Hud>();
         hud.mf = hudMf; hud.mr = hudMr;
         hud.st.cash = 250; hud.st.health = 78f; hud.st.stars = 2;
+
+        // Every street mesh was its own draw call, 883 of them, and the shadow map drew 319 of them
+        // again. Marking them BatchingStatic lets Unity merge them at build time: the cost is memory
+        // (the combined buffers duplicate the vertex data) and there is no visual change at all.
+        int batched = 0;
+        foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (mr == null) continue;
+            var g = mr.gameObject;
+            if (g.GetComponent<Rigidbody>() != null) continue;
+            GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic);
+            batched++;
+        }
+        Debug.Log("WORLD batching static renderers=" + batched);
 
         // Materials created at runtime must be saved with the scene
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/Street.unity");

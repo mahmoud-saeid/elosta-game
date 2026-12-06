@@ -120,6 +120,36 @@ namespace Elosta
         }
 
 
+        // A model's own animation, straight out of its glb. It is a real asset, so an
+        // AnimatorController can hold a reference to it and it survives the save.
+        static AnimationClip OwnClip(string path, string name)
+        {
+            foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                var c = a as AnimationClip;
+                if (c != null && string.Equals(c.name, name, System.StringComparison.OrdinalIgnoreCase)) return c;
+            }
+            return null;
+        }
+
+
+        // Does the clip actually address this model? A curve whose path does not resolve on the
+        // object binds nothing and leaves that bone in bind pose, which is what arms out means.
+        static int CheckBindings(GameObject modelRoot, AnimationClip clip, string tag)
+        {
+            if (clip == null) { Debug.Log("SETUP bind " + tag + " clip=none"); return -1; }
+            int curves = 0, unresolved = 0;
+            foreach (var b in AnimationUtility.GetCurveBindings(clip))
+            {
+                curves++;
+                if (!string.IsNullOrEmpty(b.path) && modelRoot.transform.Find(b.path) == null) unresolved++;
+            }
+            Debug.Log("SETUP bind " + tag + " clip=" + clip.name + " len=" + clip.length.ToString("F2")
+                      + " curves=" + curves + " unresolved=" + unresolved);
+            return unresolved;
+        }
+
+
         // glTFast generates an Avatar next to the model. Without it the Animator cannot
         // bind a generic clip and the character stays in bind pose, arms out.
         static Avatar AvatarFor(string path)
@@ -171,7 +201,13 @@ namespace Elosta
                 made++;
             }
             dst.wrapMode = WrapMode.Loop;
-            Debug.Log("SETUP retarget " + name + " curves " + made + " len " + dst.length.ToString("F2"));
+            // A clip made in memory does not survive the controller asset being saved: the state ends
+            // up with no motion and the character stands in bind pose. Every pedestrian built from
+            // this path had that fault, which is why they walked with their arms out.
+            string clipPath = "Assets/Scenes/" + name + "_Walk.asset";
+            AssetDatabase.DeleteAsset(clipPath);
+            AssetDatabase.CreateAsset(dst, clipPath);
+            Debug.Log("SETUP retarget " + name + " curves " + made + " len " + dst.length.ToString("F2") + " saved " + clipPath);
             return made > 0 ? dst : null;
         }
 
@@ -424,9 +460,18 @@ namespace Elosta
                 an.applyRootMotion = false;
                 // one controller per model, built once: rebuilding it per pedestrian
                 // deletes the asset the earlier ones point at and drops them to bind pose
-                if (!walkClips.ContainsKey(nm)) walkClips[nm] = RetargetWalk(npc, nm);
+                if (!walkClips.ContainsKey(nm))
+                {
+                    // the model's own take first: every crowd glb carries a Walk and a Run, and those
+                    // are real assets, so the controller can keep them. The retarget of A_Walk is the
+                    // fallback for the hero models whose only clip is one mixamo take.
+                    var ownWalk = OwnClip("Assets/Game/h/" + nm + ".glb", "Walk");
+                    walkClips[nm] = ownWalk != null ? ownWalk : RetargetWalk(npc, nm);
+                    Debug.Log("SETUP walkclip " + nm + " own=" + (ownWalk != null));
+                }
                 if (!walkCtrls.ContainsKey(nm)) walkCtrls[nm] = BuildWalkController(nm, walkClips[nm]);
                 an.runtimeAnimatorController = walkCtrls[nm];
+                CheckBindings(npc, walkClips[nm], nm);
                 Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
                     + " ctrl=" + (an.runtimeAnimatorController != null)
                     + " skinned=" + (npc.GetComponentInChildren<SkinnedMeshRenderer>() != null));
@@ -573,6 +618,7 @@ namespace Elosta
                 {
                     // its own controller name, so it never rebuilds the street pedestrians'
                     fan.runtimeAnimatorController = BuildWalkController("Tpl" + fn, fwalk);
+                    CheckBindings(fo, fwalk, "Tpl" + fn);
                     fan.Play("Walk", 0, 0f);
                 }
                 else Debug.LogWarning("SETUP no walk take in " + fn);

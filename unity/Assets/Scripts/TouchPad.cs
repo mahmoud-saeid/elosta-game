@@ -84,7 +84,12 @@ namespace Elosta
                     {
                         if (t.fingerId == stickId) { stickId = -1; move = Vector2.zero; if (hud != null) hud.st.stick_on = false; }
                         if (t.fingerId == lookId) lookId = -1;
-                        if (t.fingerId == btnId) btnId = -1;
+                        if (t.fingerId == btnId)
+                        {
+                            btnId = -1;
+                            // the run button is held: letting go of it is what stops the run
+                            if (root != null && root.player != null) root.player.runToggle = false;
+                        }
                     }
                 }
             }
@@ -100,7 +105,7 @@ namespace Elosta
                 }
                 if (Input.GetKeyDown(KeyCode.J) && root != null) root.Button("punch");
                 if (Input.GetKeyDown(KeyCode.K) && root != null) root.Button("kick");
-                if (Input.GetKeyDown(KeyCode.R) && root != null) root.Button("run");
+                if (root != null && root.player != null) root.player.runToggle = Input.GetKey(KeyCode.R);
                 if (Input.GetKeyDown(KeyCode.Space) && hud != null && hud.st.title_on) hud.st.title_on = false;
             }
         }
