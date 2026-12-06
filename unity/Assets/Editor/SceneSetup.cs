@@ -1172,8 +1172,24 @@ namespace Elosta
                         else Debug.LogWarning("SETUP cafe frame skipped clip=" + (sitClip != null) + " anim=" + (pan != null));
                     }
                     // drivers at the wheel: the first taxi and the microbus, from the kerb side
-                    rigT.position = new Vector3(5.6f, 1.55f, 35.4f);
-                    rigT.LookAt(new Vector3(2.6f, 1.0f, 38.2f));
+                    foreach (var dcar in Object.FindObjectsOfType<Car>())
+                    {
+                        foreach (Transform ch in dcar.transform)
+                        {
+                            if (ch.name != "driver") continue;
+                            var drs = ch.GetComponentsInChildren<Renderer>();
+                            if (drs.Length == 0) continue;
+                            Bounds db = drs[0].bounds;
+                            foreach (var r in drs) db.Encapsulate(r.bounds);
+                            var crs = dcar.GetComponentsInChildren<Renderer>();
+                            Bounds cbd = crs[0].bounds;
+                            foreach (var r in crs) if (!r.transform.IsChildOf(ch)) cbd.Encapsulate(r.bounds);
+                            Debug.Log("SETUP driverpos " + dcar.name + " car " + cbd.center.ToString("F2") + " size " + cbd.size.ToString("F2")
+                                      + " driver " + db.center.ToString("F2") + " size " + db.size.ToString("F2"));
+                        }
+                    }
+                    rigT.position = new Vector3(2.9f, 4.6f, 41.5f);
+                    rigT.LookAt(new Vector3(2.5f, 0.8f, 38.2f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_driver.png", 640, 360);
                     rigT.position = new Vector3(-5.6f, 1.7f, 13.6f);
                     rigT.LookAt(new Vector3(-2.6f, 1.2f, 16f));
