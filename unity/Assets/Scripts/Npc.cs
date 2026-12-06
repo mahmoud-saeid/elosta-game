@@ -52,7 +52,10 @@ namespace Elosta
             if (Mathf.Abs(gz) > halfLen - 3f)
             {
                 dir = -dir;
-                transform.rotation = Quaternion.Euler(0f, dir < 0f ? 180f : 0f, 0f);
+                // Same rule as the spawn in SceneSetup: dir > 0 walks toward Unity -z, so it faces 180.
+                // His main.gd line reads "0 if dir < 0" on the OLD dir in Godot space; copied onto the
+                // new dir with no mirror, it turned every walker round backwards at the street's end.
+                transform.rotation = Quaternion.Euler(0f, dir > 0f ? 180f : 0f, 0f);
             }
             transform.position = new Vector3(p.x, p.y, -gz);
             if (gather && dl < 26f)
@@ -88,7 +91,8 @@ namespace Elosta
         {
             st = "walk";
             dir = Random.value < 0.5f ? 1f : -1f;
-            transform.rotation = Quaternion.Euler(0f, dir > 0f ? 0f : 180f, 0f);
+            // dir > 0 walks toward Unity -z (Godot +z mirrored), so it faces 180, as at the spawn
+            transform.rotation = Quaternion.Euler(0f, dir > 0f ? 180f : 0f, 0f);
             SetSpeed(1f);
         }
 

@@ -47,6 +47,11 @@ namespace Elosta
 
         void Awake()
         {
+            // Unity on Android runs at 30 fps unless the game asks for more: targetFrameRate is -1 by
+            // default, which a phone reads as 30, and vSyncCount is ignored there. Nothing asked, so
+            // the Diag line sat at 30 whatever the scene cost. 60 is his Godot build's rate.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 60;
             if (hud == null) hud = FindObjectOfType<Hud>();
             if (player == null) player = FindObjectOfType<PlayerController>();
             if (rig == null) rig = FindObjectOfType<CameraRig>();
@@ -64,6 +69,10 @@ namespace Elosta
             {
                 foreach (var c in Camera.allCameras) if (c.name != "UI Camera") { gameCam = c; break; }
             }
+            // A 5 cm near plane spends most of the depth buffer on the first metre, and the outer roads
+            // lie only 3 to 9 cm over the ground plane, 50 to 200 m away. 15 cm gives three times the
+            // depth resolution out there; the follow camera stays 5 m from anything it looks at.
+            if (gameCam != null && gameCam.nearClipPlane < 0.15f) gameCam.nearClipPlane = 0.15f;
         }
 
         // _map_pins in main.gd: the six hub pins, then his four landmarks

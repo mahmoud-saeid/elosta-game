@@ -171,7 +171,10 @@ namespace Elosta
                     // alone now tops out at walkMax; the run button is held for his 6.8.
                     float defl = Mathf.Clamp01((sv.magnitude - 0.4f) / 0.6f);
                     speed = run ? runSpeed : Mathf.Lerp(walkSpeed, walkMax, defl);
-                    Play(run ? "Run" : "Walk");
+                    // His walk plays at 1.0 for 2.4 m/s. Up to walkMax the feet would skate at 1.0, so
+                    // the clip speeds up with the walker: 1.0 at 2.4, 1.75 at 4.2. The run stays at 1.0.
+                    float rate = run ? speed / runSpeed : speed / walkSpeed;
+                    Play(run ? "Run" : "Walk", Mathf.Clamp(rate, 0.8f, 1.8f));
                     if (model != null)
                     {
                         float target = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
@@ -204,7 +207,13 @@ namespace Elosta
                 gx = Mathf.Clamp(gx, -228f, 228f);
                 gz = Mathf.Clamp(gz, -288f, -70f);
             }
-            transform.position = new Vector3(gx, p.y, -gz);
+            // Only when a clamp actually bit. A CharacterController keeps its own copy of the position,
+            // so a plain transform write is undone by its next Move unless the physics scene is synced.
+            if (gx != p.x || -gz != p.z)
+            {
+                transform.position = new Vector3(gx, p.y, -gz);
+                Physics.SyncTransforms();
+            }
             if (dt > 0f)
             {
                 Vector3 dp = transform.position - lastPos; dp.y = 0f;

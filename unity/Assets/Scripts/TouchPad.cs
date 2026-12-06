@@ -11,7 +11,10 @@ namespace Elosta
         public Hud hud;
         public GameRoot root;
 
+        // the run button keeps its own finger: with one shared button slot, a punch pressed while
+        // running took the slot, and letting go of run no longer stopped the run
         int stickId = -1, lookId = -1, btnId = -1;
+        int runId = -1;
         Vector2 stickOrigin, stickPos;
 
         void Awake()
@@ -51,7 +54,7 @@ namespace Elosta
                         string b = hud != null ? hud.ButtonAt(p) : "";
                         if (!string.IsNullOrEmpty(b))
                         {
-                            btnId = t.fingerId;
+                            if (b == "run") runId = t.fingerId; else btnId = t.fingerId;
                             if (root != null) root.Button(b);
                             continue;
                         }
@@ -84,9 +87,10 @@ namespace Elosta
                     {
                         if (t.fingerId == stickId) { stickId = -1; move = Vector2.zero; if (hud != null) hud.st.stick_on = false; }
                         if (t.fingerId == lookId) lookId = -1;
-                        if (t.fingerId == btnId)
+                        if (t.fingerId == btnId) btnId = -1;
+                        if (t.fingerId == runId)
                         {
-                            btnId = -1;
+                            runId = -1;
                             // the run button is held: letting go of it is what stops the run
                             if (root != null && root.player != null) root.player.runToggle = false;
                         }
@@ -95,6 +99,7 @@ namespace Elosta
             }
             else
             {
+                runId = -1;
                 float kx = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
                 float ky = (Input.GetKey(KeyCode.S) ? 1f : 0f) - (Input.GetKey(KeyCode.W) ? 1f : 0f);
                 move = new Vector2(kx, ky);

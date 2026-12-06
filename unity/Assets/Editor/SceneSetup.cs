@@ -35,7 +35,11 @@ namespace Elosta
                 AnimationClip clip = null;
                 foreach (var a in AssetDatabase.LoadAllAssetsAtPath(path)) if (a is AnimationClip) { clip = (AnimationClip)a; break; }
                 if (clip == null) { Debug.LogWarning("SETUP missing clip " + n + " at " + path); continue; }
-                clip.wrapMode = WrapMode.Loop;
+                // his loop_mode: Idle, Walk and Run loop, the punch and the kick play once
+                bool loop = n == "Idle" || n == "Walk" || n == "Run";
+                var baked = BakeClip(clip, "Jg_" + n, loop, true);
+                if (baked != null) clip = baked;
+                else clip.wrapMode = WrapMode.Loop;
                 ctrl.AddMotion(clip);
                 var states = ctrl.layers[0].stateMachine.states;
                 states[states.Length - 1].state.name = n;
@@ -120,6 +124,53 @@ namespace Elosta
         }
 
 
+        static bool IsHipsPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            int k = path.LastIndexOf('/');
+            return (k >= 0 ? path.Substring(k + 1) : path).EndsWith("Hips");
+        }
+
+        // A saved copy of a take, made the way his _setup_anims (main.gd 1305-1311) makes every take:
+        // the Hips position keeps its height but its x and z are pinned to the first key. His mixamo
+        // walk carries the hips 1.68 m forward over one cycle and the run 3.44 m, so with root motion
+        // off the body slid ahead of the capsule and snapped back every loop: the broken walk and the
+        // run that looked backwards. Looping is set on the clip itself, because an Animator reads
+        // loopTime and not wrapMode; a clip made in code has loopTime off and freezes after one cycle.
+        static AnimationClip BakeClip(AnimationClip src, string assetName, bool loop, bool pinHips)
+        {
+            if (src == null) return null;
+            var dst = new AnimationClip { name = assetName, frameRate = src.frameRate };
+            int curves = 0, pinned = 0;
+            foreach (var b in AnimationUtility.GetCurveBindings(src))
+            {
+                var curve = AnimationUtility.GetEditorCurve(src, b);
+                if (curve == null) continue;
+                if (pinHips && curve.length > 0 && IsHipsPath(b.path)
+                    && (b.propertyName.EndsWith("Position.x") || b.propertyName.EndsWith("Position.z")))
+                {
+                    var keys = curve.keys;
+                    float v0 = keys[0].value;
+                    for (int k = 0; k < keys.Length; k++) { keys[k].value = v0; keys[k].inTangent = 0f; keys[k].outTangent = 0f; }
+                    curve.keys = keys;
+                    pinned++;
+                }
+                AnimationUtility.SetEditorCurve(dst, b, curve);
+                curves++;
+            }
+            var cs = AnimationUtility.GetAnimationClipSettings(dst);
+            cs.loopTime = loop;
+            AnimationUtility.SetAnimationClipSettings(dst, cs);
+            dst.wrapMode = loop ? WrapMode.Loop : WrapMode.Once;
+            string p = "Assets/Scenes/Clip_" + assetName + ".anim";
+            AssetDatabase.DeleteAsset(p);
+            AssetDatabase.CreateAsset(dst, p);
+            Debug.Log("SETUP bake " + assetName + " from " + src.name + " curves=" + curves + " hipsPinned=" + pinned
+                + " loop=" + loop + " len=" + dst.length.ToString("F2"));
+            return dst;
+        }
+
+
         // A model's own animation, straight out of its glb. It is a real asset, so an
         // AnimatorController can hold a reference to it and it survives the save.
         static AnimationClip OwnClip(string path, string name)
@@ -201,6 +252,11 @@ namespace Elosta
                 made++;
             }
             dst.wrapMode = WrapMode.Loop;
+            // an Animator loops by loopTime, which a clip made in code has off: without this the
+            // street walkers took one step and then slid along the pavement frozen mid-stride
+            var rs = AnimationUtility.GetAnimationClipSettings(dst);
+            rs.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(dst, rs);
             // A clip made in memory does not survive the controller asset being saved: the state ends
             // up with no motion and the character stands in bind pose. Every pedestrian built from
             // this path had that fault, which is why they walked with their arms out.
@@ -465,7 +521,7 @@ namespace Elosta
                     // the model's own take first: every crowd glb carries a Walk and a Run, and those
                     // are real assets, so the controller can keep them. The retarget of A_Walk is the
                     // fallback for the hero models whose only clip is one mixamo take.
-                    var ownWalk = OwnClip("Assets/Game/h/" + nm + ".glb", "Walk");
+                    var ownWalk = BakeClip(OwnClip("Assets/Game/h/" + nm + ".glb", "Walk"), nm + "_OwnWalk", true, true);
                     walkClips[nm] = ownWalk != null ? ownWalk : RetargetWalk(npc, nm);
                     Debug.Log("SETUP walkclip " + nm + " own=" + (ownWalk != null));
                 }
@@ -612,6 +668,8 @@ namespace Elosta
                 {
                     foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/Game/h/" + fn + ".glb"))
                         if (a is AnimationClip && a.name == "Walk") { fwalk = (AnimationClip)a; break; }
+                    // a saved, looping copy: the imported take's own loop flag is the importer's choice
+                    if (fwalk != null) fwalk = BakeClip(fwalk, "Tpl" + fn + "_Walk", true, true);
                 }
                 if (fwalk == null) fwalk = RetargetWalk(fo, fn);
                 if (fwalk != null)

@@ -13,29 +13,37 @@ namespace Elosta
         public Camera gameCam;
         public PlayerController player;
         GUIStyle st;
-        int rend, cols, frame;
-        string build = "b2";
+        int rend, cols;
+        // bumped with every device build, so a screenshot says which build is on the phone
+        string build = "b3";
+        string s = "";
+        float nextText, nextCount;
+        int frames;
+        float fpsT, fps;
 
-        void OnGUI()
+        // The text is rebuilt twice a second and the renderer count every five seconds, here and not
+        // in OnGUI: OnGUI runs for every GUI event (two or more a frame), and walking ~1,400
+        // renderers in it every 30 calls put a hitch into the frame rate it was measuring.
+        void Update()
         {
-            if (st == null)
-            {
-                st = new GUIStyle(GUI.skin.label);
-                st.fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.height * 0.022f));
-                st.normal.textColor = Color.white;
-                st.wordWrap = false;
-            }
+            frames++;
+            fpsT += Time.unscaledDeltaTime;
+            if (fpsT >= 0.5f) { fps = frames / fpsT; frames = 0; fpsT = 0f; }
+            if (Time.unscaledTime < nextText) return;
+            nextText = Time.unscaledTime + 0.5f;
             var cam = gameCam != null ? gameCam : Camera.main;
-            if (frame++ % 30 == 0)
+            if (Time.unscaledTime >= nextCount)
             {
+                nextCount = Time.unscaledTime + 5f;
                 rend = 0;
                 foreach (var r in Object.FindObjectsOfType<Renderer>()) if (r.enabled && r.gameObject.activeInHierarchy) rend++;
                 cols = Object.FindObjectsOfType<Collider>().Length;
             }
             Vector3 pp = player != null && player.model != null ? player.model.position : Vector3.zero;
             float py = player != null && player.transform != null ? player.transform.position.y : 0f;
-            string s =
-                "DIAG " + build + " " + SystemInfo.graphicsDeviceType + " " + QualitySettings.activeColorSpace + " " + Screen.width + "x" + Screen.height + " fps " + (1f / Mathf.Max(0.0001f, Time.smoothDeltaTime)).ToString("F0") + "\n"
+            s =
+                "DIAG " + build + " " + SystemInfo.graphicsDeviceType + " " + QualitySettings.activeColorSpace + " " + Screen.width + "x" + Screen.height
+                + " fps " + fps.ToString("F0") + " cap " + Application.targetFrameRate + " q " + QualitySettings.names[QualitySettings.GetQualityLevel()] + "\n"
                 + "cam " + (cam != null ? cam.transform.position.ToString("F1") : "none") + " hdr " + (cam != null && cam.allowHDR)
                 + " msaa " + (cam != null && cam.allowMSAA) + " postfx " + (cam != null && cam.GetComponent<PostFX>() != null && cam.GetComponent<PostFX>().enabled) + "\n"
                 + "player y " + py.ToString("F2") + " model " + pp.ToString("F2") + " ground " + (player != null && player.Grounded)
@@ -44,6 +52,18 @@ namespace Elosta
                 + "amb " + RenderSettings.ambientMode + " sky " + RenderSettings.ambientSkyColor.ToString("F2") + " eq " + RenderSettings.ambientEquatorColor.ToString("F2") + " gnd " + RenderSettings.ambientGroundColor.ToString("F2") + "\n"
                 + "fog " + RenderSettings.fog + " " + RenderSettings.fogMode + " " + RenderSettings.fogDensity.ToString("F4")
                 + " renderers " + rend + " colliders " + cols + " cars " + Car.All.Count;
+        }
+
+        void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (st == null)
+            {
+                st = new GUIStyle(GUI.skin.label);
+                st.fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.height * 0.022f));
+                st.normal.textColor = Color.white;
+                st.wordWrap = false;
+            }
             float lh = st.fontSize * 1.25f;
             float h = lh * 7f;
             float w = Screen.width * 0.62f;
