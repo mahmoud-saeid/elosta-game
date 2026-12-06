@@ -443,8 +443,8 @@ public static class WorldBuilder
         }
         else Debug.LogWarning("TREE no ficus source or no tree bases: bases=" + treeBases.Count);
 
-        // Fallen ficus leaves: two scattered patches on the pavement under every street tree and
-        // one in the gutter beside the kerb, where the wind leaves them. Flat cut-out quads with a
+        // Fallen ficus leaves: three scattered patches on the pavement under every street tree and
+        // two in the gutter beside the kerb, where the wind leaves them. Flat cut-out quads with a
         // generated leaf texture (leaves_scatter.png: dry yellow, brown and faded green, thick in
         // the middle and thin at the edge so a patch has no visible square). They take the sun's
         // shadows but cast none, and are batched with the street.
@@ -474,14 +474,14 @@ public static class WorldBuilder
             foreach (var tb in treeBases)
             {
                 float sx = tb.x >= 0f ? 1f : -1f;
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < 5; k++)
                 {
-                    bool gutter = k == 2;
-                    float size = gutter ? R(0.9f, 1.3f) : R(1.5f, 2.4f);
+                    bool gutter = k >= 3;
+                    float size = gutter ? R(1.0f, 1.5f) : R(2.0f, 3.0f);
                     // pavement runs 6 to 9 m out at 0.16 m; the gutter is the road just inside it
                     float x = gutter ? sx * R(5.35f, 5.6f) : sx * Mathf.Clamp(Mathf.Abs(tb.x) + R(-0.7f, 1.2f), 6.1f + size * 0.25f, 8.8f - size * 0.25f);
                     float y = gutter ? 0.012f : 0.168f;
-                    float z = tb.z + R(-1.8f, 1.8f);
+                    float z = tb.z + (gutter ? R(-4f, 4f) : R(-2.2f, 2.2f));
                     var lg = new GameObject("leaves_" + nLeaf);
                     lg.transform.SetParent(leafRoot.transform, false);
                     lg.transform.position = new Vector3(x, y, z);
