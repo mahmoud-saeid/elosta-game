@@ -1159,7 +1159,7 @@ namespace Elosta
                             mt.rotation = Quaternion.Euler(0f, 90f, 0f);
                             mt.localPosition = lp0 + new Vector3(0f, -0.10f, 0f);
                             sitClip.SampleAnimation(pan.gameObject, 2f);
-                            rigT.position = new Vector3(10.2f, 1.7f, -25.6f);
+                            rigT.position = new Vector3(3.6f, 1.8f, -25.4f);
                             rigT.LookAt(new Vector3(7.0f, 0.8f, -28.2f));
                             WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_cafe.png", 640, 360);
                             mt.localPosition = lp0; mt.rotation = lr0;

@@ -191,7 +191,7 @@ namespace Elosta
             l.type = LightType.Point;
             l.color = new Color(1f, 0.62f, 0.25f);
             l.range = 26f;
-            l.intensity = 6f;
+            l.intensity = 4f;
             l.shadows = LightShadows.None;
             var fl = lg.AddComponent<FxLife>();
             fl.life = 0.7f; fl.light = l; fl.light0 = l.intensity;
