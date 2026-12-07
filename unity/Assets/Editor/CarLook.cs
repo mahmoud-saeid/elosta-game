@@ -103,9 +103,10 @@ namespace Elosta
             {
                 var a = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = a.GetComponent<MeshFilter>().sharedMesh; Object.DestroyImmediate(a);
                 var b = GameObject.CreatePrimitive(PrimitiveType.Cube); cube = b.GetComponent<MeshFilter>().sharedMesh; Object.DestroyImmediate(b);
-                rimMat = Std(new Color(0.78f, 0.79f, 0.8f), 0.82f, 0.95f);
-                rimDark = Std(new Color(0.05f, 0.05f, 0.055f), 0.4f, 0.2f);
-                rimHub = Std(new Color(0.6f, 0.6f, 0.62f), 0.75f, 0.9f);
+                // bright enough to read as silver even where the reflection probe has little to give
+                rimMat = Std(new Color(0.88f, 0.89f, 0.9f), 0.78f, 0.55f);
+                rimDark = Std(new Color(0.12f, 0.12f, 0.13f), 0.4f, 0.2f);
+                rimHub = Std(new Color(0.75f, 0.75f, 0.77f), 0.75f, 0.6f);
             }
             var rs = car.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return;
