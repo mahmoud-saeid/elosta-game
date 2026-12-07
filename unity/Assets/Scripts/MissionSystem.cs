@@ -390,7 +390,7 @@ namespace Elosta
                 if (driving && Vector3.Distance(bus.transform.position, to) < 6f && spd < 4f)
                 {
                     int got = Mathf.RoundToInt(fare);
-                    root.cash += got;
+                    root.cash += got; Sfx.Cash();
                     meterOn = false;
                     p.SetActive(true);
                     p.transform.position = to + new Vector3(1.4f, 0.16f, 0f);
@@ -1442,7 +1442,7 @@ namespace Elosta
         {
             if (state != "active" && state != "choice") return;
             int i = cur;
-            if (root != null) root.cash += pay;
+            if (root != null) root.cash += pay; Sfx.Cash();
             missionIdx = Mathf.Max(missionIdx, i + 1);
             if (root != null) root.SaveGame();   // his succeed(): m.save_game()
             state = "success";

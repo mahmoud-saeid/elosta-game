@@ -348,7 +348,7 @@ namespace Elosta
         // ---- per frame --------------------------------------------------------------------------
         void CombatUpdate(float dt)
         {
-            if (pickups.Count == 0) SpawnPickups();
+            if (pickups.Count == 0) { SpawnPickups(); BuildGunShop(); }
             SpawnOuter();
             pickupSpin += dt;
             foreach (var p in pickups)

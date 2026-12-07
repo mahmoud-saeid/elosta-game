@@ -31,6 +31,8 @@ namespace Elosta
         readonly Dictionary<Npc, float> npcBark = new Dictionary<Npc, float>();
 
         public static bool MusicOn = true;
+        // the till: purchases, wages, deliveries paid
+        public static void Cash() { if (I != null && Camera.main != null) Shot("cash", Camera.main.transform.position, -6f, 50f); }
         public static float Lin(float db) { return db <= -79f ? 0f : Mathf.Pow(10f, db / 20f); }
 
         void Awake()

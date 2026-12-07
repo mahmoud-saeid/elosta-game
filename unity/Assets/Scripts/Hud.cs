@@ -27,6 +27,17 @@ public class HudState
     // the phone, from main.gd
     // the delivery order under way (hud.gd job panels)
     public string j_label = "";
+    // the gun shop counter and the arrested / knocked-out screen (HudShop.cs)
+    public bool shop_open;
+    public float shop_t;
+    public int shop_cash;
+    public string shop_owned = "";
+    public int shop_ammo;
+    public string shop_note = "";
+    public float shop_note_t;
+    public string over_kind = "";
+    public float over_t;
+    public string[] over_lines;
     // the weapon in his hand, shown under the cash
     public string weapon = "";
     public bool weapon_gun;
@@ -271,6 +282,8 @@ public partial class Hud : MonoBehaviour
             Star(m2, s.x - 40 - i * 52, 52, rr, on ? C(1f, 0.85f, 0.1f) : C(1, 1, 1, 0.28f));
         }
 
+        DrawRadar(m2, s);
+
         TopBox(m2, 68, 30);
         m2.Rect(26, 74, 252f * Mathf.Clamp(m.health / 100f, 0f, 1f), 18, C(0.85f, 0.2f, 0.15f));
         m2.RectOutline(26, 74, 252, 18, 1.5f, C(0, 0, 0, 0.35f));
@@ -418,7 +431,7 @@ public partial class Hud : MonoBehaviour
             m2.Text(s.x * 0.5f - ww * 0.5f + 22, s.y - 357, m.msg, 24, C(1, 1, 1), 2, ww - 44);
         }
 
-        if (m.dead_t > 0f)
+        if (m.dead_t > 0f && string.IsNullOrEmpty(m.over_kind))
         {
             m2.Rect(0, 0, s.x, s.y, C(0.3f, 0, 0, 0.6f));
             m2.Text(0, s.y / 2f, "مُتّ!", 80, C(1, 0.3f, 0.2f), 1, s.x);
@@ -426,6 +439,8 @@ public partial class Hud : MonoBehaviour
 
         // the scene cut his missions.gd fades through
         if (m.m_fade > 0f) m2.Rect(0, 0, s.x, s.y, C(0f, 0f, 0f, Mathf.Clamp01(m.m_fade)));
+        if (m.shop_open) DrawShop(m2, s);
+        if (!string.IsNullOrEmpty(m.over_kind)) DrawOver(m2, s);
     }
 
 }

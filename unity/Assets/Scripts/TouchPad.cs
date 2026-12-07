@@ -42,6 +42,12 @@ namespace Elosta
                             if (root != null) root.MenuAction(hud.MenuTap(p));
                             continue;
                         }
+                        if (hud != null && hud.st.shop_open)
+                        {
+                            if (root != null) root.ShopAction(hud.ShopTap(p));
+                            continue;
+                        }
+                        if (hud != null && !string.IsNullOrEmpty(hud.st.over_kind)) continue;
                         // his tap(): the mission choice and fail buttons take a direct tap
                         if (root != null && root.missions != null && hud != null && root.missions.Tap(hud.ToCanvas(p)))
                             continue;
@@ -114,6 +120,7 @@ namespace Elosta
                 if (Input.GetKeyDown(KeyCode.Space) && hud != null && hud.st.title_on && root != null) root.MenuAction("continue");
                 if (Input.GetKeyDown(KeyCode.Escape) && root != null) root.OpenMenu();
                 if (hud != null && hud.st.title_on && Input.GetMouseButtonDown(0) && root != null) root.MenuAction(hud.MenuTap(Input.mousePosition));
+                if (hud != null && hud.st.shop_open && Input.GetMouseButtonDown(0) && root != null) root.ShopAction(hud.ShopTap(Input.mousePosition));
             }
         }
     }

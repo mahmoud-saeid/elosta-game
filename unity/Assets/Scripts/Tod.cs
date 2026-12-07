@@ -100,14 +100,17 @@ namespace Elosta
                 var cDusk = new Color(1f, 0.55f, 0.26f);
                 var cNight = new Color(0.55f, 0.66f, 0.92f);
                 sun.color = Color.Lerp(Color.Lerp(cDay, cDusk, dusk), cNight, night);
-                sun.intensity = Mathf.Lerp(0.26f, 0.88f, day) * sunGain;
+                sun.intensity = Mathf.Lerp(0.34f, 0.88f, day) * sunGain;
             }
 
             RenderSettings.ambientIntensity = Mathf.Lerp(0.50f, 0.66f, day) * ambientGain;
             if (trilight)
             {
                 float ai = RenderSettings.ambientIntensity;
-                float nm = Mathf.Lerp(1f, 0.30f, night);
+                // his night took the bounce light down to 30 %, which on a phone is black. A city
+                // night is lit from below by the street, so it keeps 58 % with a cool moonlit cast;
+                // the lamps and shops (NightLights) add the warm light on top.
+                float nm = Mathf.Lerp(1f, 0.58f, night);
                 var nt = Color.Lerp(Color.white, new Color(0.55f, 0.68f, 1f), night);
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
                 RenderSettings.ambientSkyColor = ambSky * (ai * nm) * nt;
@@ -139,10 +142,14 @@ namespace Elosta
                 RefreshProbe();
             }
 
+            var nl = GetComponent<NightLights>();
+            if (nl == null) nl = gameObject.AddComponent<NightLights>();
+            nl.Set(night);
+
             for (int i = 0; i < lamps.Count && i < lampBase.Count; i++)
             {
                 if (lamps[i] == null) continue;
-                lamps[i].intensity = Mathf.Lerp(0f, lampBase[i], Mathf.Clamp01(1f - day * 1.6f));
+                lamps[i].intensity = Mathf.Lerp(0f, lampBase[i] * 1.5f, Mathf.Clamp01(1f - day * 1.6f));
             }
         }
     }

@@ -1321,6 +1321,39 @@ namespace Elosta
                         Debug.Log("SETUP boom frame");
                     }
 
+                    // the HUD by day: the radar, the gun shop counter, the arrested screen
+                    {
+                        hud.root = root;
+                        var hs = hud.st;
+                        hs.title_on = false;
+                        hs.mode = "foot";
+                        hs.health = 80f; hs.cash = 640; hs.stars = 2;
+                        hs.weapon = "شومة";
+                        playerGo.transform.position = new Vector3(-2f, 0.05f, -20f);
+                        rigT.position = new Vector3(-2f, 3.0f, -26f);
+                        rigT.LookAt(new Vector3(-2f, 1.4f, -12f));
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_radar.png", 1280, 720);
+                        hs.shop_open = true; hs.shop_t = 1f; hs.shop_cash = 640; hs.shop_owned = "club"; hs.shop_ammo = 0;
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shop.png", 1280, 720);
+                        hs.shop_open = false;
+                        hs.over_kind = "busted"; hs.over_t = 2.6f; hs.over_lines = new[] { "دفعت غرامة ٣٢٠ ج", "السلاح اتصادر" };
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_busted.png", 1280, 720);
+                        hs.over_kind = "";
+                        hs.weapon = "";
+                        Debug.Log("SETUP hud frames");
+                    }
+                    // the avenue at midnight: lamp pools, shop light, lit signs and windows
+                    if (todC != null)
+                    {
+                        todC.tod = 0.0f; todC.fixedTod = true; todC.Apply();
+                        rigT.position = new Vector3(1.5f, 2.8f, -34f);
+                        rigT.LookAt(new Vector3(-0.5f, 1.6f, -10f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_street.png", 640, 360);
+                        rigT.position = new Vector3(-20f, 4f, 95f);
+                        rigT.LookAt(new Vector3(-60f, 6f, 76f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_outer.png", 640, 360);
+                        Debug.Log("SETUP night frames");
+                    }
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
                     ms.SpawnWeddingForShot();

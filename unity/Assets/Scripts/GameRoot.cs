@@ -85,14 +85,14 @@ namespace Elosta
             if (kind == "tea")
             {
                 if (cash < 10f) { Toast("مفيش فلوس كفاية"); return; }
-                cash -= 10f;
+                cash -= 10f; Sfx.Cash();
                 player.health = Mathf.Min(100f, player.health + 5f);
                 Toast("شاي سخن، الصحة +5");
             }
             else
             {
                 if (cash < 25f) { Toast("مفيش فلوس كفاية"); return; }
-                cash -= 25f;
+                cash -= 25f; Sfx.Cash();
                 player.health = Mathf.Min(100f, player.health + 8f);
                 Fx.Shisha(new Vector3(CafeTable.x, 0.95f, seatIdx >= 0 ? Seats[seatIdx].z : CafeTable.z));
                 Toast("شيشة تفاحتين، الصحة +8");
@@ -184,7 +184,7 @@ namespace Elosta
             }
             if (d < 5f)
             {
-                cash += j.pay;
+                cash += j.pay; Sfx.Cash();
                 jobI++;
                 if (jobI >= JobChain.Length)
                 {
@@ -445,7 +445,7 @@ namespace Elosta
             return best;
         }
         public float fightT;
-        float deadT, arrestT;
+
 
         // the phone, from main.gd
         public bool phoneOpen;
@@ -544,6 +544,8 @@ namespace Elosta
                 QualitySettings.shadowDistance = 25f;
             }
             else QualitySettings.shadows = ShadowQuality.Disable;
+            // real lamp light near the player on the better settings (the drawn light does the rest)
+            QualitySettings.pixelLightCount = gfxLevel == 2 ? 4 : (gfxLevel == 1 ? 2 : 0);
             float f = gfxLevel == 2 ? 1f : (gfxLevel == 1 ? 0.85f : 0.7f);
             if (Application.isMobilePlatform && nativeW > 0)
                 Screen.SetResolution(Mathf.RoundToInt(nativeW * f), Mathf.RoundToInt(nativeH * f), true);
@@ -567,7 +569,8 @@ namespace Elosta
 
         public void OpenMenu()
         {
-            if (hud == null || hud.st.title_on) return;
+            if (hud == null || hud.st.title_on || !string.IsNullOrEmpty(overKind)) return;
+            hud.st.shop_open = false;
             menuPaused = true;
             hitstopOn = false;
             Time.timeScale = 0f;
@@ -832,16 +835,8 @@ namespace Elosta
                     if (ns != stars) { stars = ns; st.stars_flash_t = 0.4f; }
                 }
             }
-            if (deadT > 0f)
-            {
-                deadT -= Time.deltaTime;
-                if (deadT <= 0f) Respawn();
-            }
-            if (arrestT > 0f)
-            {
-                arrestT -= Time.deltaTime;
-                if (arrestT <= 0f) Respawn();
-            }
+            OverUpdate();
+            if (st.shop_open) { st.shop_t += Time.unscaledDeltaTime; if (st.shop_note_t > 0f) st.shop_note_t -= Time.unscaledDeltaTime; }
             if (st.msg_t > 0f) st.msg_t -= Time.deltaTime;
             if (st.stars_flash_t > 0f) st.stars_flash_t -= Time.deltaTime;
             if (st.title_on) MenuUpdate();
@@ -889,6 +884,7 @@ namespace Elosta
                     else if (promptKind == "sit") SitDown(promptSeat);
                     else if (promptKind == "job") JobStart();
                     else if (promptKind == "weapon") TakePickup(promptSeat);
+                    else if (promptKind == "shop") OpenShop();
                     else if (promptKind == "pharm" || promptKind == "food") VenueAction(promptKind);
                     else if (promptCar != null) EnterCar(promptCar);
                     break;
@@ -1017,6 +1013,7 @@ namespace Elosta
             }
             string mp = missions != null ? missions.PromptFor(pp) : "";
             if (mp != "") { hud.st.prompt = mp; promptKind = "mission"; return; }
+            if (Flat(GunShopPos, pp) < 2.2f) { hud.st.prompt = "محل السلاح"; promptKind = "shop"; return; }
             int wp = NearPickup(pp);
             if (wp >= 0) { hud.st.prompt = "خد " + WeaponName(pickups[wp].kind); promptKind = "weapon"; promptSeat = wp; return; }
             if (jobStage == 0 && Flat(JobGiver, pp) < 3.2f) { hud.st.prompt = "خد أوردر التوصيل"; promptKind = "job"; return; }
@@ -1046,26 +1043,26 @@ namespace Elosta
                 case "mech_fix":
                     if (driveCar == null) return;
                     if (cash < 40f) { Toast("الميكانيكي عايز 40 ج"); return; }
-                    cash -= 40f;
+                    cash -= 40f; Sfx.Cash();
                     driveCar.hp = 100f;
                     Toast("الميكانيكي صلّح العربية");
                     SaveGame();
                     return;
                 case "up_engine":
                     if (cash < 300f) { Toast("الموتور بـ ٣٠٠ ج ومعاكش"); return; }
-                    cash -= 300f; upEngine = 1f;
+                    cash -= 300f; upEngine = 1f; Sfx.Cash();
                     Toast("الموتور اتظبط — سحب وسرعة أعلى");
                     SaveGame();
                     return;
                 case "up_tyres":
                     if (cash < 200f) { Toast("الكاوتش بـ ٢٠٠ ج"); return; }
-                    cash -= 200f; upTyres = 1f;
+                    cash -= 200f; upTyres = 1f; Sfx.Cash();
                     Toast("كاوتش جديد — تحكم أحسن");
                     SaveGame();
                     return;
                 case "up_paint":
                     if (cash < 150f) { Toast("الرش بـ ١٥٠ ج"); return; }
-                    cash -= 150f; upPaint = 1f;
+                    cash -= 150f; upPaint = 1f; Sfx.Cash();
                     var pc = NearestCar();
                     if (pc != null) MissionSystem.PaintBody(pc.gameObject, UpCol);
                     Toast("رشيت العربية");
@@ -1076,7 +1073,7 @@ namespace Elosta
                     else if (cash < 60f) Toast("العلاج بـ 60 ج ومعاكش");
                     else
                     {
-                        cash -= 60f;
+                        cash -= 60f; Sfx.Cash();
                         player.health = Mathf.Min(100f, player.health + 60f);
                         Toast("اشتريت علاج، الصحة +60");
                         SaveGame();
@@ -1087,7 +1084,7 @@ namespace Elosta
                     else if (cash < 15f) Toast("الساندوتش بـ 15 ج");
                     else
                     {
-                        cash -= 15f;
+                        cash -= 15f; Sfx.Cash();
                         player.health = Mathf.Min(100f, player.health + 25f);
                         Toast("فول وطعمية، الصحة +25");
                         SaveGame();
@@ -1501,7 +1498,7 @@ namespace Elosta
             stars = Mathf.Min(5, Mathf.CeilToInt(heat));
             Narration.Raise("heat_rose", "heat_rose");
             int g = Random.Range(15, 46);
-            cash += g;
+            cash += g; Sfx.Cash();
             Toast("وقّعته! لقيت " + g + " ج");
         }
 
@@ -1512,7 +1509,7 @@ namespace Elosta
             if (player.health > 0f) return;
             player.health = 0f;
             if (stars > 0) BeginArrest();
-            else { player.dead = true; deadT = 3.5f; Toast("مات! استنى شوية"); }
+            else { player.dead = true; StartOver("wasted"); }
         }
 
         public void BeginArrest()
@@ -1520,8 +1517,7 @@ namespace Elosta
             if (player == null || player.arrested) return;
             player.arrested = true;
             Narration.Raise("arrest", "arrest");
-            arrestT = 4f;
-            Toast("اتقبض عليك");
+            StartOver("busted");
         }
 
         void Respawn()

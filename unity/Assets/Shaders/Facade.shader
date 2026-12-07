@@ -36,6 +36,8 @@ Shader "Game/Facade"
         float _Floor;
         float _Bay;
         float _Glossiness;
+        // 0 by day, 1 at night (Tod / NightLights): about half the windows and the shops light up
+        float _GameNight;
 
         struct Input
         {
@@ -70,6 +72,7 @@ Shader "Game/Facade"
             float3 wall = lerp(float3(1.0, 1.0, 1.0), tex, _TexStrength) * _Color.rgb;
             float3 alb = wall;
             float smooth = _Glossiness;
+            float3 emit = float3(0.0, 0.0, 0.0);
 
             if (an.y < 0.5)
             {
@@ -100,6 +103,11 @@ Shader "Game/Facade"
                     alb = lerp(alb, wall * 1.12, saturate(sur));
                     alb = lerp(alb, pane, win);
                     smooth = lerp(smooth, 0.55, win * (1.0 - shutMask));
+                    // at night a lamp behind about half the windows, warm or the blue of a TV;
+                    // closed shutters let a little through their slats
+                    float lit = step(0.48, frac(h * 13.7));
+                    float3 lampCol = lerp(float3(1.0, 0.72, 0.38), float3(0.55, 0.65, 0.95), step(0.88, frac(h * 31.1)));
+                    emit += lampCol * win * lit * lerp(1.0, 0.25, shutMask) * (0.9 + 0.6 * frac(h * 5.3)) * _GameNight;
                     // the floor slab line
                     alb *= 1.0 - 0.18 * band(f.y, 0.0, 0.035, e);
                 }
@@ -109,10 +117,14 @@ Shader "Game/Facade"
                     float door = band(f.x, 0.10, 0.90, e) * band(f.y, 0.0, 0.80, e);
                     float ribs = 0.88 + 0.12 * step(0.5, frac(v * 6.0));
                     alb = lerp(alb * 0.92, float3(0.40, 0.40, 0.42) * ribs, door);
+                    // most shops stay open into the night
+                    float open = step(0.3, hash21(float2(floor(u / _Bay), side * 3.0)));
+                    emit += float3(1.0, 0.82, 0.55) * door * open * 0.7 * _GameNight * band(f.y, 0.05, 0.75, e);
                 }
             }
 
             o.Albedo = alb;
+            o.Emission = emit;
             o.Metallic = 0.0;
             o.Smoothness = smooth;
             o.Alpha = 1.0;

@@ -64,6 +64,8 @@ namespace Elosta
                 }
                 localCenter = (mn + mx) * 0.5f;
                 ext = (mx - mn) * 0.5f;
+                if (NightLights.I != null) NightLights.I.AddCarLights(this, localCenter, ext);
+                else pendingLights = true;
                 if (GetComponent<Collider>() == null)
                 {
                     body = gameObject.AddComponent<BoxCollider>();
@@ -75,6 +77,7 @@ namespace Elosta
 
         BoxCollider body;
         float laneX = float.NaN, cur, blockedT;
+        bool pendingLights;
         bool passing;
 
         // metres of free road ahead of 'from' along 'fwd' in a 2 m wide lane at x = lane, bumper
@@ -125,6 +128,7 @@ namespace Elosta
                 foot = walker != null && walker.mode == "foot";
                 body.enabled = foot;
             }
+            if (pendingLights && NightLights.I != null) { pendingLights = false; NightLights.I.AddCarLights(this, localCenter, ext); }
             if (parked || external) return;
             float dt = Time.deltaTime;
             Vector3 p = transform.position;
