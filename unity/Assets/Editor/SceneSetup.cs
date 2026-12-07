@@ -536,6 +536,7 @@ namespace Elosta
                 }
                 var carC = car.AddComponent<Car>();
                 carC.dir = dir;
+                CarLook.Apply(car);
                 DriverSeat.Seat(car, kinds[i], i);
                 Debug.Log("SETUP car " + kinds[i] + " dir " + dir + " renderers " + carRends.Length);
             }
@@ -781,6 +782,7 @@ namespace Elosta
                     sy = -60f - sb.min.y;
                 }
                 sedanTpl.transform.position = new Vector3(0f, sy, 0f);
+                CarLook.Apply(sedanTpl);
                 DriverSeat.Seat(sedanTpl, "sedan", 3);
                 sedanTpl.SetActive(false);
                 Debug.Log("SETUP sedan template ready");
@@ -801,6 +803,7 @@ namespace Elosta
                     hy = -60f - hb.min.y;
                 }
                 hatchTpl.transform.position = new Vector3(0f, hy, 0f);
+                CarLook.Apply(hatchTpl);
                 DriverSeat.Seat(hatchTpl, "hatch", 2);
                 hatchTpl.SetActive(false);
                 Debug.Log("SETUP hatch template ready");
@@ -830,6 +833,7 @@ namespace Elosta
                     by = -60f - bb.min.y;
                 }
                 busTpl.transform.position = new Vector3(0f, by, 0f);
+                CarLook.Apply(busTpl);
                 DriverSeat.Seat(busTpl, "microbus", 2);
                 busTpl.SetActive(false);
                 Debug.Log("SETUP bus template ready");
@@ -961,6 +965,7 @@ namespace Elosta
                     y0 = -60f - b.min.y;
                 }
                 tpl.transform.position = new Vector3(0f, y0, 0f);
+                CarLook.Apply(tpl);
                 DriverSeat.Seat(tpl, "police", 1);
                 tpl.SetActive(false);
                 root.copTemplate = tpl;
@@ -1204,6 +1209,13 @@ namespace Elosta
                         }
                         else Debug.LogWarning("SETUP cafe frame skipped clip=" + (sitClip != null) + " anim=" + (pan != null));
                     }
+                    // a car close up by day: paint, glass, lamps, wheels
+                    rigT.position = new Vector3(5.4f, 1.25f, 43.2f);
+                    rigT.LookAt(new Vector3(2.6f, 0.75f, 38.4f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_car.png", 640, 360);
+                    rigT.position = new Vector3(-0.2f, 1.4f, 9.5f);
+                    rigT.LookAt(new Vector3(2.6f, 0.9f, 6.2f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_car_b.png", 640, 360);
                     // drivers at the wheel: the first taxi and the microbus, from the kerb side
                     foreach (var dcar in Object.FindObjectsOfType<Car>())
                     {
