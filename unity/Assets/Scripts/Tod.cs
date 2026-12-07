@@ -108,9 +108,9 @@ namespace Elosta
             {
                 float ai = RenderSettings.ambientIntensity;
                 // his night took the bounce light down to 30 %, which on a phone is black. A city
-                // night is lit from below by the street, so it keeps 58 % with a cool moonlit cast;
+                // night is lit from below by the street, so it keeps 72 % with a cool moonlit cast;
                 // the lamps and shops (NightLights) add the warm light on top.
-                float nm = Mathf.Lerp(1f, 0.58f, night);
+                float nm = Mathf.Lerp(1f, 0.72f, night);
                 var nt = Color.Lerp(Color.white, new Color(0.55f, 0.68f, 1f), night);
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
                 RenderSettings.ambientSkyColor = ambSky * (ai * nm) * nt;

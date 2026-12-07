@@ -1321,6 +1321,19 @@ namespace Elosta
                         Debug.Log("SETUP boom frame");
                     }
 
+                    // the avenue at midnight: lamp pools, shop light, lit signs and windows
+                    if (todC != null)
+                    {
+                        todC.tod = 0.0f; todC.fixedTod = true; todC.Apply();
+                        rigT.position = new Vector3(1.5f, 2.8f, -34f);
+                        rigT.LookAt(new Vector3(-0.5f, 1.6f, -10f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_street.png", 640, 360);
+                        rigT.position = new Vector3(-20f, 4f, 95f);
+                        rigT.LookAt(new Vector3(-60f, 6f, 76f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_outer.png", 640, 360);
+                        Debug.Log("SETUP night frames");
+                        todC.tod = 0.4f; todC.Apply();
+                    }
                     // the HUD by day: the radar, the gun shop counter, the arrested screen
                     {
                         hud.root = root;
@@ -1341,18 +1354,6 @@ namespace Elosta
                         hs.over_kind = "";
                         hs.weapon = "";
                         Debug.Log("SETUP hud frames");
-                    }
-                    // the avenue at midnight: lamp pools, shop light, lit signs and windows
-                    if (todC != null)
-                    {
-                        todC.tod = 0.0f; todC.fixedTod = true; todC.Apply();
-                        rigT.position = new Vector3(1.5f, 2.8f, -34f);
-                        rigT.LookAt(new Vector3(-0.5f, 1.6f, -10f));
-                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_street.png", 640, 360);
-                        rigT.position = new Vector3(-20f, 4f, 95f);
-                        rigT.LookAt(new Vector3(-60f, 6f, 76f));
-                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_outer.png", 640, 360);
-                        Debug.Log("SETUP night frames");
                     }
                     ms.BuildZoneForShot(4);
                     if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }

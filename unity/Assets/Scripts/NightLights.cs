@@ -17,7 +17,7 @@ namespace Elosta
         public static NightLights I;
         public float night;
         bool built;
-        Material poolMat, haloMat, shopMat, headMat, headPoolMat, tailMat;
+        Material poolMat, haloMat, shopMat, headMat, headPoolMat, tailMat, roadMat;
         readonly List<Transform> halos = new List<Transform>();
         readonly List<Material> signMats = new List<Material>();
         readonly List<Material> shopTexMats = new List<Material>();
@@ -72,7 +72,7 @@ namespace Elosta
         void Build()
         {
             built = true;
-            poolMat = NewAdd(); haloMat = NewAdd(); shopMat = NewAdd();
+            poolMat = NewAdd(); haloMat = NewAdd(); shopMat = NewAdd(); roadMat = NewAdd();
             headMat = NewAdd(); headPoolMat = NewAdd(); tailMat = NewAdd();
             var root = new GameObject("NightLights").transform;
             haloRoot = root;
@@ -91,6 +91,10 @@ namespace Elosta
                 h.transform.localScale = Vector3.one * 1.6f;
                 halos.Add(h.transform);
             }
+            // the avenue's road lit end to end, the way a lamp-lined Cairo street reads at night
+            for (float z = -68f; z <= 68f; z += 9f)
+                foreach (float lx in new[] { -2.6f, 2.6f })
+                    Pool(root, new Vector3(lx, 0.045f, z + (lx > 0f ? 4.5f : 0f)), 7.5f, 11f, roadMat);
             // shop light spilling onto both pavements of the avenue
             for (float z = -66f; z <= 66f; z += 8.5f)
                 foreach (float sx in new[] { -1f, 1f })
@@ -170,9 +174,10 @@ namespace Elosta
             if (!built) return;
             // the lamps come up as the light goes, a touch before full dark
             float k = Mathf.Clamp01(n * 1.6f);
-            poolMat.color = new Color(LampCol.r, LampCol.g, LampCol.b, 0.42f * k);
+            poolMat.color = new Color(LampCol.r, LampCol.g, LampCol.b, 0.6f * k);
+            roadMat.color = new Color(LampCol.r, LampCol.g, LampCol.b, 0.26f * k);
             haloMat.color = new Color(LampCol.r, LampCol.g, LampCol.b, 0.9f * k);
-            shopMat.color = new Color(ShopCol.r, ShopCol.g, ShopCol.b, 0.30f * k);
+            shopMat.color = new Color(ShopCol.r, ShopCol.g, ShopCol.b, 0.42f * k);
             headMat.color = new Color(1f, 0.96f, 0.86f, 1f * k);
             headPoolMat.color = new Color(1f, 0.93f, 0.78f, 0.30f * k);
             tailMat.color = new Color(1f, 0.1f, 0.06f, 0.95f * k);
