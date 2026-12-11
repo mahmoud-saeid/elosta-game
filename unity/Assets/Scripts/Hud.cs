@@ -13,6 +13,10 @@ public class HudState
     public string msg = "";
     public float msg_t = 0f;
     public string msg_label = "";
+    // red at the screen's edges when he is hit, and a slow pulse when he is nearly done
+    public float hurt_t;
+    // the sprint's breath: 1 full, shown under the health bar only while it is not full
+    public float stamina = 1f;
     public bool title_on = false;
     public bool stick_on = false;
     public Vector2 stick_origin = Vector2.zero;
@@ -56,6 +60,7 @@ public class HudState
     public bool menu_paused;
     public bool menu_music = true;
     public bool menu_sound = true;
+    public bool menu_vib = true;
     public bool menu_confirm_reset;
     public int menu_gfx = 2;
     public int menu_mission_idx;
@@ -424,6 +429,11 @@ public partial class Hud : MonoBehaviour
             m2.Text(s.x / 2f - 190, s.y - 217, m.prompt, 28, C(1, 0.9f, 0.5f), 1, 380);
         }
 
+        DrawHurt(m2, s);
+        if (m.stamina < 0.995f && m.mode == "foot")
+        {
+            m2.Rect(26, 100, 232 * Mathf.Clamp01(m.stamina), 4, m.stamina < 0.25f ? C(1f, 0.5f, 0.3f) : C(1f, 0.86f, 0.35f));
+        }
         if (m.msg_t > 0f && !string.IsNullOrEmpty(m.msg)) DrawToast(m2, s);
 
         if (m.dead_t > 0f && string.IsNullOrEmpty(m.over_kind))

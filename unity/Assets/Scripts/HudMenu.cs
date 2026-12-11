@@ -39,7 +39,7 @@ public partial class Hud
         }
         if (m.menu_page == "settings")
         {
-            float y = 262f, pw = 128f, ph = 50f;
+            float y = 250f, pw = 128f, ph = 50f;
             string[] gq = { "عالية", "متوسطة", "خفيفة" };
             for (int i = 0; i < 3; i++)
                 L.Add(new MItem { key = "gfx:" + (2 - i), label = gq[i], r = new Rect(right - 210f - (i + 1) * (pw + 10f), y, pw, ph),
@@ -48,14 +48,16 @@ public partial class Hud
             for (int i = 0; i < 2; i++)
             {
                 bool on = i == 0;
-                L.Add(new MItem { key = "music:" + (on ? 1 : 0), label = onoff[i], r = new Rect(right - 210f - (i + 1) * (pw + 10f), y + 80f, pw, ph),
+                L.Add(new MItem { key = "music:" + (on ? 1 : 0), label = onoff[i], r = new Rect(right - 210f - (i + 1) * (pw + 10f), y + 70f, pw, ph),
                     style = m.menu_music == on ? 3 : 2, delay = 0.08f });
-                L.Add(new MItem { key = "sound:" + (on ? 1 : 0), label = onoff[i], r = new Rect(right - 210f - (i + 1) * (pw + 10f), y + 160f, pw, ph),
+                L.Add(new MItem { key = "sound:" + (on ? 1 : 0), label = onoff[i], r = new Rect(right - 210f - (i + 1) * (pw + 10f), y + 140f, pw, ph),
                     style = m.menu_sound == on ? 3 : 2, delay = 0.12f });
+                L.Add(new MItem { key = "vib:" + (on ? 1 : 0), label = onoff[i], r = new Rect(right - 210f - (i + 1) * (pw + 10f), y + 210f, pw, ph),
+                    style = m.menu_vib == on ? 3 : 2, delay = 0.14f });
             }
             L.Add(new MItem { key = "reset", label = m.menu_confirm_reset ? "متأكد؟ دوس تاني" : "امسح الحفظ وابدأ من الأول",
-                r = new Rect(right - 420f, y + 250f, 420f, 56f), style = 4, delay = 0.16f });
-            L.Add(new MItem { key = "back", label = "رجوع", r = new Rect(right - 200f, y + 326f, 200f, 56f), style = 0, delay = 0.2f });
+                r = new Rect(right - 420f, y + 290f, 420f, 56f), style = 4, delay = 0.16f });
+            L.Add(new MItem { key = "back", label = "رجوع", r = new Rect(right - 200f, y + 360f, 200f, 56f), style = 0, delay = 0.2f });
             return L;
         }
         // main page
@@ -118,9 +120,9 @@ public partial class Hud
 
         if (m.menu_page == "settings")
         {
-            string[] rows = { "الجرافيك", "الموسيقى", "الأصوات" };
-            for (int i = 0; i < 3; i++)
-                m2.Text(right - 200f, 262f + i * 80f + 34f, rows[i], 28, C(1f, 1f, 1f, 0.92f * ta), 2, 200f);
+            string[] rows = { "الجرافيك", "الموسيقى", "الأصوات", "الاهتزاز" };
+            for (int i = 0; i < rows.Length; i++)
+                m2.Text(right - 200f, 250f + i * 70f + 34f, rows[i], 28, C(1f, 1f, 1f, 0.92f * ta), 2, 200f);
         }
 
         foreach (var it in MenuLayout(s))

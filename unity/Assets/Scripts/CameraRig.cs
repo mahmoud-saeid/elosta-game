@@ -7,7 +7,9 @@ namespace Elosta
     public class CameraRig : MonoBehaviour
     {
         public Transform target;
-        public float yaw = 0f;          // radians, same sign as cam_yaw in the original
+        public float yaw = 0f;
+        // when the player last turned the camera by hand (the follow waits a moment after that)
+        [System.NonSerialized] public float manualT = -10f;          // radians, same sign as cam_yaw in the original
         public float pitch = 0.30f;
         public float dist = 5.2f;
         public float followLerp = 10f;

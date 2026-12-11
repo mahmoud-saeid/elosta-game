@@ -303,6 +303,34 @@ namespace Elosta
             Fx.BurnWreck(c.transform);
         }
 
+        // ---- the camera's feel ---------------------------------------------------------------
+        // On foot, running, it swings round behind him on its own once the player has left the
+        // camera alone for a second (the stick pushed mostly ahead). The field of view opens with
+        // speed: a sprint, and a fast car, feel fast.
+        float fovNow = 60f;
+        void CameraFeel(float dt)
+        {
+            if (player == null || rig == null || hud == null || hud.st.title_on) return;
+            if (player.mode == "foot" && player.moveSpeed > 3f && playerModel != null
+                && Time.time - rig.manualT > 1.0f && Mathf.Abs(player.moveStick.x) < 0.55f)
+            {
+                Vector3 cf = rig.transform.forward; cf.y = 0f;
+                Vector3 mf = playerModel.forward; mf.y = 0f;
+                if (cf.sqrMagnitude > 0.001f && mf.sqrMagnitude > 0.001f)
+                {
+                    float delta = Vector3.SignedAngle(cf, mf, Vector3.up);
+                    // dragging right lowers the yaw and turns the view clockwise, so a clockwise
+                    // turn toward his back is a lower yaw
+                    rig.yaw -= delta * Mathf.Deg2Rad * Mathf.Min(1f, dt * 1.6f);
+                }
+            }
+            float want = 60f;
+            if (player.mode == "car") want += Mathf.Clamp01((Mathf.Abs(carSpeed) - 6f) / 24f) * 14f;
+            else if (player.sprinting) want += 7f;
+            fovNow = Mathf.Lerp(fovNow, want, Mathf.Min(1f, dt * 3f));
+            if (gameCam != null) gameCam.fieldOfView = fovNow;
+        }
+
         // ---- hitstop (main.gd hitstop): the world nearly stops for a few frames on a heavy blow ----
         float hitstopUntil;
         bool hitstopOn;
@@ -524,6 +552,7 @@ namespace Elosta
             gfxLevel = PlayerPrefs.GetInt("elosta_gfx", 2);
             Sfx.MusicOn = PlayerPrefs.GetInt("elosta_music", 1) == 1;
             AudioListener.volume = PlayerPrefs.GetInt("elosta_sound", 1) == 1 ? 1f : 0f;
+            Haptics.On = PlayerPrefs.GetInt("elosta_vibrate", 1) == 1;
             ApplyGraphics(gfxLevel);
         }
 
@@ -568,6 +597,7 @@ namespace Elosta
             st.menu_gfx = gfxLevel;
             st.menu_music = Sfx.MusicOn;
             st.menu_sound = AudioListener.volume > 0.5f;
+            st.menu_vib = Haptics.On;
             st.menu_paused = menuPaused;
         }
 
@@ -652,6 +682,12 @@ namespace Elosta
             {
                 AudioListener.volume = a.EndsWith("1") ? 1f : 0f;
                 PlayerPrefs.SetInt("elosta_sound", a.EndsWith("1") ? 1 : 0);
+            }
+            else if (a.StartsWith("vib:"))
+            {
+                Haptics.On = a.EndsWith("1");
+                PlayerPrefs.SetInt("elosta_vibrate", Haptics.On ? 1 : 0);
+                if (Haptics.On) Haptics.Pulse(60);
             }
             else if (a == "reset")
             {
@@ -843,6 +879,9 @@ namespace Elosta
             OverUpdate();
             if (st.shop_open) { st.shop_t += Time.unscaledDeltaTime; if (st.shop_note_t > 0f) st.shop_note_t -= Time.unscaledDeltaTime; }
             if (st.msg_t > 0f) st.msg_t -= Time.unscaledDeltaTime;
+            if (st.hurt_t > 0f) st.hurt_t -= Time.unscaledDeltaTime;
+            if (player != null) st.stamina = player.stamina;
+            CameraFeel(Time.deltaTime);
             if (st.stars_flash_t > 0f) st.stars_flash_t -= Time.deltaTime;
             if (st.title_on) MenuUpdate();
         }
@@ -1244,7 +1283,7 @@ namespace Elosta
                     float imp = Mathf.Abs(carSpeed);
                     if (imp > 4f && rig != null) rig.Shake(Mathf.Clamp(imp * 0.03f, 0.08f, 0.35f), 0.25f);
                     // a wall hit costs the car what a car hit does (main.gd 3368)
-                    if (imp > 4f) { c.hp = Mathf.Max(0f, c.hp - imp * 1.2f); Toast("خبطت!"); }
+                    if (imp > 4f) { c.hp = Mathf.Max(0f, c.hp - imp * 1.2f); Toast("خبطت!"); Haptics.Pulse(Mathf.Clamp((int)(imp * 6f), 40, 120)); }
                     carSpeed = -carSpeed * 0.3f;
                 }
             }
@@ -1271,6 +1310,8 @@ namespace Elosta
                     Toast("خبطت!");
                     if (rig != null) rig.Shake(Mathf.Clamp(imp * 0.035f, 0.10f, 0.42f), 0.28f);
                     if (imp > 9f) Hitstop(55);
+                    Haptics.Pulse(Mathf.Clamp((int)(imp * 6f), 40, 120));
+                    Fx.HitSpark((c.transform.position + o.transform.position) * 0.5f + new Vector3(0f, 0.8f, 0f), imp > 8f);
                 }
                 Vector2 push = dist > 0.01f ? d / dist : new Vector2(1f, 0f);
                 c.transform.position = new Vector3(cp.x + push.x * 0.5f, cp.y, cp.z + push.y * 0.5f);
@@ -1471,6 +1512,8 @@ namespace Elosta
                 if (Vector3.Dot(d.normalized, fwd) <= 0.2f) continue;
                 landed = true;
                 victim = n;
+                Fx.HitSpark(n.transform.position + new Vector3(0f, 1.25f, 0f) - d.normalized * 0.25f, kick || dmg > 1.5f);
+                Haptics.Pulse(kick || dmg > 1.5f ? 40 : 25);
                 n.hp -= dmg;
                 n.transform.position += d.normalized * (dmg > 1.5f ? 0.7f : 0.35f);
                 Sfx.NpcBark(n);
@@ -1524,6 +1567,8 @@ namespace Elosta
         {
             if (player == null || player.dead || player.arrested) return;
             player.health -= a;
+            if (hud != null) hud.st.hurt_t = 0.5f;
+            Haptics.Pulse(a >= 15f ? 90 : 45);
             if (player.health > 0f) return;
             player.health = 0f;
             if (stars > 0) BeginArrest();

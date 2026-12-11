@@ -26,6 +26,12 @@ namespace Elosta
         // the pistol held out at the target: the right arm is laid along the facing after the
         // animation has posed it
         [System.NonSerialized] public float aimT;
+        [System.NonSerialized] public bool sprinting;
+        [System.NonSerialized] public float stamina = 1f;
+        [System.NonSerialized] public float moveSpeed;
+        [System.NonSerialized] public Vector2 moveStick;
+        float runHeldT;
+        float breathT;
         float downT;
         float downFor;
         Vector3 modelRest;
@@ -263,6 +269,14 @@ namespace Elosta
                 if (attackT <= 0f) { attackName = ""; curAnim = ""; attacking = false; }
             }
             bool run = runToggle || Input.GetKey(KeyCode.LeftShift);
+            // Hold the run a second and he sprints: 30 % faster, the stride quickened, for as long
+            // as his breath lasts (six seconds from full); it comes back while he is not sprinting.
+            bool movingNow = move.magnitude > 0.1f && !attacking;
+            if (run && movingNow) runHeldT += dt; else runHeldT = 0f;
+            sprinting = runHeldT > 1.0f && stamina > 0.02f;
+            if (sprinting) { stamina = Mathf.Max(0f, stamina - dt / 6f); breathT = 0f; }
+            else { breathT += dt; if (breathT > 0.8f) stamina = Mathf.Min(1f, stamina + dt * 0.22f); }
+            if (stamina <= 0.02f) runHeldT = 0.5f;   // out of breath: back to the run until it returns
             float speed = 0f;
             if (!attacking)
             {
@@ -272,10 +286,10 @@ namespace Elosta
                     // at once on a phone, so a flat "run above 0.85" left no walk at all. The stick
                     // alone now tops out at walkMax; the run button is held for his 6.8.
                     float defl = Mathf.Clamp01((sv.magnitude - 0.4f) / 0.6f);
-                    speed = run ? runSpeed : Mathf.Lerp(walkSpeed, walkMax, defl);
+                    speed = run ? runSpeed * (sprinting ? 1.3f : 1f) : Mathf.Lerp(walkSpeed, walkMax, defl);
                     // His walk plays at 1.0 for 2.4 m/s. Up to walkMax the feet would skate at 1.0, so
                     // the clip speeds up with the walker: 1.0 at 2.4, 1.75 at 4.2. The run stays at 1.0.
-                    float rate = run ? speed / runSpeed : speed / walkSpeed;
+                    float rate = run ? (sprinting ? 1.28f : 1f) : speed / walkSpeed;
                     Play(run ? "Run" : "Walk", Mathf.Clamp(rate, 0.8f, 1.8f));
                     if (model != null)
                     {
@@ -287,6 +301,8 @@ namespace Elosta
                 else Play("Idle");
             }
 
+            moveSpeed = speed;
+            moveStick = sv;
             Vector3 dirm = move.magnitude > 0.01f ? move.normalized : Vector3.zero;
             // a short step into the blow while it lands (0.2 m), stopping short of whoever is hit
             if (attacking && model != null)

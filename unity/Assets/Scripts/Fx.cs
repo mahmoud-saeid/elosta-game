@@ -263,6 +263,25 @@ namespace Elosta
             return ps.gameObject;
         }
 
+        // a blow landing: a puff of dust off the clothes and a few bright flecks
+        public static void HitSpark(Vector3 pos, bool heavy)
+        {
+            var root = new GameObject("HitSpark");
+            root.transform.position = pos;
+            root.AddComponent<FxLife>().life = 0.8f;
+            Make("dust", root.transform, Vector3.zero, new Spec {
+                amount = heavy ? 10 : 6, life = 0.45f, oneShot = true, explosive = 1f, sphere = 0.12f, spread = 180f,
+                v0 = 0.6f, v1 = 1.8f, gravityUp = 0.4f, damp = 3f, s0 = 0.18f, s1 = heavy ? 0.42f : 0.3f,
+                ramp = Ramp(new[] { 0f, 0.15f, 1f }, new[] {
+                    new Color(0.85f, 0.8f, 0.7f, 0f), new Color(0.8f, 0.75f, 0.66f, 0.45f), new Color(0.7f, 0.66f, 0.6f, 0f) }),
+                sizeCurve = Curve(0f, 0.5f, 1f, 1.4f), mat = Alpha, world = true });
+            Make("flecks", root.transform, Vector3.zero, new Spec {
+                amount = heavy ? 9 : 5, life = 0.22f, oneShot = true, explosive = 1f, sphere = 0.05f, spread = 180f,
+                v0 = 2.5f, v1 = 5.5f, gravityUp = -6f, s0 = 0.04f, s1 = 0.08f,
+                ramp = Ramp(new[] { 0f, 1f }, new[] { new Color(1f, 0.95f, 0.8f, 1f), new Color(1f, 0.7f, 0.3f, 0f) }),
+                mat = Add, world = true });
+        }
+
         // the pistol: a flash at the muzzle and a streak to where the round went
         public static void Muzzle(Vector3 muzzle, Vector3 end)
         {

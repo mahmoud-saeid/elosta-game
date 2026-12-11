@@ -70,6 +70,21 @@ public partial class Hud
         }
     }
 
+    void DrawHurt(Mesh2 m2, Vector2 s)
+    {
+        var m = st;
+        float a = Mathf.Clamp01(m.hurt_t / 0.5f) * 0.55f;
+        if (m.health < 30f && m.health > 0f) a = Mathf.Max(a, (0.18f + 0.12f * Mathf.Sin(Time.unscaledTime * 5f)) * (1f - m.health / 30f) + 0.06f);
+        if (a <= 0.005f) return;
+        Color32 red = C(0.75f, 0f, 0f, a);
+        Color32 clear = C(0.75f, 0f, 0f, 0f);
+        float e = Mathf.Min(s.x, s.y) * 0.22f;
+        m2.RectH(0, 0, e, s.y, red, clear);
+        m2.RectH(s.x - e, 0, e, s.y, clear, red);
+        m2.RectV(0, 0, s.x, e * 0.8f, red, clear);
+        m2.RectV(0, s.y - e * 0.8f, s.x, e * 0.8f, clear, red);
+    }
+
     // ---- the message card at the top: slides down, holds, slides back up ----
     void DrawToast(Mesh2 m2, Vector2 s)
     {

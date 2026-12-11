@@ -20,6 +20,9 @@ namespace Elosta
         readonly Dictionary<string, AudioClip> byName = new Dictionary<string, AudioClip>();
 
         AudioSource street, calm, chase, crowd, engine, siren;
+        // the city around him (all synthesised or his own files): a far traffic bed, people
+        // talking wherever a few of them are together, and the engines of the nearest cars
+        AudioSource cityBed, crowdNear, engA, engB;
         float hornT = 6f;          // his horn_t
         float vendNext;            // his vend_next_ms, in seconds here
         int vendLast = -1;
@@ -95,10 +98,73 @@ namespace Elosta
             if (calm.clip != null) { calm.volume = 0f; calm.Play(); }
             if (chase.clip != null) { chase.volume = 0f; chase.Play(); }
             if (crowd.clip != null) crowd.Play();
+            cityBed = Make("city_bed", "city_bed", true, -20f, false, 0f, 0f, Vector3.zero);
+            crowdNear = Make("crowd_near", "crowd", true, -18f, true, 3f, 22f, Vector3.zero);
+            engA = Make("eng_a", "engine", true, -16f, true, 3f, 26f, Vector3.zero);
+            engB = Make("eng_b", "engine", true, -16f, true, 3f, 26f, Vector3.zero);
+            foreach (var a in new[] { cityBed, crowdNear, engA, engB })
+                if (a != null && a.clip != null) { a.volume = 0f; a.time = Random.Range(0f, a.clip.length * 0.9f); a.Play(); }
             vendNext = Time.time + 1f;
         }
 
         float calmDb = -80f, chaseDb = -80f;
+        float horn2T, horn2Pitch = 1f;
+        Vector3 horn2Pos;
+        float cityDb = -80f;
+        float crowdNearDb = -80f;
+
+        void CityUpdate(float dt, PlayerController pl)
+        {
+            if (pl == null || root == null) return;
+            Vector3 p = pl.transform.position;
+            bool menu = root.hud != null && root.hud.st.title_on;
+            // the far traffic bed: everywhere, a little louder out in the open, softer at night
+            float night = NightLights.I != null ? NightLights.I.night : 0f;
+            bool outside = Mathf.Abs(p.z) > 72f || Mathf.Abs(p.x) > 12f;
+            float cityT = (outside ? -17f : -20f) - 5f * night - (menu ? 6f : 0f);
+            cityDb = Mathf.MoveTowards(cityDb, cityT, dt * 20f);
+            if (cityBed != null) cityBed.volume = Lin(cityDb);
+            // people talking: the middle of whoever stands within 16 m, louder the more of them
+            Vector3 sum = Vector3.zero;
+            int cnt = 0;
+            foreach (var n in root.npcs)
+            {
+                if (n == null || !n.isActiveAndEnabled || n.st == "down") continue;
+                Vector3 q = n.transform.position;
+                if ((q - p).sqrMagnitude > 16f * 16f) continue;
+                sum += q; cnt++;
+            }
+            float crowdT = cnt >= 2 ? Mathf.Lerp(-24f, -13f, Mathf.Clamp01((cnt - 2) / 5f)) : -80f;
+            crowdNearDb = Mathf.MoveTowards(crowdNearDb, crowdT, dt * 18f);
+            if (crowdNear != null)
+            {
+                if (cnt > 0) crowdNear.transform.position = Vector3.Lerp(crowdNear.transform.position, sum / cnt + Vector3.up * 1.5f, Mathf.Min(1f, dt * 2f));
+                crowdNear.volume = Lin(crowdNearDb);
+            }
+            // the two nearest moving cars carry an engine each, pitched by how fast they go
+            Car a = null;
+            Car b = null;
+            float da = 26f * 26f;
+            float db = 26f * 26f;
+            foreach (var c in traffic)
+            {
+                if (c == null || c == root.driveCar) continue;
+                float d2 = (c.transform.position - p).sqrMagnitude;
+                if (d2 < da) { b = a; db = da; a = c; da = d2; }
+                else if (d2 < db) { b = c; db = d2; }
+            }
+            Engine(engA, a, dt);
+            Engine(engB, b, dt);
+        }
+
+        void Engine(AudioSource src, Car c, float dt)
+        {
+            if (src == null) return;
+            if (c == null) { src.volume = Mathf.MoveTowards(src.volume, 0f, dt * 2f); return; }
+            src.transform.position = c.transform.position + Vector3.up * 0.6f;
+            src.volume = Mathf.MoveTowards(src.volume, Lin(-15f), dt * 2f);
+            src.pitch = Mathf.Lerp(src.pitch, c.parked && !c.external ? 0.7f : 0.95f, dt * 2f);
+        }
         float duckDb;
 
         void Update()
@@ -123,22 +189,27 @@ namespace Elosta
                 chase.volume = Lin(chaseDb + duckDb) * mus;
             }
 
-            // traffic horn: ONE street timer, 6 to 16 s, and the horn comes from one moving car.
-            // In main.gd the timer is counted down inside the per-car loop, so six cars ran it six
-            // times fast; that is a timer bug, not the intent, and is not copied.
+            // Horns: one timer for the city, 3.5 to 9 s, from a moving car within 70 m of him
+            // (street traffic and the road cars outside), each horn its own pitch, a third of them
+            // a double toot. In main.gd the timer ran inside the per-car loop, six times too fast.
             traffic.Clear();
+            Vector3 lp = pl != null ? pl.transform.position : Vector3.zero;
             foreach (var c in Car.All)
-                if (c != null && !c.parked && c.enabled) traffic.Add(c);
+                if (c != null && c.enabled && !c.blown && (!c.parked || c.external) && (pl == null || (c.transform.position - lp).sqrMagnitude < 70f * 70f)) traffic.Add(c);
             if (traffic.Count > 0)
             {
                 hornT -= dt;
                 if (hornT <= 0f)
                 {
-                    hornT = Random.Range(6f, 16f);
+                    hornT = Random.Range(3.5f, 9f);
                     var hc = traffic[Random.Range(0, traffic.Count)];
-                    Shot("horn", hc.transform.position + new Vector3(0f, 0.9f, 0f), -11f, 48f);
+                    float hp = Random.Range(0.85f, 1.2f);
+                    Shot("horn", hc.transform.position + new Vector3(0f, 0.9f, 0f), -11f, 55f, hp);
+                    if (Random.value < 0.33f) { horn2T = 0.28f; horn2Pos = hc.transform.position; horn2Pitch = hp; }
                 }
             }
+            if (horn2T > 0f) { horn2T -= dt; if (horn2T <= 0f) Shot("horn", horn2Pos + new Vector3(0f, 0.9f, 0f), -12f, 55f, horn2Pitch); }
+            CityUpdate(dt, pl);
 
             // the siren stops when no cop has called it for a moment, i.e. the pursuit is over
             if (siren != null && siren.isPlaying && Time.time - sirenSeen > 0.5f) siren.Stop();
@@ -253,7 +324,7 @@ namespace Elosta
 
         public static void Adhan()
         {
-            Voice2D("adhan", -6f);
+            Voice2D("adhan", -9f);
         }
 
         // taxi voice line: one of four, never the same as the last (main.gd 2860, 3744-3751)

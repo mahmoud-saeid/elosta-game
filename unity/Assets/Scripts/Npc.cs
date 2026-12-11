@@ -260,6 +260,7 @@ namespace Elosta
                     if (dl < (kicking ? 1.95f : 1.7f) && root != null && root.player != null && !root.player.dead)
                     {
                         root.HurtPlayer(punchDmg * (kicking ? 1.4f : 1f));
+                        Fx.HitSpark(root.player.transform.position + new Vector3(0f, 1.25f, 0f) - toP.normalized * 0.2f, kicking);
                         if (root.rig != null) root.rig.Shake(kicking ? 0.18f : 0.12f, 0.16f);
                         Sfx.Hit(transform.position + transform.forward * 0.6f, kicking);
                         if (officer) root.OfficerGrab(this);

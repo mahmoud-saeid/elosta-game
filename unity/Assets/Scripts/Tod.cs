@@ -36,7 +36,8 @@ namespace Elosta
         public List<float> lampBase = new List<float>();
 
         bool nightSkyOn;
-        bool adhanDone;
+        static readonly float[] AdhanAt = { 0.21f, 0.51f, 0.64f, 0.74f, 0.83f };
+        static readonly string[] AdhanName = { "الفجر", "الظهر", "العصر", "المغرب", "العشا" };
         static bool logged;
         ReflectionProbe probe;
 
@@ -70,15 +71,17 @@ namespace Elosta
             if (Mathf.Abs(tod - before) > 0.0004f)
             {
                 Apply();
-                // main.gd 565-569: the call to prayer when the day passes 0.74, re-armed before 0.5
-                if (!adhanDone && before < 0.74f && tod >= 0.74f)
+                // The call to prayer: his maghrib at 0.74, and now the dawn, noon, afternoon and night
+                // prayers too, as a Cairo day is heard (each once as the day passes it).
+                for (int i = 0; i < AdhanAt.Length; i++)
                 {
-                    adhanDone = true;
-                    Sfx.Adhan();
-                    var gr = FindFirstObjectByType<GameRoot>();
-                    if (gr != null) gr.Toast("الأذان — المغرب");
+                    if (before < AdhanAt[i] && tod >= AdhanAt[i])
+                    {
+                        Sfx.Adhan();
+                        var gr = FindFirstObjectByType<GameRoot>();
+                        if (gr != null) gr.Toast("الأذان — " + AdhanName[i], "المدينة");
+                    }
                 }
-                else if (tod < 0.5f) adhanDone = false;
             }
         }
 

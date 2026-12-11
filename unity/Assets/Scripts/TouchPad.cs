@@ -86,6 +86,7 @@ namespace Elosta
                         else if (t.fingerId == lookId && rig != null)
                         {
                             rig.yaw -= t.deltaPosition.x * 0.006f;
+                            rig.manualT = Time.time;
                             rig.pitch = Mathf.Clamp(rig.pitch - t.deltaPosition.y * 0.004f, 0.08f, 0.9f);
                         }
                     }

@@ -54,8 +54,12 @@ namespace Elosta
                 + " renderers " + rend + " colliders " + cols + " cars " + Car.All.Count;
         }
 
+        // the numbers panel is for testing: off unless the settings switch it on
+        public static bool Show;
+
         void OnGUI()
         {
+            if (!Show) return;
             if (Event.current.type != EventType.Repaint) return;
             if (st == null)
             {
