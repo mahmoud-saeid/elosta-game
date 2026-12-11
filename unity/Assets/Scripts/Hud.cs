@@ -12,6 +12,7 @@ public class HudState
     public string prompt = "";
     public string msg = "";
     public float msg_t = 0f;
+    public string msg_label = "";
     public bool title_on = false;
     public bool stick_on = false;
     public Vector2 stick_origin = Vector2.zero;
@@ -423,13 +424,7 @@ public partial class Hud : MonoBehaviour
             m2.Text(s.x / 2f - 190, s.y - 217, m.prompt, 28, C(1, 0.9f, 0.5f), 1, 380);
         }
 
-        if (m.msg_t > 0f && !string.IsNullOrEmpty(m.msg))
-        {
-            float tw = Mesh2.TextWidth(m.msg, 24);
-            float ww = tw + 44f;
-            m2.Rect(s.x * 0.5f - ww * 0.5f, s.y - 386, ww, 42, C(0, 0, 0, 0.62f));
-            m2.Text(s.x * 0.5f - ww * 0.5f + 22, s.y - 357, m.msg, 24, C(1, 1, 1), 2, ww - 44);
-        }
+        if (m.msg_t > 0f && !string.IsNullOrEmpty(m.msg)) DrawToast(m2, s);
 
         if (m.dead_t > 0f && string.IsNullOrEmpty(m.over_kind))
         {

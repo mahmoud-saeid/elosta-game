@@ -26,6 +26,23 @@ namespace Elosta
         // the pistol held out at the target: the right arm is laid along the facing after the
         // animation has posed it
         [System.NonSerialized] public float aimT;
+        float downT, downFor;
+        Vector3 modelRest;
+        bool restKnown;
+
+        public void KnockDown(float seconds, Vector3 push)
+        {
+            if (mode != "foot" || dead || arrested) return;
+            if (model != null && !restKnown) { modelRest = model.localPosition; restKnown = true; }
+            mode = "down";
+            downT = 0f;
+            downFor = seconds;
+            transform.position += new Vector3(push.x, 0f, push.z);
+            Physics.SyncTransforms();
+            if (model != null && push.sqrMagnitude > 0.01f)
+                model.rotation = Quaternion.LookRotation(new Vector3(-push.x, 0f, -push.z), Vector3.up);
+            if (animator != null) { Play("Idle"); }
+        }
         Transform armR, foreR, handR;
         [System.NonSerialized] public string attackName = "";
         [System.NonSerialized] public int combo;
@@ -193,6 +210,25 @@ namespace Elosta
             // CharacterController keeps its own copy of the position, so its Move could drag the
             // player back to where he got in: cops, missions and the map would read the wrong spot.
             // It is switched off while driving and switched back on, at the door, when he gets out.
+            // knocked flat (a car drove into him, or a heavy blow): on his back for a moment, then up
+            if (mode == "down")
+            {
+                downT += dt;
+                if (model != null)
+                {
+                    float k = Mathf.Clamp01(downT / 0.25f);
+                    if (downT > downFor - 0.45f) k = Mathf.Clamp01((downFor - downT) / 0.45f);
+                    model.localRotation = Quaternion.Euler(-85f * k, model.localEulerAngles.y, 0f);
+                    model.localPosition = new Vector3(modelRest.x, modelRest.y + 0.28f * k, modelRest.z);
+                }
+                if (downT >= downFor)
+                {
+                    mode = "foot";
+                    if (model != null) { model.localRotation = Quaternion.Euler(0f, model.localEulerAngles.y, 0f); model.localPosition = modelRest; }
+                    curAnim = "";
+                    Play("Idle");
+                }
+            }
             if (mode != "foot")
             {
                 if (cc != null && cc.enabled) cc.enabled = false;

@@ -52,6 +52,37 @@ namespace Elosta
             new object[] { "Alex", new Vector3(-189.5f, 0.05f, 110f), new Vector3(-189.5f, 0.05f, 200f) },
         };
 
+        // The citadel's gate at the head of its stairs stood open onto a courtyard with nothing in
+        // it, and past the walls the world ran out. The gate is shut now: two studded wooden leaves
+        // and a bar, solid to walk into and to the camera.
+        void CitadelGate()
+        {
+            var g = new GameObject("CitadelGate");
+            g.transform.position = new Vector3(130f, 0f, 99.0f);
+            System.Action<Vector3, Vector3, Color, string> part = (pos, size, col, nm) =>
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                b.name = nm;
+                b.transform.SetParent(g.transform, false);
+                b.transform.localPosition = pos;
+                b.transform.localScale = size;
+                b.GetComponent<Renderer>().sharedMaterial = Mat(col, 0.2f, nm == "stud" ? 0.7f : 0f);
+                if (nm == "stud" || nm == "bar") Object.Destroy(b.GetComponent<Collider>());
+            };
+            var wood = new Color(0.28f, 0.17f, 0.09f);
+            part(new Vector3(-2.55f, 9.0f, 0f), new Vector3(5.0f, 6.4f, 0.35f), wood, "colGateL");
+            part(new Vector3(2.55f, 9.0f, 0f), new Vector3(5.0f, 6.4f, 0.35f), wood, "colGateR");
+            part(new Vector3(0f, 9.2f, -0.25f), new Vector3(10.4f, 0.3f, 0.2f), new Color(0.12f, 0.12f, 0.12f), "bar");
+            for (int i = 0; i < 4; i++)
+                for (int k = 0; k < 6; k++)
+                    part(new Vector3(-4.4f + k * 1.76f, 6.6f + i * 1.5f, -0.2f), new Vector3(0.12f, 0.12f, 0.08f), new Color(0.15f, 0.14f, 0.13f), "stud");
+            // and an invisible wall the width of the stairs at their head, so nobody slips past
+            var w = new GameObject("colCitadelHead");
+            w.transform.SetParent(g.transform, false);
+            w.transform.localPosition = new Vector3(0f, 9f, -0.4f);
+            w.AddComponent<BoxCollider>().size = new Vector3(14f, 8f, 0.6f);
+        }
+
         void SpawnOuter()
         {
             if (outerSpawned || missions == null || player == null) return;
@@ -123,6 +154,7 @@ namespace Elosta
                 nPeople++;
             }
             Debug.Log("OUTER cars=" + nCars + " people=" + nPeople);
+            CitadelGate();
         }
     }
 }

@@ -70,6 +70,39 @@ public partial class Hud
         }
     }
 
+    // ---- the message card at the top: slides down, holds, slides back up ----
+    void DrawToast(Mesh2 m2, Vector2 s)
+    {
+        var m = st;
+        float left = m.msg_t, total = 3.0f, age = total - left;
+        float inK = Mathf.Clamp01(age / 0.25f), outK = Mathf.Clamp01(left / 0.35f);
+        float k = Mathf.Min(1f - (1f - inK) * (1f - inK), outK);
+        if (k <= 0f) return;
+        string lab = string.IsNullOrEmpty(m.msg_label) ? "إشعار" : m.msg_label;
+        Color acc;
+        switch (lab)
+        {
+            case "الشرطة": acc = new Color(0.35f, 0.6f, 1f); break;
+            case "فلوس": acc = new Color(0.55f, 1f, 0.5f); break;
+            case "الصحة": acc = new Color(1f, 0.45f, 0.45f); break;
+            case "سلاح": acc = new Color(1f, 0.55f, 0.3f); break;
+            case "توصيل": acc = new Color(1f, 0.7f, 0.25f); break;
+            case "عربية": acc = new Color(0.9f, 0.9f, 0.95f); break;
+            default: acc = new Color(1f, 0.85f, 0.4f); break;
+        }
+        float tw = Mathf.Max(Mesh2.TextWidth(m.msg, 24), Mesh2.TextWidth(lab, 16)) + 60f;
+        float w = Mathf.Clamp(tw, 300f, s.x - 700f);
+        float h = 66f;
+        float x = (s.x - w) * 0.5f;
+        float y = Mathf.Lerp(-h - 10f, 18f, k);
+        float a = Mathf.Min(1f, outK * 1.2f);
+        m2.Rect(x + 3f, y + 4f, w, h, C(0, 0, 0, 0.35f * a));
+        m2.Rect(x, y, w, h, C(0.06f, 0.06f, 0.07f, 0.88f * a));
+        m2.Rect(x + w - 5f, y, 5f, h, C(acc.r, acc.g, acc.b, a));
+        m2.Text(x, y + 33f, m.msg, 24, C(1f, 1f, 1f, a), 2, w - 22f);
+        m2.Text(x, y + 57f, lab, 16, C(acc.r, acc.g, acc.b, 0.95f * a), 2, w - 22f);
+    }
+
     // ---- «اتقبض عليك» / «اتبهدلت» ----
     void DrawOver(Mesh2 m2, Vector2 s)
     {

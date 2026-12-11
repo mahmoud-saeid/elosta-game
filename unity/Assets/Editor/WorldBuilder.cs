@@ -611,7 +611,7 @@ public static class WorldBuilder
         DynamicGI.UpdateEnvironment();
 
         var camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera";
-        var cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 60; cam.nearClipPlane = 0.05f; cam.farClipPlane = 220; cam.clearFlags = CameraClearFlags.Skybox;
+        var cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 60; cam.nearClipPlane = 0.05f; cam.farClipPlane = 220; cam.clearFlags = CameraClearFlags.Skybox; cam.cullingMask = ~(1 << 5);
         cam.allowHDR = false; cam.allowMSAA = true;
 
         // one reflection probe over the street so the cars and the glass pick up the sky;

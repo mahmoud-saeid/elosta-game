@@ -290,6 +290,7 @@ namespace Elosta
             d["Idle"] = RetargetWalk(npc, name, "Idle", true);
             d["Run"] = RetargetWalk(npc, name, "Run", true);
             d["Punch"] = RetargetWalk(npc, name, "Punch", false);
+            d["Kick"] = RetargetWalk(npc, name, "Kick", false);
             return d;
         }
 
@@ -755,6 +756,7 @@ namespace Elosta
                     // its own controller name, so it never rebuilds the street pedestrians'
                     var moves = walkClips.ContainsKey(fn) ? RetargetMoves(fo, "Tpl" + fn) : OwnMoves("Assets/Game/h/" + fn + ".glb", "Tpl" + fn);
                     if (moves["Idle"] == null || moves["Run"] == null) moves = RetargetMoves(fo, "Tpl" + fn);
+                    if (!moves.ContainsKey("Kick") || moves["Kick"] == null) moves["Kick"] = RetargetWalk(fo, "Tpl" + fn, "Kick", false);
                     fan.runtimeAnimatorController = BuildWalkController("Tpl" + fn, fwalk, moves);
                     CheckBindings(fo, fwalk, "Tpl" + fn);
                     fan.Play("Walk", 0, 0f);
@@ -856,6 +858,8 @@ namespace Elosta
             ms.sedanTemplate = sedanTpl;
             ms.hatchTemplate = hatchTpl;
             ms.people = peopleTpl;
+            ms.peopleNames = new List<string>(peopleTpl.Keys);
+            ms.peopleTemplates = new List<GameObject>(peopleTpl.Values);
             root.missions = ms;
             root.sedanTemplate = sedanTpl;
             Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));
@@ -1357,7 +1361,9 @@ namespace Elosta
                         playerGo.transform.position = new Vector3(-2f, 0.05f, -20f);
                         rigT.position = new Vector3(-2f, 3.0f, -26f);
                         rigT.LookAt(new Vector3(-2f, 1.4f, -12f));
+                        hs.msg = "هربت منهم!"; hs.msg_label = "الشرطة"; hs.msg_t = 1.5f;
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_radar.png", 1280, 720);
+                        hs.msg_t = 0f;
                         hs.shop_open = true; hs.shop_t = 1f; hs.shop_cash = 640; hs.shop_owned = "club"; hs.shop_ammo = 0;
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shop.png", 1280, 720);
                         hs.shop_open = false;

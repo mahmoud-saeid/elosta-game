@@ -29,7 +29,12 @@ namespace Elosta
         public GameObject sedanTemplate;
         public GameObject hatchTemplate;
         public Tod tod;
+        // Unity does not save a Dictionary in a scene: built in the editor it came back empty on
+        // the phone, so no passenger, foe, officer or outside walker could ever be made. The
+        // templates are saved as two lists and the dictionary is rebuilt from them on first use.
         public Dictionary<string, GameObject> people = new Dictionary<string, GameObject>();
+        public List<string> peopleNames = new List<string>();
+        public List<GameObject> peopleTemplates = new List<GameObject>();
 
         GameObject marker;
         Car bus;
@@ -279,6 +284,9 @@ namespace Elosta
 
         GameObject SpawnPerson(string who, Vector3 pos)
         {
+            if (people.Count == 0)
+                for (int i = 0; i < peopleNames.Count && i < peopleTemplates.Count; i++)
+                    if (peopleTemplates[i] != null) people[peopleNames[i]] = peopleTemplates[i];
             if (!people.ContainsKey(who)) { Debug.LogWarning("MISSION no model " + who); return null; }
             var go = Object.Instantiate(people[who]);
             go.name = "pax_" + who;

@@ -167,13 +167,38 @@ namespace Elosta
         public static readonly Vector3 GripEuler = new Vector3(0f, 0f, -90f);
         public static readonly Vector3 GripOffset = new Vector3(0f, 0.08f, 0.02f);
 
+        // The grip comes from the hand's own bones, not from a guessed axis (the guess had the
+        // club pointing backwards out of the fist): a stick held in a fist runs along the line of
+        // the knuckles, out past the index finger, tipped a little toward where the fingers point.
         public static void PutInHand(Transform hand, GameObject w)
         {
+            Transform index = null, pinky = null, middle = null;
+            foreach (var t in hand.GetComponentsInChildren<Transform>(true))
+            {
+                if (index == null && t.name.EndsWith("Index1")) index = t;
+                else if (pinky == null && t.name.EndsWith("Pinky1")) pinky = t;
+                else if (middle == null && t.name.EndsWith("Middle1")) middle = t;
+            }
             w.transform.SetParent(hand, false);
-            w.transform.localRotation = Quaternion.Euler(GripEuler);
             Vector3 ls = hand.lossyScale;
             w.transform.localScale = new Vector3(1f / Mathf.Max(0.0001f, ls.x), 1f / Mathf.Max(0.0001f, ls.y), 1f / Mathf.Max(0.0001f, ls.z));
-            w.transform.position = hand.position + hand.rotation * GripOffset;
+            if (index == null || pinky == null || middle == null)
+            {
+                w.transform.localRotation = Quaternion.Euler(GripEuler);
+                w.transform.position = hand.position + hand.rotation * GripOffset;
+                return;
+            }
+            Vector3 fingers = (middle.position - hand.position).normalized;
+            Vector3 knuckles = (index.position - pinky.position);
+            knuckles = (knuckles - Vector3.Dot(knuckles, fingers) * fingers).normalized;
+            bool gun = w.name == "weapon_pistol";
+            // a pistol points along the fingers; a stick along the knuckles, tipped 30 degrees
+            Vector3 along = gun ? fingers : (knuckles * Mathf.Cos(0.52f) + fingers * Mathf.Sin(0.52f)).normalized;
+            // the pistol's barrel is its local z and its grip its local y; a stick is round, along y
+            w.transform.rotation = gun ? Quaternion.LookRotation(fingers, knuckles) : Quaternion.FromToRotation(Vector3.up, along);
+            // in the fist: halfway along the knuckles, a little in toward the palm and fingertips
+            Vector3 grip = (index.position + pinky.position) * 0.5f + fingers * 0.03f;
+            w.transform.position = gun ? grip - knuckles * 0.05f : grip - along * 0.1f;
         }
 
         // for the editor's frame of the hero holding each weapon
@@ -287,6 +312,7 @@ namespace Elosta
 
         // ---- the men on foot ------------------------------------------------------------------
         readonly List<Npc> officers = new List<Npc>();
+        int officerHits;
         int grabHits;
         float grabClock;
 
@@ -316,8 +342,10 @@ namespace Elosta
                 npcs.Add(n);
                 officers.Add(n);
                 c.men.Add(n);
+                ArmOfficer(n, stars >= 3 ? "pistol" : "club");
+                if (stars >= 3) n.shooter = true;
             }
-            Toast("المباحث نزلت وراك!");
+            Toast(stars >= 3 ? "المباحث نزلت ومعاها سلاح!" : "المباحث نزلت وراك بالعصيان!");
         }
 
         public void OfficerGrab(Npc n)
@@ -332,6 +360,148 @@ namespace Elosta
             }
         }
 
+        // the stick or the pistol in an officer's right hand
+        void ArmOfficer(Npc n, string kind)
+        {
+            var hand = SkinBone(n.transform, "RightHand");
+            if (hand == null) return;
+            foreach (Transform ch in hand) if (ch.name.StartsWith("weapon_")) Object.Destroy(ch.gameObject);
+            var w = MakeWeapon(kind);
+            PutInHand(hand, w);
+        }
+
+        // he hit a policeman, or the stars reached three: every man on foot draws his pistol
+        public void OfficersDraw()
+        {
+            foreach (var n in officers)
+            {
+                if (n == null || n.shooter || n.st == "down") continue;
+                n.shooter = true;
+                ArmOfficer(n, "pistol");
+            }
+        }
+
+        public bool PoliceNear(float r)
+        {
+            if (player == null) return false;
+            Vector3 pp = player.transform.position;
+            foreach (var c in cops) if (c != null && Flat(c.transform.position, pp) < r) return true;
+            foreach (var n in officers) if (n != null && n.st != "down" && Flat(n.transform.position, pp) < r) return true;
+            return false;
+        }
+
+        // ---- a fight draws a crowd ----------------------------------------------------------
+        // Hit somebody and the people round him may join in: up to three more, each taking a
+        // place in a ring round the player, punching and kicking. The timid still run.
+        void GangUp(Npc victim)
+        {
+            if (player == null) return;
+            Vector3 pp = player.transform.position;
+            int fighting = 0;
+            foreach (var n in npcs) if (n != null && n.st == "fight" && !n.officer && Flat(n.transform.position, pp) < 14f) fighting++;
+            var cands = new List<Npc>();
+            foreach (var n in npcs)
+            {
+                if (n == null || n == victim || n.officer || n.persistent || n.st == "down" || n.st == "fight" || !n.isActiveAndEnabled) continue;
+                if (Flat(n.transform.position, pp) > 14f) continue;
+                cands.Add(n);
+            }
+            cands.Sort((a, b) => b.brave.CompareTo(a.brave));
+            foreach (var n in cands)
+            {
+                if (fighting >= 4) break;
+                if (n.brave < 0.3f || Random.value > 0.7f) continue;
+                n.st = "fight";
+                n.ft = 18f;
+                fighting++;
+            }
+            // spread everyone fighting him round a ring
+            int k = 0;
+            float off = Random.Range(0f, Mathf.PI * 2f);
+            var ring = new List<Npc>();
+            foreach (var n in npcs) if (n != null && n.st == "fight" && !n.shooter && Flat(n.transform.position, pp) < 16f) ring.Add(n);
+            foreach (var n in ring) { n.slot = off + k * Mathf.PI * 2f / Mathf.Max(1, ring.Count); k++; }
+            if (fighting >= 3) Toast("اتلموا عليك!", "خناقة");
+        }
+
+        // ---- hitting a car with somebody in it -----------------------------------------------
+        // The driver gets out and runs, gets out and comes at him, or puts his foot down and
+        // drives into him, which knocks him flat and hurts.
+        void PunchCar(Vector3 pos, Vector3 fwd, float dmg, bool kick)
+        {
+            Car best = null;
+            float bd = 3.2f;
+            foreach (var c in Car.All)
+            {
+                if (c == null || c.blown || c == driveCar || c.GetComponent<Cop>() != null) continue;
+                Vector3 d = c.transform.position - pos; d.y = 0f;
+                float m = d.magnitude;
+                if (m > bd || Vector3.Dot(d.normalized, fwd) < 0.1f) continue;
+                best = c; bd = m;
+            }
+            if (best == null) return;
+            best.hp = Mathf.Max(0f, best.hp - (kick ? 4f : 2.5f) * dmg);
+            if (rig != null) rig.Shake(0.1f, 0.12f);
+            if (!HasDriver(best) || best.GetComponent<CarRam>() != null) return;
+            float r = Random.value;
+            Vector3 toPlayer = player.transform.position - best.transform.position;
+            bool inFront = Vector3.Dot(toPlayer, best.transform.forward) > 0.5f;
+            if (r < 0.34f && inFront && Flat(best.transform.position, player.transform.position) > 2.2f) Ram(best);
+            else DriverOut(best, r < 0.67f ? "flee" : "fight");
+        }
+
+        static bool HasDriver(Car c)
+        {
+            foreach (Transform ch in c.transform) if (ch.name == "driver" && ch.gameObject.activeSelf) return true;
+            return false;
+        }
+
+        // the car stops where it is and its driver steps out on his side
+        public void DriverFlees(Car c) { DriverOut(c, "flee"); }
+
+        void DriverOut(Car c, string how)
+        {
+            StopCar(c);
+            ShowDrivers(c, false);
+            if (missions == null) return;
+            string[] who = { "Remy", "Alex", "casual_2", "worker", "punk" };
+            Vector3 at = c.transform.position - c.transform.right * 1.5f;
+            at.y = Mathf.Abs(at.z) < 72f && Mathf.Abs(at.x) < 12f ? 0.05f : 0.05f;
+            var go = missions.Person(who[Random.Range(0, who.Length)], at);
+            if (go == null) return;
+            go.name = "driver_out";
+            var n = go.GetComponent<Npc>();
+            if (n == null) n = go.AddComponent<Npc>();
+            n.root = this;
+            n.player = player.transform;
+            if (n.animator == null) n.animator = go.GetComponentInChildren<Animator>();
+            n.roam = true;
+            n.roamA = at; n.roamB = at + c.transform.forward * 20f;
+            n.brave = how == "fight" ? 1f : 0f;
+            npcs.Add(n);
+            if (how == "fight") { n.st = "fight"; n.ft = 18f; Toast("السواق نزل يضربك!", "خناقة"); }
+            else { n.st = "flee"; n.ft = 9f; Toast("السواق نزل وجري!", "عربية"); }
+        }
+
+        void StopCar(Car c)
+        {
+            var rf = c.GetComponent<RoadFollower>();
+            if (rf != null) Object.Destroy(rf);
+            c.external = false;
+            c.parked = true;
+        }
+
+        void Ram(Car c)
+        {
+            var rf = c.GetComponent<RoadFollower>();
+            if (rf != null) Object.Destroy(rf);
+            c.external = true;
+            var r = c.gameObject.AddComponent<CarRam>();
+            r.root = this;
+            r.car = c;
+            Toast("السواق داس عليك!", "عربية");
+        }
+
         void OfficersLeave()
         {
             foreach (var n in officers)
@@ -342,6 +512,7 @@ namespace Elosta
             }
             officers.Clear();
             foreach (var c in cops) if (c != null) { c.menOut = false; c.men.Clear(); }
+            officerHits = 0;
             grabHits = 0;
         }
 
@@ -366,12 +537,61 @@ namespace Elosta
             if (grabClock > 6f) grabHits = 0;
             for (int i = officers.Count - 1; i >= 0; i--)
                 if (officers[i] == null) officers.RemoveAt(i);
+            if (stars >= 3 && officers.Count > 0) OfficersDraw();
             // the weapon goes with him into a car and comes back out in his hand
             if (held != null) held.SetActive(player != null && player.mode != "car");
             if (hud != null)
             {
                 hud.st.weapon = weapon == "" ? "" : (weapon == "pistol" ? "مسدس " + Hud.ArNum(ammo) : (weapon == "club" ? "شومة" : (weapon == "pipe" ? "ماسورة" : "مضرب")));
                 hud.st.weapon_gun = weapon == "pistol";
+            }
+        }
+    }
+
+    // a driver who has had enough: he reverses a little, then drives at the player for two
+    // seconds; reaching him knocks him down and hurts. After that the car stops and the driver
+    // gets out and runs.
+    public class CarRam : MonoBehaviour
+    {
+        public GameRoot root;
+        public Car car;
+        float t, spd;
+        bool hit;
+
+        void Update()
+        {
+            if (car == null || root == null || root.player == null || car.blown) { Destroy(this); return; }
+            float dt = Time.deltaTime;
+            t += dt;
+            Vector3 pp = root.player.transform.position;
+            Vector3 d = pp - transform.position; d.y = 0f;
+            if (t < 0.5f) { transform.position -= transform.forward * 2.5f * dt; return; }   // the engine roars, he backs up
+            if (!hit && t < 3f)
+            {
+                spd = Mathf.MoveTowards(spd, 11f, 14f * dt);
+                Vector3 dir = Vector3.RotateTowards(transform.forward, d.normalized, 1.6f * dt, 0f);
+                transform.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.z), Vector3.up);
+                transform.position += transform.forward * spd * dt;
+                if (d.magnitude < 2.1f && root.player.mode == "foot")
+                {
+                    hit = true;
+                    root.HurtPlayer(18f);
+                    root.player.KnockDown(1.8f, transform.forward * 1.6f);
+                    if (root.rig != null) root.rig.Shake(0.3f, 0.3f);
+                    Sfx.Hit(pp, true);
+                    root.Toast("العربية خبطتك!", "عربية");
+                }
+                return;
+            }
+            // brake to a stop, then the driver legs it
+            spd = Mathf.MoveTowards(spd, 0f, 18f * dt);
+            transform.position += transform.forward * spd * dt;
+            if (spd <= 0.01f)
+            {
+                car.external = false;
+                car.parked = true;
+                root.DriverFlees(car);
+                Destroy(this);
             }
         }
     }

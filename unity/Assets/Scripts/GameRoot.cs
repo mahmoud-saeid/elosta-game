@@ -501,6 +501,10 @@ namespace Elosta
             {
                 foreach (var c in Camera.allCameras) if (c.name != "UI Camera") { gameCam = c; break; }
             }
+            // The HUD mesh lives on layer 5 at the world origin, for the UI camera. The game camera
+            // drew it too, so every message also hung in the middle of the street as huge white
+            // letters (the "هربت منهم" across the shops).
+            if (gameCam != null) gameCam.cullingMask &= ~(1 << 5);
             // A 5 cm near plane spends most of the depth buffer on the first metre, and the outer roads
             // lie only 3 to 9 cm over the ground plane, 50 to 200 m away. 15 cm gives three times the
             // depth resolution out there; the follow camera stays 5 m from anything it looks at.
@@ -826,7 +830,8 @@ namespace Elosta
             // heat cools one star every fourteen seconds, as main.gd does
             if (player != null && !player.dead && !player.arrested && heat > 0f)
             {
-                heatDecay += Time.deltaTime;
+                // the heat holds while the police can see him: a car or a man on foot within 35 m
+                if (!PoliceNear(35f)) heatDecay += Time.deltaTime;
                 if (heatDecay > 14f)
                 {
                     heatDecay = 0f;
@@ -837,7 +842,7 @@ namespace Elosta
             }
             OverUpdate();
             if (st.shop_open) { st.shop_t += Time.unscaledDeltaTime; if (st.shop_note_t > 0f) st.shop_note_t -= Time.unscaledDeltaTime; }
-            if (st.msg_t > 0f) st.msg_t -= Time.deltaTime;
+            if (st.msg_t > 0f) st.msg_t -= Time.unscaledDeltaTime;
             if (st.stars_flash_t > 0f) st.stars_flash_t -= Time.deltaTime;
             if (st.title_on) MenuUpdate();
         }
@@ -1456,7 +1461,8 @@ namespace Elosta
             if (!kick) { dmg *= WeaponDamage(); }
             float reach = kick ? 2.1f : 2.1f + WeaponReach();
             bool landed = false;
-            foreach (var n in npcs)
+            Npc victim = null;
+            foreach (var n in npcs.ToArray())
             {
                 if (n == null || n.st == "down") continue;
                 Vector3 d = n.transform.position - pos; d.y = 0f;
@@ -1464,17 +1470,29 @@ namespace Elosta
                 if (len > reach || len < 0.001f) continue;
                 if (Vector3.Dot(d.normalized, fwd) <= 0.2f) continue;
                 landed = true;
+                victim = n;
                 n.hp -= dmg;
                 n.transform.position += d.normalized * (dmg > 1.5f ? 0.7f : 0.35f);
                 Sfx.NpcBark(n);
                 if (rig != null) rig.Shake(kick || dmg > 1.5f ? 0.16f : 0.09f, kick ? 0.16f : 0.11f);
                 Hitstop(kick || dmg > 1.5f ? 70 : 42);
                 fightT = 16f;
-                if (n.officer) { heat = Mathf.Max(heat, stars) + 0.5f * dHeat; heatDecay = 0f; stars = Mathf.Min(5, Mathf.CeilToInt(heat)); }
+                if (n.officer)
+                {
+                    heat = Mathf.Max(heat, stars) + 0.5f * dHeat; heatDecay = 0f; stars = Mathf.Min(5, Mathf.CeilToInt(heat));
+                    // keep hitting the police and they stop using sticks
+                    officerHits++;
+                    if (officerHits >= 3 || stars >= 3 || n.hp <= 0f) OfficersDraw();
+                }
                 if (n.hp <= 0f) Ko(n);
                 else n.OnHit();
             }
-            if (landed) ScareAround(pos, 11f, null);
+            if (landed)
+            {
+                if (victim != null && !victim.officer) GangUp(victim);
+                ScareAround(pos, 11f, null);
+            }
+            else PunchCar(pos, fwd, dmg, kick);
         }
 
         // people near a fight or a shot back away from it
@@ -1538,11 +1556,25 @@ namespace Elosta
             if (player.mode == "car" && driveCar != null) { carSpeed = 0f; ExitCar(); }
         }
 
-        public void Toast(string m)
+        // A message drops in at the top of the screen as a card: the message, and under it a
+        // small label saying what it is about. It stays three seconds and goes back up.
+        public void Toast(string m, string label = null)
         {
             if (hud == null) return;
             hud.st.msg = m;
-            hud.st.msg_t = 2.2f;
+            hud.st.msg_label = label ?? ToastLabel(m);
+            hud.st.msg_t = 3.0f;
+        }
+
+        static string ToastLabel(string m)
+        {
+            if (m.Contains("هرب") || m.Contains("مباحث") || m.Contains("بوليس") || m.Contains("الشرطة") || m.Contains("اتقبض") || m.Contains("القسم")) return "الشرطة";
+            if (m.Contains("المسدس") || m.Contains("الشومة") || m.Contains("المضرب") || m.Contains("الماسورة") || m.Contains("طلق") || m.Contains("السلاح")) return "سلاح";
+            if (m.Contains("أوردر") || m.Contains("التوصيل") || m.Contains("الشغلانة")) return "توصيل";
+            if (m.Contains("الصحة") || m.Contains("صحتك") || m.Contains("الصيدلية")) return "الصحة";
+            if (m.Contains("العربية") || m.Contains("خبطت") || m.Contains("الشجرة") || m.Contains("فرقعت") || m.Contains("الانفجار")) return "عربية";
+            if (m.Contains(" ج") || m.Contains("فلوس")) return "فلوس";
+            return "إشعار";
         }
     }
 }

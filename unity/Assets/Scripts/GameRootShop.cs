@@ -30,7 +30,26 @@ namespace Elosta
             };
             box(new Vector3(0f, 1.2f, 0f), new Vector3(1.4f, 2.4f, 2.8f), new Color(0.16f, 0.28f, 0.2f), true);      // the booth
             box(new Vector3(0.75f, 0.55f, 0f), new Vector3(0.25f, 1.1f, 2.6f), new Color(0.35f, 0.24f, 0.14f), false); // counter
-            box(new Vector3(0.62f, 2.65f, 0f), new Vector3(0.12f, 0.6f, 2.9f), new Color(0.62f, 0.08f, 0.06f), false); // sign board
+            box(new Vector3(0.62f, 2.72f, 0f), new Vector3(0.12f, 0.92f, 3.0f), new Color(0.16f, 0.04f, 0.03f), false); // sign board
+            // the painted sign: «محل أسلحة» and a pistol, facing the street, faintly lit
+            var signTex = Resources.Load<Texture2D>("Signs/gunshop");
+            if (signTex != null)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Object.Destroy(q.GetComponent<Collider>());
+                q.name = "gunshop_sign";
+                q.transform.SetParent(gunShop.transform, false);
+                q.transform.localPosition = new Vector3(0.69f, 2.72f, 0f);
+                q.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+                q.transform.localScale = new Vector3(2.9f, 0.85f, 1f);
+                var sm = new Material(Shader.Find("Standard"));
+                sm.mainTexture = signTex;
+                sm.SetFloat("_Glossiness", 0.25f);
+                sm.EnableKeyword("_EMISSION");
+                sm.SetTexture("_EmissionMap", signTex);
+                sm.SetColor("_EmissionColor", new Color(0.45f, 0.45f, 0.45f));
+                q.GetComponent<Renderer>().sharedMaterial = sm;
+            }
             box(new Vector3(0.3f, 2.45f, 0f), new Vector3(1.9f, 0.08f, 3.1f), new Color(0.12f, 0.12f, 0.12f), false);  // awning
             // weapons on the back board
             foreach (var k in new[] { "club", "pipe", "bat" })

@@ -25,6 +25,12 @@ namespace Elosta
         // a mission foe or an officer: does not give up and wander off
         public bool persistent;
         public bool officer;
+        // where round him he stands to fight (radians), so a crowd surrounds him instead of
+        // queueing in one spot; an officer told to draw his pistol shoots from a distance
+        public float slot = -1f;
+        public bool shooter;
+        bool kicking;
+        float shotT;
         // outside the street: walks between roamA and roamB (Unity space)
         public bool roam;
         public Vector3 roamA, roamB;
@@ -236,6 +242,7 @@ namespace Elosta
             Face(toP, dt, 9f);
             bool inCar = root != null && root.player != null && root.player.mode == "car";
             if (inCar && !officer) { Scare(6f); return; }
+            if (shooter) { Shoot(dt, dl, toP); return; }
             if (inCar)
             {
                 // he drove off: run after the car a little, no punches through the door
@@ -246,26 +253,35 @@ namespace Elosta
             if (punchT >= 0f)
             {
                 punchT += dt;
-                if (!punchHit && punchT > 0.4f)
+                float hitAt = kicking ? 0.5f : 0.4f;
+                if (!punchHit && punchT > hitAt)
                 {
                     punchHit = true;
-                    if (dl < 1.7f && root != null && root.player != null && !root.player.dead)
+                    if (dl < (kicking ? 1.95f : 1.7f) && root != null && root.player != null && !root.player.dead)
                     {
-                        root.HurtPlayer(punchDmg);
-                        if (root.rig != null) root.rig.Shake(0.12f, 0.14f);
-                        Sfx.Hit(transform.position + transform.forward * 0.6f, false);
+                        root.HurtPlayer(punchDmg * (kicking ? 1.4f : 1f));
+                        if (root.rig != null) root.rig.Shake(kicking ? 0.18f : 0.12f, 0.16f);
+                        Sfx.Hit(transform.position + transform.forward * 0.6f, kicking);
                         if (officer) root.OfficerGrab(this);
+                        // a kick from a big man can put him down
+                        else if (kicking && Random.value < 0.25f) root.player.KnockDown(1.4f, transform.forward * 0.6f);
                     }
                 }
-                if (punchT > 0.9f) punchT = -1f;
+                if (punchT > (kicking ? 1.1f : 0.9f)) punchT = -1f;
                 return;
             }
-            if (dl > 1.25f)
+            // his spot in the ring round the player
+            if (slot < 0f) slot = Random.Range(0f, Mathf.PI * 2f);
+            Vector3 spot = player.position + new Vector3(Mathf.Sin(slot), 0f, Mathf.Cos(slot)) * 1.15f;
+            Vector3 toSpot = spot - transform.position; toSpot.y = 0f;
+            if (dl > 1.6f || toSpot.magnitude > 0.5f)
             {
                 float spd = officer ? 5.6f : 4.4f;
-                transform.position += toP.normalized * Mathf.Min(spd * dt, dl - 1.1f);
+                Vector3 go = dl > 3f ? toP : toSpot;
+                transform.position += go.normalized * Mathf.Min(spd * dt, go.magnitude);
                 Keep();
-                Anim("Run", 1f);
+                Anim(dl > 3f ? "Run" : "Walk", dl > 3f ? 1f : 1.3f);
+                if (dl < 1.6f) atk += dt * 0.5f;
             }
             else
             {
@@ -273,11 +289,12 @@ namespace Elosta
                 atk += dt;
                 if (atk > (officer ? 1.1f : 1.5f))
                 {
-                    atk = Random.Range(-0.3f, 0.2f);
+                    atk = Random.Range(-0.4f, 0.2f);
                     punchT = 0f;
                     punchHit = false;
+                    kicking = !officer && Random.value < 0.35f;
                     anim = "";
-                    Anim("Punch", 1.1f);
+                    Anim(kicking ? "Kick" : "Punch", 1.1f);
                 }
             }
             ft -= dt;
@@ -286,6 +303,26 @@ namespace Elosta
                 hp = Mathf.Max(hp, 3f);
                 TurnAround();
             }
+        }
+
+        // an officer with his pistol out: keeps 6 to 12 m off, stops, and fires every 1.3 s
+        void Shoot(float dt, float dl, Vector3 toP)
+        {
+            bool inCar = root != null && root.player != null && root.player.mode == "car";
+            if (dl > 12f) { transform.position += toP.normalized * 5.2f * dt; Keep(); Anim("Run", 1f); return; }
+            if (dl < 5f) { transform.position -= toP.normalized * 3.2f * dt; Keep(); Anim("Walk", 1.3f); return; }
+            Anim("Idle");
+            shotT += dt;
+            if (shotT < 1.3f) return;
+            shotT = Random.Range(-0.3f, 0.1f);
+            if (root == null || root.player == null || root.player.dead) return;
+            Vector3 muzzle = transform.position + new Vector3(0f, 1.35f, 0f) + transform.forward * 0.55f;
+            Vector3 aim = root.player.transform.position + new Vector3(0f, 1.1f, 0f);
+            bool hit = Random.value < (inCar ? 0.5f : 0.62f);
+            if (!hit) aim += new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(-0.4f, 0.8f), Random.Range(-1.5f, 1.5f));
+            Fx.Muzzle(muzzle, aim);
+            Sfx.Shot("gun", muzzle, 0f, 70f);
+            if (hit) { root.HurtPlayer(inCar ? 5f : 8f); if (root.rig != null) root.rig.Shake(0.1f, 0.12f); }
         }
 
         // ko in main.gd: falls on its back over 0.25 s and gets up eight seconds later.
