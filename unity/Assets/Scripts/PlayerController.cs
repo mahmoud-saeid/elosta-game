@@ -26,7 +26,8 @@ namespace Elosta
         // the pistol held out at the target: the right arm is laid along the facing after the
         // animation has posed it
         [System.NonSerialized] public float aimT;
-        float downT, downFor;
+        float downT;
+        float downFor;
         Vector3 modelRest;
         bool restKnown;
 

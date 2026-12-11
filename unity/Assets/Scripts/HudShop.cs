@@ -74,8 +74,11 @@ public partial class Hud
     void DrawToast(Mesh2 m2, Vector2 s)
     {
         var m = st;
-        float left = m.msg_t, total = 3.0f, age = total - left;
-        float inK = Mathf.Clamp01(age / 0.25f), outK = Mathf.Clamp01(left / 0.35f);
+        float left = m.msg_t;
+        float total = 3.0f;
+        float age = total - left;
+        float inK = Mathf.Clamp01(age / 0.25f);
+        float outK = Mathf.Clamp01(left / 0.35f);
         float k = Mathf.Min(1f - (1f - inK) * (1f - inK), outK);
         if (k <= 0f) return;
         string lab = string.IsNullOrEmpty(m.msg_label) ? "إشعار" : m.msg_label;

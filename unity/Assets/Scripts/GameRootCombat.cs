@@ -555,7 +555,8 @@ namespace Elosta
     {
         public GameRoot root;
         public Car car;
-        float t, spd;
+        float t;
+        float spd;
         bool hit;
 
         void Update()
