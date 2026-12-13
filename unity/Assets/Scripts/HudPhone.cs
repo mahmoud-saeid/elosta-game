@@ -127,7 +127,7 @@ public partial class Hud
             var rr = CityMapData.roads[i];
             m2.Rect(ox + (rr[0] - bx0) * sc, oy + (rr[1] - bz0) * sc, rr[2] * sc, rr[3] * sc, C(0.52f, 0.52f, 0.54f));
         }
-        DrawLandmarks(m2, (gx, gz) => new Vector2(ox + (gx - bx0) * sc, oy + (gz - bz0) * sc), sc, r2 => a.Overlaps(r2));
+        DrawLandmarks(m2, (gx, gz) => new Vector2(ox + (gx - bx0) * sc, oy + (gz - bz0) * sc), sc, a);
         for (int i = 0; i < pins.Count; i++)
         {
             var pin = pins[i];

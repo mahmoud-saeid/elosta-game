@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // The way to the mission's target: an arrow under the mission panels that turns with the camera,
@@ -47,41 +48,87 @@ public partial class Hud
         m2.Text(cx - tw * 0.5f, cy + 63f, d, 20, C(1f, 0.95f, 0.8f), 1, tw);
     }
 
+    // Cut a convex shape to a rectangle (Sutherland-Hodgman), so a landmark half off the
+    // radar's edge still shows its inside half.
+    static List<Vector2> ClipToRect(List<Vector2> pts, Rect r)
+    {
+        for (int e = 0; e < 4 && pts.Count > 0; e++)
+        {
+            var outp = new List<Vector2>();
+            for (int i = 0; i < pts.Count; i++)
+            {
+                Vector2 a = pts[i], b = pts[(i + 1) % pts.Count];
+                bool ina = InEdge(a, r, e), inb = InEdge(b, r, e);
+                if (ina) outp.Add(a);
+                if (ina != inb) outp.Add(EdgeCut(a, b, r, e));
+            }
+            pts = outp;
+        }
+        return pts;
+    }
+
+    static bool InEdge(Vector2 p, Rect r, int e)
+    {
+        switch (e)
+        {
+            case 0: return p.x >= r.xMin;
+            case 1: return p.x <= r.xMax;
+            case 2: return p.y >= r.yMin;
+            default: return p.y <= r.yMax;
+        }
+    }
+
+    static Vector2 EdgeCut(Vector2 a, Vector2 b, Rect r, int e)
+    {
+        float t;
+        if (e == 0) t = (r.xMin - a.x) / (b.x - a.x);
+        else if (e == 1) t = (r.xMax - a.x) / (b.x - a.x);
+        else if (e == 2) t = (r.yMin - a.y) / (b.y - a.y);
+        else t = (r.yMax - a.y) / (b.y - a.y);
+        return Vector2.Lerp(a, b, t);
+    }
+
+    static void ClippedPoly(Mesh2 m2, Rect clip, Color32 col, params Vector2[] pts)
+    {
+        var c = ClipToRect(new List<Vector2>(pts), clip);
+        if (c.Count >= 3) m2.Poly(c.ToArray(), col);
+    }
+
     // A pyramid seen from above: its four faces in the sun's shades, apex in the middle.
-    static void DrawPyramidTop(Mesh2 m2, float cx, float cy, float h)
+    static void DrawPyramidTop(Mesh2 m2, Rect clip, float cx, float cy, float h)
     {
         Vector2 c = new Vector2(cx, cy);
         Vector2 nw = new Vector2(cx - h, cy - h), ne = new Vector2(cx + h, cy - h);
         Vector2 se = new Vector2(cx + h, cy + h), sw = new Vector2(cx - h, cy + h);
-        m2.Poly(new[] { nw, ne, c }, C(0.93f, 0.82f, 0.58f));
-        m2.Poly(new[] { ne, se, c }, C(0.84f, 0.72f, 0.50f));
-        m2.Poly(new[] { se, sw, c }, C(0.66f, 0.55f, 0.38f));
-        m2.Poly(new[] { sw, nw, c }, C(0.76f, 0.64f, 0.44f));
+        ClippedPoly(m2, clip, C(0.93f, 0.82f, 0.58f), nw, ne, c);
+        ClippedPoly(m2, clip, C(0.84f, 0.72f, 0.50f), ne, se, c);
+        ClippedPoly(m2, clip, C(0.66f, 0.55f, 0.38f), se, sw, c);
+        ClippedPoly(m2, clip, C(0.76f, 0.64f, 0.44f), sw, nw, c);
     }
 
-    // The landmarks on a map: toMap turns Godot (x, z) into the map's pixels, k is pixels a metre.
-    // inside says whether a pixel rectangle lies wholly inside the map, as the faces are not clipped.
-    static void DrawLandmarks(Mesh2 m2, System.Func<float, float, Vector2> toMap, float k, System.Func<Rect, bool> inside)
+    // The landmarks on a map: toMap turns Godot (x, z) into the map's pixels, k is pixels a metre,
+    // and clip is the map's rectangle; whatever crosses its edge is cut there.
+    static void DrawLandmarks(Mesh2 m2, System.Func<float, float, Vector2> toMap, float k, Rect clip)
     {
         var sx = CityMapData.sphinx;
         Vector2 sp = toMap(sx[0], sx[1]);
-        var sr = new Rect(sp.x - sx[2] * k, sp.y - sx[3] * k, sx[2] * 2f * k, sx[3] * 2f * k);
-        if (inside(sr))
-        {
-            m2.Rect(sr.x, sr.y, sr.width, sr.height, C(0.72f, 0.60f, 0.42f));
-            // its head, at the east end
-            m2.Circle(sr.xMax - sx[3] * k * 0.5f, sp.y, Mathf.Max(2f, sx[3] * k * 0.8f), C(0.86f, 0.75f, 0.54f), 16);
-        }
+        float hx = sx[2] * k, hz = sx[3] * k;
+        ClippedPoly(m2, clip, C(0.72f, 0.60f, 0.42f),
+            new Vector2(sp.x - hx, sp.y - hz), new Vector2(sp.x + hx, sp.y - hz),
+            new Vector2(sp.x + hx, sp.y + hz), new Vector2(sp.x - hx, sp.y + hz));
+        // its head, at the east end
+        float hr = Mathf.Max(2f, hz * 0.8f);
+        Vector2 hp = new Vector2(sp.x + hx - hz * 0.5f, sp.y);
+        if (clip.Contains(hp - Vector2.one * hr) && clip.Contains(hp + Vector2.one * hr))
+            m2.Circle(hp.x, hp.y, hr, C(0.86f, 0.75f, 0.54f), 16);
         foreach (var p in CityMapData.pyramids)
         {
             Vector2 c = toMap(p[0], p[1]);
-            float h = p[2] * k;
-            var r = new Rect(c.x - h, c.y - h, 2f * h, 2f * h);
-            if (inside(r)) DrawPyramidTop(m2, c.x, c.y, h);
+            DrawPyramidTop(m2, clip, c.x, c.y, p[2] * k);
         }
         Vector2 t = toMap(CityMapData.tower[0], CityMapData.tower[1]);
         float tr = Mathf.Max(4f, 6.5f * k);
-        if (inside(new Rect(t.x - tr, t.y - tr, 2f * tr, 2f * tr)))
+        if (clip.Contains(t - Vector2.one * (tr + 2f)) && clip.Contains(t + Vector2.one * (tr + 2f)))
         {
             m2.Circle(t.x, t.y, tr + 2f, C(0f, 0f, 0f, 0.6f), 24);
             m2.Circle(t.x, t.y, tr, C(0.95f, 0.62f, 0.22f), 24);
