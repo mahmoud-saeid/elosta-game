@@ -1,0 +1,463 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Elosta
+{
+    // A play-through of the five story missions, the taxi and a fail-and-retry of each mission,
+    // run in the editor after the frames. A bot plays them the way a player would: it walks with
+    // the player's own capsule (so walls stop it), drives the mission car along the roads the
+    // car is allowed on (the same wall test the game uses), fights by knocking the foes down,
+    // and steps the mission one frame at a time. Every line it prints starts "MTEST", and every
+    // thing a player could not get past is a line with "BUG".
+    public static class MissionTest
+    {
+        const float DT = 1f / 30f;
+        const float RUN = 6.8f, DRIVE = 18f;
+        static GameRoot R;
+        static MissionSystem M;
+        static CharacterController CC;
+        static float vy;
+        static int bugs;
+        static bool ccWorks = true;
+
+        static void Log(string s) { Debug.Log("MTEST " + s); }
+        static void Bug(string s) { bugs++; Debug.Log("MTEST BUG " + s); }
+
+        public static void Run(GameRoot root, MissionSystem ms)
+        {
+            R = root; M = ms;
+            if (R == null || M == null || R.player == null) { Log("no root, missions or player"); return; }
+            CC = R.player.GetComponent<CharacterController>();
+            bugs = 0;
+            CheckCapsule();
+            for (int i = 0; i < 5; i++)
+            {
+                try { PlayMission(i); }
+                catch (System.Exception e) { Bug("n=" + (i + 1) + " exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                try { FailRetry(i); }
+                catch (System.Exception e) { Bug("retry n=" + (i + 1) + " exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
+            }
+            try { TaxiAll(); }
+            catch (System.Exception e) { Bug("taxi exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
+            Reset();
+            Log("SUMMARY bugs=" + bugs);
+        }
+
+        static string Short(string st)
+        {
+            if (string.IsNullOrEmpty(st)) return "";
+            var lines = st.Split('\n');
+            return lines[0].Trim() + (lines.Length > 1 ? " | " + lines[1].Trim() : "");
+        }
+
+        // ---------------------------------------------------------------- the player's capsule
+        static void CheckCapsule()
+        {
+            Reset();
+            Vector3 a = R.player.transform.position;
+            for (int k = 0; k < 15; k++) WalkStep(a + new Vector3(0f, 0f, 20f));
+            Vector3 b = R.player.transform.position;
+            ccWorks = CC != null && (b - a).magnitude > 1.5f;
+            Log("capsule check moved " + (b - a).magnitude.ToString("F2") + " m, using " + (ccWorks ? "CharacterController.Move" : "capsule casts"));
+        }
+
+        static void Place(Vector3 p)
+        {
+            if (CC != null) CC.enabled = false;
+            R.player.transform.position = p;
+            if (CC != null) CC.enabled = true;
+            Physics.SyncTransforms();
+            vy = 0f;
+        }
+
+        static void Reset()
+        {
+            if (R.driveCar != null) R.ExitCar();
+            if (M.state == "active") M.QuitMission();
+            else M.ResetIdle();
+            if (M.state == "success") { for (int k = 0; k < 200 && M.state == "success"; k++) M.Tick(DT); }
+            M.testBlind = false;
+            R.player.mode = "foot";
+            R.player.health = 100f;
+            R.carSpeed = 0f;
+            Place(new Vector3(MissionSystem.Hub.x - 3f, 0.1f, MissionSystem.Hub.z + 2f));
+        }
+
+        // one step of the walk toward a point, the player's street clamps after it
+        static void WalkStep(Vector3 to)
+        {
+            Vector3 p = R.player.transform.position;
+            Vector3 d = to - p; d.y = 0f;
+            float step = Mathf.Min(d.magnitude, RUN * DT);
+            Vector3 mv = d.magnitude > 0.01f ? d.normalized * step : Vector3.zero;
+            if (ccWorks && CC != null)
+            {
+                if (!CC.enabled) CC.enabled = true;
+                vy -= 20f * DT;
+                if (CC.isGrounded) vy = -2f;
+                CC.Move(mv + Vector3.up * vy * DT);
+            }
+            else
+            {
+                Vector3 c = p + Vector3.up * 0.9f;
+                if (mv.sqrMagnitude > 0f && Physics.CapsuleCast(c - Vector3.up * 0.55f, c + Vector3.up * 0.55f, 0.35f, mv.normalized, mv.magnitude, ~0, QueryTriggerInteraction.Ignore)) mv = Vector3.zero;
+                R.player.transform.position = p + mv;
+            }
+            // PlayerController's clamps, in Godot space
+            p = R.player.transform.position;
+            float gx = p.x;
+            float gz = -p.z;
+            if (gz > -70f) { gx = Mathf.Clamp(gx, -8.6f, 8.6f); gz = Mathf.Clamp(gz, -70f, 71f); }
+            else { gx = Mathf.Clamp(gx, -228f, 228f); gz = Mathf.Clamp(gz, -288f, -70f); }
+            if (gx != p.x || -gz != p.z) { R.player.transform.position = new Vector3(gx, p.y, -gz); Physics.SyncTransforms(); }
+        }
+
+        // walk to a point, stepping the mission each frame; a BUG if the walk gets stuck
+        static bool WalkTo(Vector3 to, float arrive, string what, System.Func<bool> stop = null, float maxT = 120f)
+        {
+            if (R.driveCar != null) R.ExitCar();
+            R.player.mode = "foot";
+            float t = 0f;
+            float best = 1e9f;
+            float sinceBest = 0f;
+            while (t < maxT)
+            {
+                if (stop != null && stop()) return true;
+                Vector3 p = R.player.transform.position;
+                Vector3 d = to - p; d.y = 0f;
+                if (d.magnitude < arrive) return true;
+                WalkStep(to);
+                M.Tick(DT);
+                t += DT;
+                if (M.state != "active") return false;
+                if (d.magnitude < best - 0.2f) { best = d.magnitude; sinceBest = 0f; }
+                else sinceBest += DT;
+                if (R.player.transform.position.y < -5f)
+                {
+                    Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " fell through the ground walking to " + what + " at " + p.ToString("F1"));
+                    Place(new Vector3(to.x, 0.2f, to.z));
+                    return true;
+                }
+                if (sinceBest > 2f)
+                {
+                    Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " stuck walking to " + what + " " + to.ToString("F1") + " at " + p.ToString("F1") + Blocker(p, d));
+                    Place(new Vector3(to.x, p.y + 0.1f, to.z) - d.normalized * Mathf.Min(arrive * 0.5f, 0.5f));
+                    return true;
+                }
+            }
+            Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " walk to " + what + " ran out of time");
+            return false;
+        }
+
+        static string Blocker(Vector3 p, Vector3 dir)
+        {
+            if (dir.sqrMagnitude < 0.0001f) return "";
+            RaycastHit hit;
+            Vector3 c = p + Vector3.up * 0.9f;
+            if (Physics.CapsuleCast(c - Vector3.up * 0.5f, c + Vector3.up * 0.5f, 0.34f, dir.normalized, out hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+                return " blocked by '" + hit.collider.name + "' (" + Path(hit.collider.transform) + ") at " + hit.point.ToString("F1");
+            return " (nothing in the way: a clamp)";
+        }
+
+        static string Path(Transform t)
+        {
+            string s = t.name;
+            for (int i = 0; i < 2 && t.parent != null; i++) { t = t.parent; s = t.name + "/" + s; }
+            return s;
+        }
+
+        static void Wait(float secs, System.Func<bool> until = null)
+        {
+            for (float t = 0f; t < secs; t += DT)
+            {
+                if (until != null && until()) return;
+                M.Tick(DT);
+                if (M.state != "active" && M.state != "choice") return;
+            }
+        }
+
+        // ---------------------------------------------------------------- driving
+        static void Board(Car c, string what)
+        {
+            if (c == null) { Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " no car to board (" + what + ")"); return; }
+            if (R.driveCar == c) return;
+            if (R.driveCar != null) R.ExitCar();
+            WalkTo(c.transform.position, 3f, what);
+            if (M.state != "active") return;
+            if (R.NearestCar() != c)
+                Log("n=" + (M.cur + 1) + " the car nearest him at " + what + " is " + (R.NearestCar() != null ? R.NearestCar().name : "none") + ", not " + c.name);
+            R.EnterCar(c);
+        }
+
+        // drive the car toward a point at a fair speed, the street's kerb clamp and the outer
+        // roads' walls as Drive has them; the mission is stepped every frame
+        static bool DriveTo(Vector3 to, float arrive, string what, float maxT = 120f)
+        {
+            var c = R.driveCar;
+            if (c == null) { Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " not in a car to drive to " + what); return false; }
+            float t = 0f;
+            bool walled = false;
+            while (t < maxT)
+            {
+                Vector3 p = c.transform.position;
+                Vector3 d = to - p; d.y = 0f;
+                if (d.magnitude < arrive) { R.carSpeed = 0f; for (int k = 0; k < 4; k++) M.Tick(DT); return true; }
+                float v = Mathf.Min(DRIVE, d.magnitude / DT);
+                Vector3 np = p + d.normalized * Mathf.Min(d.magnitude, v * DT);
+                if (-np.z > -70f) np.x = Mathf.Clamp(np.x, -8.2f, 8.2f);
+                else if (R.HitsWall(new Vector3(np.x, p.y, np.z), c) && !walled)
+                {
+                    walled = true;
+                    Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " the straight drive to " + what + " " + to.ToString("F1") + " runs into a building at " + np.ToString("F1"));
+                }
+                c.transform.position = new Vector3(np.x, p.y, np.z);
+                if (d.sqrMagnitude > 0.01f) c.transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
+                R.carSpeed = v;
+                R.player.transform.position = c.transform.position;
+                M.Tick(DT);
+                t += DT;
+                if (M.state != "active") return false;
+                if (R.driveCar != c) { Log("n=" + (M.cur + 1) + " he is out of the car"); return false; }
+            }
+            Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " drive to " + what + " ran out of time");
+            return false;
+        }
+
+        static void KnockFoes(string what)
+        {
+            var foes = M.TestFoes;
+            int n = 0;
+            foreach (var f in foes)
+            {
+                if (f == null || f.st == "down") continue;
+                WalkTo(f.transform.position, 1.6f, what + " foe " + f.name);
+                if (M.state != "active") return;
+                f.hp = 0f;
+                f.st = "down";
+                n++;
+            }
+            Log("n=" + (M.cur + 1) + " knocked down " + n + " foes (" + what + ")");
+        }
+
+        // ---------------------------------------------------------------- the missions
+        static readonly string[] Leftovers = { "mission_bus", "mission_sedan", "mission_hatch", "mission_sedan5", "zaki_car", "hostile_block", "hostile_chase", "ledger", "ledger_glow", "pax_", "rider_" };
+
+        static int Count(string prefix)
+        {
+            int n = 0;
+            foreach (var g in Object.FindObjectsOfType<GameObject>())
+                if (g.name.StartsWith(prefix) && g.activeInHierarchy && g.transform.parent == null) n++;
+            return n;
+        }
+
+        static string Census()
+        {
+            string s = "";
+            foreach (var p in Leftovers) { int n = Count(p); if (n > 0) s += " " + p + "=" + n; }
+            return s == "" ? " none" : s;
+        }
+
+        static void PlayMission(int i)
+        {
+            Reset();
+            M.missionIdx = i;
+            float cash0 = R.cash;
+            M.StartMission(i);
+            if (M.state != "active") { Bug("n=" + (i + 1) + " did not start, state=" + M.state); return; }
+            M.testBlind = i == 3;
+            M.testSeenTicks = 0;
+            int guard = 0;
+            string last = "";
+            int sameCount = 0;
+            while (M.state == "active" || M.state == "choice")
+            {
+                if (++guard > 80) { Bug("n=" + (i + 1) + " looped on phase " + M.phase + " without finishing"); break; }
+                string ph = M.phase;
+                if (ph == last) { if (++sameCount > 12) { Bug("n=" + (i + 1) + " phase " + ph + " never moved on"); break; } }
+                else { sameCount = 0; Log("n=" + (i + 1) + " phase " + ph + " obj=[" + M.obj + "] target=" + (M.hasTarget ? M.target.ToString("F1") : "none") + " timer=" + M.timer.ToString("F0")); }
+                last = ph;
+                if (M.state == "choice") { M.Choose(1); break; }
+                Act(i, ph);
+            }
+            float car = M.MissionCar() != null ? M.MissionCar().hp : -1f;
+            if (M.state == "success")
+                Log("n=" + (i + 1) + " PASS " + M.banner + " cash +" + (R.cash - cash0).ToString("F0") + (i == 3 ? " guard-sight frames " + M.testSeenTicks : "") + (M.endingText != "" ? " ending=[" + M.endingText + "]" : ""));
+            else if (M.state == "failed") Bug("n=" + (i + 1) + " FAILED [" + M.failReason + "] in phase " + M.phase);
+            else Log("n=" + (i + 1) + " ended in state " + M.state + " phase " + M.phase);
+            // the banner runs out and the mission tidies itself away
+            if (R.driveCar != null) R.ExitCar();
+            for (int k = 0; k < 220 && M.state == "success"; k++) M.Tick(DT);
+            Log("n=" + (i + 1) + " after: state=" + M.state + " missionIdx=" + M.missionIdx + " left in the world:" + Census());
+        }
+
+        static void Act(int i, string ph)
+        {
+            Car mc = M.MissionCar();
+            if (ph == "cut" || ph == "")
+            {
+                Wait(3f, () => M.phase != ph);
+                return;
+            }
+            if (ph == "board") { Board(mc, "the mission car"); M.Tick(DT); M.Tick(DT); return; }
+            if (i == 0)
+            {
+                if (ph == "pickup")
+                {
+                    if (R.driveCar != mc) Board(mc, "the microbus");
+                    DriveTo(M.target, 2f, "the fare");
+                    Wait(1f, () => M.phase != "pickup");
+                }
+                else if (ph == "boarding")
+                {
+                    R.carSpeed = 0f;
+                    float t = 0f;
+                    while (M.phase == "boarding" && t < 20f && M.state == "active") { M.Tick(DT); t += DT; }
+                    Log("n=1 fare " + (M.TestPaxIndex + 1) + " got in after " + t.ToString("F1") + " s");
+                    if (M.phase == "boarding") Bug("n=1 the fare never got into the microbus");
+                }
+                else if (ph == "drop") DriveTo(M.target, 3f, "the drop");
+                else Wait(1f);
+                return;
+            }
+            if (i == 1 || (i == 4 && ph == "drive"))
+            {
+                if (R.driveCar != mc) Board(mc, "the mission car");
+                DriveTo(M.target, i == 4 ? 5f : 3f, ph);
+                if (i == 1 && ph == "escape") Log("n=2 escape done, car hp " + (mc != null ? mc.hp.ToString("F0") : "?"));
+                return;
+            }
+            if (i == 2)
+            {
+                if (ph == "workshop") WalkTo(M.target, 2.5f, "the workshop");
+                else if (ph == "chase") ChaseThief();
+                else if (ph == "yard") KnockFoes("the yard");
+                else if (ph == "drive")
+                {
+                    Board(mc, "the hatchback");
+                    DriveTo(M.target, 3f, "out of the yard");
+                }
+                else if (ph == "home")
+                {
+                    Wait(2f);
+                    if (R.driveCar != mc) Board(mc, "the hatchback");
+                    DriveTo(M.target, 3f, "the workshop");
+                }
+                else Wait(1f);
+                return;
+            }
+            if (i == 3)
+            {
+                if (ph == "sneak")
+                {
+                    WalkTo(new Vector3(184f, 0f, 268f), 0.8f, "the lane by the wall", () => M.phase != "sneak");
+                    WalkTo(new Vector3(177.2f, 0f, 266f), 0.6f, "the gate", () => M.phase != "sneak");
+                    WalkTo(new Vector3(173f, 0f, 266f), 0.6f, "inside the gate", () => M.phase != "sneak");
+                }
+                else if (ph == "ledger")
+                {
+                    WalkTo(new Vector3(172f, 0f, 266f), 0.6f, "inside the gate", () => M.phase != "ledger");
+                    WalkTo(new Vector3(163f, 0f, 254.6f), 0.6f, "the storeroom door", () => M.phase != "ledger");
+                    WalkTo(new Vector3(158.4f, 0f, 254.6f), 0.4f, "the ledger table", () => M.phase != "ledger");
+                    if (M.phase == "ledger") Bug("n=4 at the ledger table and the ledger was not taken, he is at " + R.player.transform.position.ToString("F2") + " ledger target " + M.target.ToString("F2"));
+                }
+                else if (ph == "escape")
+                {
+                    WalkTo(new Vector3(163f, 0f, 254.6f), 0.6f, "out of the storeroom", () => M.phase != "escape");
+                    WalkTo(new Vector3(172f, 0f, 266f), 0.6f, "the gate", () => M.phase != "escape");
+                    WalkTo(new Vector3(178.5f, 0f, 266f), 0.6f, "out of the gate", () => M.phase != "escape");
+                    WalkTo(new Vector3(186.5f, 0f, 278f), 0.8f, "the lane", () => M.phase != "escape");
+                    WalkTo(new Vector3(190f, 0f, 286f), 1.5f, "the lane's end", () => M.phase != "escape");
+                    Wait(1f, () => M.phase != "escape");
+                }
+                else Wait(1f);
+                return;
+            }
+            if (i == 4)
+            {
+                if (ph == "confront") { if (R.driveCar != null) R.ExitCar(); KnockFoes("the bridge"); Wait(2f, () => M.state != "active"); }
+                else Wait(1f);
+            }
+        }
+
+        static readonly Vector3[] ALLEY = {
+            new Vector3(100f, 0f, 209f), new Vector3(100f, 0f, 243f), new Vector3(104f, 0f, 246f),
+            new Vector3(97f, 0f, 246f), new Vector3(97f, 0f, 254f), new Vector3(104f, 0f, 254f),
+            new Vector3(108f, 5f, 254f), new Vector3(120f, 5f, 254f), new Vector3(130f, 5f, 254f),
+            new Vector3(136f, 5f, 254f), new Vector3(142f, 0f, 254f), new Vector3(142f, 0f, 266f) };
+
+        // he runs the thief's own route behind him: the alley, the dog-leg, the ramp, the roofs
+        static void ChaseThief()
+        {
+            for (int w = 1; w < ALLEY.Length && M.phase == "chase" && M.state == "active"; w++)
+            {
+                WalkTo(ALLEY[w], 0.7f, "alley point " + w, () => M.TestThiefCaught || M.phase != "chase");
+                if (M.TestThiefCaught) break;
+            }
+            if (M.TestThiefCaught) Log("n=3 thief caught, he is at " + R.player.transform.position.ToString("F1") + " and the target now " + M.target.ToString("F1") + " obj=[" + M.obj + "]");
+            else Log("n=3 the thief reached the yard first");
+            if (M.phase == "chase")
+                WalkTo(new Vector3(134f, 0f, 262f), 2f, "the yard", () => M.phase != "chase");
+            if (M.phase == "chase") Bug("n=3 in the yard and the fight did not start");
+        }
+
+        // a quick fail and retry of each mission: nothing may be left behind twice
+        static void FailRetry(int i)
+        {
+            Reset();
+            M.missionIdx = i;
+            M.StartMission(i);
+            if (i == 2 || i == 3) Wait(3f, () => M.phase != "cut" && M.phase != "workshop");
+            M.Fail("test");
+            string a = Census();
+            M.Retry();
+            if (i == 3) Wait(3f, () => M.phase != "cut");
+            string b = Census();
+            M.QuitMission();
+            string c = Census();
+            Log("retry n=" + (i + 1) + " failed:" + a + " | retried:" + b + " | quit:" + c);
+            if (c != " none") Bug("retry n=" + (i + 1) + " quitting left" + c);
+        }
+
+        // ---------------------------------------------------------------- the taxi to every pin
+        static void TaxiAll()
+        {
+            Reset();
+            if (R.hud == null) { Log("taxi: no hud"); return; }
+            if (R.hud.pins == null || R.hud.pins.Count == 0) R.hud.pins = GameRoot.DefaultPins();
+            Vector3[] froms = { new Vector3(MissionSystem.Hub.x - 3f, 0.1f, MissionSystem.Hub.z + 2f), new Vector3(-7f, 0.2f, 40f) };
+            for (int i = 0; i < R.hud.pins.Count; i++)
+            {
+                Reset();
+                Place(froms[i % froms.Length]);
+                R.CallTaxi(i);
+                if (R.taxiCar == null) { Bug("taxi " + R.hud.pins[i].name + ": no taxi came"); continue; }
+                float t = 0f;
+                string st = R.taxiState;
+                while (st == "coming" && t < 90f) { st = R.TaxiStepForShot(DT); t += DT; }
+                if (st != "arrived") { Bug("taxi to " + R.hud.pins[i].name + ": still '" + st + "' after " + t.ToString("F0") + " s, taxi at " + R.taxiCar.transform.position.ToString("F1") + " he at " + R.player.transform.position.ToString("F1")); CleanTaxi(); continue; }
+                float came = t;
+                R.TaxiBoardForShot();
+                t = 0f;
+                while (st != "leaving" && st != "" && t < 400f) { st = R.TaxiStepForShot(DT); t += DT; }
+                Vector3 pin = new Vector3(R.hud.pins[i].x, 0f, -R.hud.pins[i].z);
+                Vector3 at = R.player.transform.position;
+                float off = new Vector2(at.x - pin.x, at.z - pin.z).magnitude;
+                if (st != "leaving") Bug("taxi to " + R.hud.pins[i].name + ": ride did not end after " + t.ToString("F0") + " s, at " + at.ToString("F1"));
+                else if (off > 45f) Bug("taxi to " + R.hud.pins[i].name + ": dropped " + off.ToString("F0") + " m from the pin at " + at.ToString("F1"));
+                else Log("taxi to " + R.hud.pins[i].name + ": came in " + came.ToString("F0") + " s, ride " + t.ToString("F0") + " s, dropped " + off.ToString("F0") + " m from the pin, he is on foot=" + (R.player.mode == "foot"));
+                CleanTaxi();
+            }
+        }
+
+        static void CleanTaxi()
+        {
+            if (R.driveCar != null) R.ExitCar();
+            for (int k = 0; k < 600 && R.taxiCar != null; k++) R.TaxiStepForShot(DT);
+            if (R.taxiCar != null) { Object.DestroyImmediate(R.taxiCar.gameObject); R.taxiCar = null; }
+            R.taxiState = "";
+        }
+    }
+}

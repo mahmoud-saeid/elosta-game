@@ -70,6 +70,7 @@ namespace Elosta
 
         // mission five: the chase to the bridge and Zaki
         Car m5car;
+        GameObject zakiCar;   // left on the bridge for good before: a retry put a second one there
         int chaseI;
         bool zakiDown;
 
@@ -149,7 +150,8 @@ namespace Elosta
 
         // mission four: the wedding lane and Zaki's house, Godot coordinates with z negated
         static readonly Vector3 W_START = new Vector3(190f, 0.2f, 284f);
-        static readonly Vector3 W_LEDGER = new Vector3(158f, 0.55f, 251f);
+        // inside the storeroom on a low table (it lay outside it, in the gap behind its back wall)
+        static readonly Vector3 W_LEDGER = new Vector3(157f, 0.56f, 255f);
         static readonly Vector3 W_EXIT = new Vector3(190f, 0f, 286f);
         static readonly Vector3 W_GATE = new Vector3(176f, 0f, 266f);
 
@@ -163,6 +165,14 @@ namespace Elosta
             "لف على الكورنيش", "ارجع ناحية الكوبري", "اطلع على الكوبري", "وسط الكوبري!" };
 
         void Awake() { I = this; }
+
+        // ---- for the editor's play-test: what it has to reach, and the guards made blind
+        [System.NonSerialized] public bool testBlind;
+        [System.NonSerialized] public int testSeenTicks;
+        public List<Npc> TestFoes { get { return m3foes; } }
+        public GameObject TestThief { get { return thief; } }
+        public bool TestThiefCaught { get { return thiefCaught; } }
+        public int TestPaxIndex { get { return curPax; } }
 
         public bool GiverActive()
         {
@@ -359,9 +369,11 @@ namespace Elosta
             return go;
         }
 
-        void Update()
+        void Update() { Tick(Time.deltaTime); }
+
+        // one frame of the missions; the editor's play-test calls it with its own step
+        public void Tick(float dt)
         {
-            float dt = Time.deltaTime;
             if (bannerT > 0f)
             {
                 bannerT -= dt;
@@ -843,6 +855,14 @@ namespace Elosta
             go.transform.position = pos;
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             PaintBody(go, new Color(0.08f, 0.08f, 0.1f));
+            // a blocker is a car in the road: solid, as every parked car is. Without a Car on it the
+            // car he drove went straight through the trader's road block.
+            if (role == "block")
+            {
+                var bc = go.AddComponent<Car>();
+                bc.parked = true;
+                bc.hp = 100f;
+            }
             var h = go.AddComponent<Hostile>();
             h.role = role;
             h.spd = spd;
@@ -925,6 +945,10 @@ namespace Elosta
 
             if (phase == "workshop")
             {
+                // he came by car: say it, the column alone gave no reason why nothing happened
+                if (root.player.mode == "car" && Vector3.Distance(root.player.transform.position, W_SHOP) < 9f)
+                    obj = "انزل من العربية وادخل الورشة";
+                else obj = "روح ورشة نور وشوف أثر الحرامية";
                 if (root.player.mode == "foot" &&
                     Vector3.Distance(root.player.transform.position, W_SHOP) < 4f)
                 {
@@ -1015,6 +1039,7 @@ namespace Elosta
             int pct = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(strip / Mathf.Max(stripTotal, 1f)) * 100f), 0, 100);
             obj = "الحق الحرامي — العربية اتفككت " + Hud.ArNum(pct) + "٪";
 
+            if (thiefCaught) obj = "مسكت الحرامي! انزل الحوش واضرب العصابة — العربية اتفككت " + Hud.ArNum(pct) + "٪";
             if (!thiefCaught)
             {
                 if (thiefWp < A_PATH.Length)
@@ -1052,6 +1077,8 @@ namespace Elosta
                     thief.transform.rotation = Quaternion.Euler(-90f, thief.transform.eulerAngles.y, 0f);
                     thief.transform.position += new Vector3(0f, 0.3f, 0f);
                     root.Toast("مسكت الحرامي! باقي العصابة في الحوش");
+                    // the column stayed on the thief lying on the roof, and nothing showed the way on
+                    SetTarget(A_YARD);
                     Debug.Log("MISSION M3 thief caught at " + thief.transform.position);
                 }
             }
@@ -1459,6 +1486,7 @@ namespace Elosta
                         seenBy = Mathf.Max(seenBy, Mathf.Clamp((rng - dist) / rng + 0.25f, 0.2f, 1f));
                 }
             }
+            if (seenBy > 0f && testBlind) { testSeenTicks++; seenBy = 0f; }
             if (seenBy > 0f) detect = Mathf.Min(1f, detect + dt * 0.9f * seenBy);
             else detect = Mathf.Max(0f, detect - dt * 0.35f);
             if (detect >= 1f) { Fail("اتشافت!"); return; }
@@ -1585,7 +1613,12 @@ namespace Elosta
 
             // Zaki's house: compound wall, storeroom at the back
             var wc = new Color(0.62f, 0.56f, 0.46f);
-            Solid(new Vector3(176f, 1.7f, 270f), new Vector3(0.5f, 3.4f, 40f), wc);
+            // the street wall, with the doorway his comment promised and never cut: the wall ran
+            // whole from z 250 to 290, so nobody could get into the house and mission four could
+            // not be finished. The gap is 4 m at the gate, z 264 to 268.
+            Solid(new Vector3(176f, 1.7f, 257f), new Vector3(0.5f, 3.4f, 14f), wc);
+            Solid(new Vector3(176f, 1.7f, 279f), new Vector3(0.5f, 3.4f, 22f), wc);
+            Solid(new Vector3(176f, 3.25f, 266f), new Vector3(0.6f, 0.3f, 4.2f), new Color(0.42f, 0.34f, 0.24f));
             Solid(new Vector3(160f, 1.7f, 290f), new Vector3(32f, 3.4f, 0.5f), wc);
             Solid(new Vector3(144f, 1.7f, 270f), new Vector3(0.5f, 3.4f, 40f), wc);
             Solid(new Vector3(160f, 1.7f, 250f), new Vector3(32f, 3.4f, 0.5f), wc);
@@ -1598,6 +1631,7 @@ namespace Elosta
             foreach (var sp in new[] {
                 new Vector3(152.5f, 0.5f, 259f), new Vector3(153.8f, 0.5f, 259f), new Vector3(152.5f, 0.5f, 254f) })
                 Solid(sp, Vector3.one, new Color(0.7f, 0.62f, 0.45f));
+            Solid(new Vector3(W_LEDGER.x, 0.24f, W_LEDGER.z), new Vector3(1.2f, 0.48f, 0.9f), new Color(0.36f, 0.25f, 0.16f));
             foreach (var cp in new[] {
                 new Vector3(166f, 0.7f, 272f), new Vector3(168f, 0.7f, 272f), new Vector3(158f, 0.7f, 276f),
                 new Vector3(150f, 0.7f, 268f), new Vector3(168f, 0.7f, 258f) })
@@ -1701,6 +1735,7 @@ namespace Elosta
                 var zcc = zc.AddComponent<Car>();
                 zcc.parked = true;
                 zcc.hp = 100f;
+                zakiCar = zc;
             }
             var zaki = MakeFoe("suit", new Vector3(2f, 0.16f, 124f), 6f + missionIdx);
             if (zaki != null) { zaki.st = "fight"; zaki.ft = 10f; }
@@ -1856,6 +1891,7 @@ namespace Elosta
             detect = 0f;
             haveItem = false;
             if (m5car != null) { Object.Destroy(m5car.gameObject); m5car = null; }
+            if (zakiCar != null) { Object.Destroy(zakiCar); zakiCar = null; }
             chaseI = 0;
             zakiDown = false;
             meterOn = false;

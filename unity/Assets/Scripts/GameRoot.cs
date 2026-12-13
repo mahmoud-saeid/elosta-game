@@ -1529,7 +1529,7 @@ namespace Elosta
         // A building box from the world dump in the car's way. Only the dump's own colliders count
         // (WorldBuilder names them "col"); the car's body, the player, people and the ground do not.
         // The sphere sits 1.5 m up with a 1 m radius, clear of kerbs and pavement slabs.
-        bool HitsWall(Vector3 at, Car self)
+        public bool HitsWall(Vector3 at, Car self)
         {
             int n = Physics.OverlapSphereNonAlloc(at + new Vector3(0f, 1.5f, 0f), 1f, wallHits, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
