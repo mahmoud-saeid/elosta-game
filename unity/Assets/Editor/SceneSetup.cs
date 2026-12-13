@@ -890,9 +890,12 @@ namespace Elosta
                         for (int i = 0; i < cms.Length; i++)
                         {
                             if (cms[i] == null) continue;
-                            var up = new Material(cms[i]);
+                            // a plain Standard material, culling its back faces: the tub's faces point inward,
+                            // and the model's own material is double sided, which drew the near wall too
+                            var up = new Material(Shader.Find("Standard"));
                             up.name = cms[i].name + "_seats";
                             up.color = new Color(0.30f, 0.27f, 0.24f);
+                            up.SetFloat("_Glossiness", 0.15f);
                             cms[i] = up;
                         }
                         br.sharedMaterials = cms;

@@ -687,30 +687,25 @@ namespace Elosta
 
         static void AnimNow(GameObject p, string s, float at)
         {
-            var an = p.GetComponentInChildren<Animator>();
+            var an = p.GetComponentInChildren<Animator>(true);
             if (an == null) return;
-            // in the editor the animator has no graph until it is rebound and stepped once,
-            // and until then HasState says no and the figure stays in its bind pose
-            an.Rebind();
-            an.Update(0f);
-            int h = Animator.StringToHash(s);
-            if (!an.HasState(0, h)) h = Animator.StringToHash("Walk");
-            if (!an.HasState(0, h)) return;
+            an.enabled = true;
             an.speed = 1f;
-            an.Play(h, 0, at);
+            // as the crowd frames do it: no state check (it says no outside play mode), play and step
+            an.Play(s, 0, at);
             an.Update(0f);
-            // a still frame outside play mode: put the pose on from the clip itself as well
+            // and, as the player's frame does it, the clip itself put on with the animator off,
+            // so the pose holds for the still frame whatever the animator did
             AnimationClip clip = null;
-            string names = "";
             if (an.runtimeAnimatorController != null)
                 foreach (var c in an.runtimeAnimatorController.animationClips)
-                {
-                    if (c == null) continue;
-                    names += c.name + " ";
-                    if (clip == null && c.name.Contains(s)) clip = c;
-                }
-            if (clip != null) clip.SampleAnimation(an.gameObject, at * clip.length);
-            Debug.Log("SETUP anim " + p.name + " " + s + " clip=" + (clip != null ? clip.name : "none") + " has=" + names);
+                    if (c != null && c.name.EndsWith("_" + s)) { clip = c; break; }
+            if (clip != null)
+            {
+                an.enabled = false;
+                clip.SampleAnimation(an.gameObject, at * clip.length);
+            }
+            Debug.Log("SETUP anim " + p.name + " " + s + " clip=" + (clip != null ? clip.name : "none") + " on " + an.gameObject.name);
         }
 
         void M1NextPickup()
