@@ -34,7 +34,14 @@ namespace Elosta
                 dst.SetTexture("_MainTex", Tex(src, "baseColorTexture", "_BaseMap", "_MainTex"));
                 var nt = Tex(src, "normalTexture", "_BumpMap");
                 if (nt != null && nt != src.mainTexture) dst.SetTexture("_BumpMap", nt);
-                dst.color = Color.white;
+                // keep the paint the scene setup gave the car: the modern cars carry no colour in
+                // their texture, so without this every one of them came out white
+                Color pc = Color.white;
+                if (src.HasProperty("baseColorFactor")) pc = src.GetColor("baseColorFactor");
+                else if (src.HasProperty("_BaseColor")) pc = src.GetColor("_BaseColor");
+                else if (src.HasProperty("_Color")) pc = src.GetColor("_Color");
+                pc.a = 1f;
+                dst.color = pc;
             }
             else if (n.Contains("glass") || n.Contains("window"))
             {

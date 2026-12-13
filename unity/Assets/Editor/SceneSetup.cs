@@ -1255,7 +1255,7 @@ namespace Elosta
                             if (lsrc == null) { Debug.LogWarning("SETUP lineup missing " + lk[li]); continue; }
                             var lc = (GameObject)Object.Instantiate(lsrc, line.transform);
                             lc.name = "lineup_" + lk[li];
-                            lc.transform.localPosition = new Vector3(-10.8f + li * 3.6f, 0f, 0f);
+                            lc.transform.localPosition = new Vector3(-9f + li * 3f, 0f, 0f);
                             var lr = lc.GetComponentsInChildren<Renderer>();
                             Bounds lb = lr[0].bounds;
                             foreach (var r in lr) lb.Encapsulate(r.bounds);
@@ -1272,11 +1272,11 @@ namespace Elosta
                             CarLook.Apply(lc);
                         }
                         line.transform.position = new Vector3(0f, -200f, 0f);
-                        rigT.position = new Vector3(3f, -196.2f, 17f);
-                        rigT.LookAt(new Vector3(0f, -199.4f, 0f));
+                        rigT.position = new Vector3(0f, -197.6f, 12.5f);
+                        rigT.LookAt(new Vector3(0f, -199.2f, 0f));
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_lineup.png", 1280, 720);
-                        rigT.position = new Vector3(-3f, -196.2f, -17f);
-                        rigT.LookAt(new Vector3(0f, -199.4f, 0f));
+                        rigT.position = new Vector3(0f, -197.6f, -12.5f);
+                        rigT.LookAt(new Vector3(0f, -199.2f, 0f));
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_lineup_b.png", 1280, 720);
                         Object.DestroyImmediate(line);
                         Debug.Log("SETUP lineup frames");
