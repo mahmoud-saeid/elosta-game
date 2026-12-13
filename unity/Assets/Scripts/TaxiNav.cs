@@ -128,7 +128,8 @@ namespace Elosta
             {
                 Vector2 dIn = i > 0 ? (c[i] - c[i - 1]).normalized : Vector2.zero;
                 Vector2 dOut = i < c.Count - 1 ? (c[i + 1] - c[i]).normalized : Vector2.zero;
-                Vector2 rIn = new Vector2(dIn.y, -dIn.x), rOut = new Vector2(dOut.y, -dOut.x);
+                Vector2 rIn = new Vector2(dIn.y, -dIn.x);
+                Vector2 rOut = new Vector2(dOut.y, -dOut.x);
                 Vector2 r;
                 if (i == 0) r = rOut;
                 else if (i == c.Count - 1) r = rIn;
