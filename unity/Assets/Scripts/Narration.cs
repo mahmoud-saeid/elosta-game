@@ -27,7 +27,8 @@ namespace Elosta
             if (voice == null)
             {
                 var go = new GameObject("Narration");
-                UnityEngine.Object.DontDestroyOnLoad(go);
+                // the editor's frame shots start missions too, outside play mode, where this throws
+                if (Application.isPlaying) UnityEngine.Object.DontDestroyOnLoad(go);
                 voice = go.AddComponent<NarrationVoice>();
             }
             voice.Play(c);

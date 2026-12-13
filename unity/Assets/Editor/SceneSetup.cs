@@ -1405,6 +1405,10 @@ namespace Elosta
                         root.taxiState = "";
                         root.cash = keepCash;
                         playerGo.transform.position = keepPos;
+                        if (root.taxiCar != null) Object.DestroyImmediate(root.taxiCar.gameObject);
+                        // the voice player the mission's lines made outside play mode: the game makes its own
+                        var narr = GameObject.Find("Narration");
+                        if (narr != null) Object.DestroyImmediate(narr);
                     }
                     // drivers at the wheel: the first taxi and the microbus, from the kerb side
                     foreach (var dcar in Object.FindObjectsOfType<Car>())
