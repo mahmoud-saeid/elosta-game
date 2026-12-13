@@ -29,6 +29,7 @@ public class HudState
     public float m_timer = -1f, m_meter = -1f;
     public float m_fade = 0f;
     public float m_strip = -1f, m_detect = -1f;
+    public bool m_cp;   // a failed mission that has a save point: the retry button says so
     // the phone, from main.gd
     // the delivery order under way (hud.gd job panels)
     public string j_label = "";
@@ -368,7 +369,7 @@ public partial class Hud : MonoBehaviour
             m2.Rect(0, 0, s.x, s.y, C(0.25f, 0f, 0f, 0.5f));
             Panel(m2, s, "فشلت المهمة", s.y * 0.5f - 120f, 40, C(1f, 0.4f, 0.3f), 50f, 64f);
             Panel(m2, s, m.m_fail, s.y * 0.5f - 44f, 26, C(1f, 1f, 1f), 30f, 44f);
-            var failLbl = new[] { "حاول تاني (تفاعل)", "اخرج" };
+            var failLbl = new[] { m.m_cp ? "كمّل من نقطة الحفظ" : "حاول تاني (تفاعل)", "اخرج" };
             for (int i = 0; i < 2; i++)
             {
                 float bx = i == 0 ? s.x * 0.5f - 330f : s.x * 0.5f + 20f;

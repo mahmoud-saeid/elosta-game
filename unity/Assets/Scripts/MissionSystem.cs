@@ -80,6 +80,40 @@ namespace Elosta
             public Vector3[] route;
             public int wp = 1;
             public float speed = 1.7f, range = 10f;
+            // the patch of ground he can see, drawn so the player can read it
+            public GameObject cone;
+            public Mesh coneMesh;
+            public Material coneMat;
+            public Vector3[] coneV;
+        }
+
+        // ---- the save point halfway through the long missions: a retry after a fail starts there
+        int cpMission = -1;
+        float cpTimer, cpStrip, cpHp;
+        public bool HasCheckpoint { get { return cpMission >= 0 && cpMission == cur; } }
+        public string cpWhere = "";
+        public bool resumedFromCp;   // for the editor's play-test
+
+        void SaveCheckpoint(string what)
+        {
+            if (cpMission == cur) return;
+            cpMission = cur;
+            cpTimer = timer;
+            cpStrip = strip;
+            cpHp = (cur == 4 && m5car != null) ? m5car.hp : 100f;
+            cpWhere = what;
+            if (root != null) root.Toast("اتحفظت نقطة رجوع: " + what);
+            Debug.Log("MISSION checkpoint saved n=" + (cur + 1) + " at " + what + " timer=" + timer.ToString("F0") + " car_hp=" + cpHp.ToString("F0"));
+        }
+
+        // the play-test: a checkpoint as if he had just reached it
+        public void TestForceCheckpoint()
+        {
+            cpMission = cur;
+            cpTimer = BASE_TIME[cur] * TimeScale * 0.5f;
+            cpStrip = 0f;
+            cpHp = 70f;
+            cpWhere = "test";
         }
         // the fade his cut_to draws between scenes
         bool cutActive; int fadePhase; float fade; Vector3 cutPos; float cutYaw; System.Action cutCb;
@@ -210,6 +244,14 @@ namespace Elosta
         public void StartMission(int i)
         {
             if (state == "active") return;
+            cpMission = -1;
+            Begin(i, false);
+        }
+
+        void Begin(int i, bool resume)
+        {
+            if (state == "active") return;
+            resumedFromCp = resume;
             cur = i;
             state = "active";
             if (root != null) root.JobCancel();   // missions.gd start: a mission drops the running order
@@ -229,9 +271,12 @@ namespace Elosta
                 root.heat = 0f;
                 root.stars = 0;
                 if (root.player != null) root.player.health = 100f;
-                root.Toast(INTRO[i]);
+                root.Toast(resume ? "رجعت من نقطة الحفظ: " + cpWhere : INTRO[i]);
             }
-            Debug.Log("MISSION start n=" + (i + 1) + " title=" + title + " pay=" + pay);
+            Debug.Log("MISSION start n=" + (i + 1) + " title=" + title + " pay=" + pay + (resume ? " from the checkpoint at " + cpWhere : ""));
+            if (resume && i == 2) { M3Resume(); return; }
+            if (resume && i == 3) { M4Resume(); return; }
+            if (resume && i == 4) { M5Resume(); return; }
             Narration.Raise("mission_started", NarrClip("start"));
             if (i == 0) M1Start();
             else if (i == 1) M2Start();
@@ -443,6 +488,7 @@ namespace Elosta
             st.m_fail = state == "failed" ? failReason : "";
             st.m_end = state == "success" ? endingText : "";
             st.m_detect = (state == "active" && cur == 3) ? detect : -1f;
+            st.m_cp = state == "failed" && HasCheckpoint;
             st.m_strip = (state == "active" && cur == 2 && stripTotal > 0f &&
                           (phase == "chase" || phase == "yard" || phase == "drive"))
                 ? Mathf.Clamp01(strip / stripTotal) : -1f;
@@ -769,7 +815,13 @@ namespace Elosta
             strip = 0f;
             foreach (var g in guests) if (g != null) Kill(g);
             guests.Clear();
-            foreach (var g in guards) if (g.node != null) Kill(g.node);
+            foreach (var g in guards)
+            {
+                if (g.node != null) Kill(g.node);
+                if (g.cone != null) Kill(g.cone);
+                if (g.coneMesh != null) Kill(g.coneMesh);
+                if (g.coneMat != null) Kill(g.coneMat);
+            }
             guards.Clear();
             if (ledger != null) { Kill(ledger); ledger = null; }
             if (ledgerGlow != null) { Kill(ledgerGlow); ledgerGlow = null; }
@@ -1017,6 +1069,28 @@ namespace Elosta
             SetTarget(W_SHOP);
         }
 
+        // from the save point: the thief is down, he stands at the yard's way in, the gang inside
+        void M3Resume()
+        {
+            Zone3();
+            SetPhase("cut", "راجع للحوش...");
+            CutTo(new Vector3(143f, 0.2f, 262f), 0f, () =>
+            {
+                M3Enter();
+                if (root == null || root.player == null) return;
+                root.player.transform.position = new Vector3(143f, 0.2f, 262f);
+                Physics.SyncTransforms();
+                if (thief != null) { Kill(thief); thief = null; }
+                thiefCaught = true;
+                stripTotal = BASE_TIME[2] * TimeScale;
+                timer = Mathf.Max(cpTimer, 45f);
+                strip = Mathf.Min(cpStrip, stripTotal * 0.8f);
+                ActivateFoes();
+                SetPhase("yard", "اضرب الحرامية اللي بيفككوا العربية");
+                if (m3car != null) SetTarget(m3car.transform.position);
+            });
+        }
+
         void M3Enter()
         {
             if (root == null || root.player == null) return;
@@ -1110,6 +1184,7 @@ namespace Elosta
                 ActivateFoes();
                 SetPhase("yard", "اضرب الحرامية اللي بيفككوا العربية");
                 if (m3car != null) SetTarget(m3car.transform.position);
+                SaveCheckpoint("الحوش");
             }
         }
 
@@ -1389,7 +1464,7 @@ namespace Elosta
         }
 
         // ---------------------------------------------------------------- mission four
-        void M4Start()
+        void M4Night()
         {
             Zone4();
             if (tod != null)
@@ -1400,6 +1475,34 @@ namespace Elosta
                 tod.fixedTod = true;
                 tod.Apply();
             }
+        }
+
+        // from the save point: the ledger in his hand, standing at the storeroom table
+        void M4Resume()
+        {
+            M4Night();
+            haveItem = false;
+            detect = 0f;
+            SetPhase("cut", "راجع للمخزن...");
+            CutTo(W_START, 180f, () =>
+            {
+                M4Enter();
+                if (root == null || root.player == null) return;
+                root.player.transform.position = new Vector3(159.6f, 0.05f, 254.6f);
+                Physics.SyncTransforms();
+                haveItem = true;
+                if (ledger != null) ledger.SetActive(false);
+                if (ledgerGlow != null) ledgerGlow.SetActive(false);
+                timer = Mathf.Max(cpTimer, 60f);
+                detect = 0f;
+                SetPhase("escape", "اخرج من البيت بالدفتر من غير ما حد يشوفك");
+                SetTarget(W_EXIT);
+            });
+        }
+
+        void M4Start()
+        {
+            M4Night();
             haveItem = false;
             detect = 0f;
             SetPhase("cut", "الفرح...");
@@ -1472,7 +1575,9 @@ namespace Elosta
                     speed = 1.7f + 0.1f * missionIdx,
                     range = 10f + missionIdx * 0.5f
                 });
+                MakeCone(guards[guards.Count - 1]);
             }
+            if (root != null) root.Toast("الأصفر اللي على الأرض هو اللي الحارس شايفه، لو دخلته هيحمر");
 
             timer = BASE_TIME[3] * TimeScale;
             SetPhase("sneak", "ادخل بيت الباشا زكي من غير ما حد يشوفك");
@@ -1507,11 +1612,16 @@ namespace Elosta
                 float rng = g.range;
                 if (root.player.mode == "foot" && root.player.attackT > 0f) rng *= 1.6f;
                 else if ((root.pad != null && root.pad.move.magnitude > 0.85f) || root.player.runToggle) rng *= 1.25f;
+                bool sees = false;
                 if (dist < rng && dist > 0.01f && Vector3.Dot(fwd, toP.normalized) > 0.5f && pp.y < 3f)
                 {
                     if (LineClear(g.node.transform.position + new Vector3(0f, 1.55f, 0f), pp + new Vector3(0f, 1.1f, 0f)))
+                    {
+                        sees = true;
                         seenBy = Mathf.Max(seenBy, Mathf.Clamp((rng - dist) / rng + 0.25f, 0.2f, 1f));
+                    }
                 }
+                DrawCone(g, fwd, rng, sees);
             }
             if (seenBy > 0f && testBlind) { testSeenTicks++; seenBy = 0f; }
             if (seenBy > 0f) detect = Mathf.Min(1f, detect + dt * 0.9f * seenBy);
@@ -1536,6 +1646,7 @@ namespace Elosta
                     if (ledger != null) ledger.SetActive(false);
                     if (ledgerGlow != null) ledgerGlow.SetActive(false);
                     root.Toast("خدت الدفتر!");
+                    SaveCheckpoint("الدفتر معاك");
                     Debug.Log("MISSION M4 ledger taken detect=" + detect);
                     SetPhase("escape", "اخرج من البيت بالدفتر من غير ما حد يشوفك");
                     SetTarget(W_EXIT);
@@ -1550,6 +1661,62 @@ namespace Elosta
                     CutTo(new Vector3(Hub.x - 3f, 0.16f, Hub.z - 2f), 0f, M4Done);
                 }
             }
+        }
+
+        // the view cone on the ground: 120 degrees wide like the sight test, as far as the guard
+        // sees right now (further when he runs or fights), cut short where a wall stands
+        const int ConeRays = 20;
+        static readonly Color ConeCalm = new Color(1f, 0.86f, 0.2f, 0.2f);
+        static readonly Color ConeSeen = new Color(1f, 0.12f, 0.08f, 0.38f);
+
+        void MakeCone(Guard g)
+        {
+            var go = new GameObject("guard_cone");
+            var mf = go.AddComponent<MeshFilter>();
+            var mr = go.AddComponent<MeshRenderer>();
+            var sh = Shader.Find("Game/Glow");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+            g.coneMat = new Material(sh);
+            g.coneMat.color = ConeCalm;
+            mr.sharedMaterial = g.coneMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            g.coneMesh = new Mesh();
+            g.coneMesh.name = "guard_cone";
+            g.coneMesh.MarkDynamic();
+            g.coneV = new Vector3[ConeRays + 2];
+            var tri = new int[ConeRays * 3];
+            for (int k = 0; k < ConeRays; k++) { tri[k * 3] = 0; tri[k * 3 + 1] = k + 1; tri[k * 3 + 2] = k + 2; }
+            g.coneMesh.vertices = g.coneV;
+            g.coneMesh.triangles = tri;
+            mf.sharedMesh = g.coneMesh;
+            g.cone = go;
+        }
+
+        void DrawCone(Guard g, Vector3 fwd, float rng, bool sees)
+        {
+            if (g.cone == null || g.node == null) return;
+            Vector3 gp = g.node.transform.position;
+            Vector3 eye = gp + new Vector3(0f, 1.2f, 0f);
+            g.cone.transform.position = new Vector3(gp.x, 0.07f, gp.z);
+            g.cone.transform.rotation = Quaternion.identity;
+            float yaw0 = Mathf.Atan2(fwd.x, fwd.z);
+            g.coneV[0] = Vector3.zero;
+            for (int k = 0; k <= ConeRays; k++)
+            {
+                float a = yaw0 + Mathf.Lerp(-60f, 60f, k / (float)ConeRays) * Mathf.Deg2Rad;
+                Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                float len = rng;
+                RaycastHit hit;
+                if (Physics.Raycast(eye, dir, out hit, rng) && hit.collider != null &&
+                    !(root.player != null && hit.collider.transform.IsChildOf(root.player.transform)) &&
+                    !hit.collider.transform.IsChildOf(g.node.transform))
+                    len = hit.distance;
+                g.coneV[k + 1] = dir * len;
+            }
+            g.coneMesh.vertices = g.coneV;
+            g.coneMesh.RecalculateBounds();
+            g.coneMat.color = sees ? ConeSeen : ConeCalm;
         }
 
         // is the straight line between two points clear of the compound walls?
@@ -1591,6 +1758,17 @@ namespace Elosta
 
         // where the guards actually are, so the compound frame can look at them
         public int GuardCount { get { return guards.Count; } }
+        // the play-test: how many guards have a view cone with something in it
+        public int TestCones
+        {
+            get
+            {
+                int n = 0;
+                foreach (var g in guards)
+                    if (g.cone != null && g.coneMesh != null && g.coneMesh.bounds.size.sqrMagnitude > 1f) n++;
+                return n;
+            }
+        }
         public Vector3 GuardPos(int i)
         {
             if (i < 0 || i >= guards.Count || guards[i].node == null) return Vector3.zero;
@@ -1727,6 +1905,7 @@ namespace Elosta
                     chaseI++;
                     if (chaseI >= CHASE_PTS.Length) M5Confront();
                     else M5Next();
+                    if (chaseI == 4) SaveCheckpoint("الكورنيش");
                 }
             }
             else if (phase == "confront")
@@ -1747,6 +1926,29 @@ namespace Elosta
         {
             SetPhase("drive", CHASE_LABELS[chaseI] + " — اهرب من رجالة الباشا زكي");
             SetTarget(CHASE_PTS[chaseI]);
+        }
+
+        // from the save point: in the car at the corniche, Zaki's cars behind him in the street
+        void M5Resume()
+        {
+            M5Start();
+            if (m5car == null || root == null || root.player == null) return;
+            Vector3 at = CHASE_PTS[3];
+            m5car.transform.position = at;
+            m5car.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            m5car.hp = Mathf.Max(cpHp, 50f);
+            root.player.transform.position = at + new Vector3(0f, 0.05f, 0f);
+            Physics.SyncTransforms();
+            root.EnterCar(m5car);
+            timer = Mathf.Max(cpTimer, 45f);
+            int nChase = 2 + missionIdx / 2;
+            for (int i = 0; i < nChase; i++)
+                HostileCar(new Vector3(-2f + i * 3.5f, 0f, 52f - i * 9f), 0f, "chase", DiffNow.chaserSpd);
+            root.heat = 2f;
+            root.stars = 2;
+            chaseI = 4;
+            M5Next();
+            Debug.Log("MISSION M5 resumed at the corniche car_hp=" + m5car.hp);
         }
 
         void M5Confront()
@@ -1816,6 +2018,7 @@ namespace Elosta
             int i = cur;
             if (root != null) root.cash += pay; Sfx.Cash();
             missionIdx = Mathf.Max(missionIdx, i + 1);
+            cpMission = -1;
             if (root != null) root.SaveGame();   // his succeed(): m.save_game()
             state = "success";
             banner = "نجحت المهمة  +" + Hud.ArNum(pay) + " ج";
@@ -1849,9 +2052,10 @@ namespace Elosta
         {
             if (state != "failed") return;
             int i = cur;
+            bool fromCp = HasCheckpoint;
             Cleanup();
             state = "idle";
-            StartMission(i);
+            Begin(i, fromCp);
         }
 
         // the menu starts a mission from any state but a running one
@@ -1875,6 +2079,7 @@ namespace Elosta
         public void QuitMission()
         {
             int i = cur;
+            cpMission = -1;
             Cleanup();
             state = "idle";
             cur = -1;
@@ -1915,7 +2120,13 @@ namespace Elosta
             strip = 0f;
             foreach (var g in guests) if (g != null) Kill(g);
             guests.Clear();
-            foreach (var g in guards) if (g.node != null) Kill(g.node);
+            foreach (var g in guards)
+            {
+                if (g.node != null) Kill(g.node);
+                if (g.cone != null) Kill(g.cone);
+                if (g.coneMesh != null) Kill(g.coneMesh);
+                if (g.coneMat != null) Kill(g.coneMat);
+            }
             guards.Clear();
             if (ledger != null) { Kill(ledger); ledger = null; }
             if (ledgerGlow != null) { Kill(ledgerGlow); ledgerGlow = null; }

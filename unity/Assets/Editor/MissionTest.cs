@@ -44,6 +44,12 @@ namespace Elosta
                 try { PlayMission(i); }
                 catch (System.Exception e) { Bug("n=" + (i + 1) + " exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
             }
+            // the save points: fail after one, retry, and play on from there to the end
+            for (int i = 2; i < 5; i++)
+            {
+                try { PlayMission(i, true); }
+                catch (System.Exception e) { Bug("checkpoint n=" + (i + 1) + " exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
+            }
             for (int i = 0; i < 5; i++)
             {
                 try { FailRetry(i); }
@@ -253,7 +259,7 @@ namespace Elosta
         }
 
         // ---------------------------------------------------------------- the missions
-        static readonly string[] Leftovers = { "mission_bus", "mission_sedan", "mission_hatch", "mission_sedan5", "zaki_car", "hostile_block", "hostile_chase", "ledger", "ledger_glow", "pax_", "rider_" };
+        static readonly string[] Leftovers = { "mission_bus", "mission_sedan", "mission_hatch", "mission_sedan5", "zaki_car", "hostile_block", "hostile_chase", "ledger", "ledger_glow", "pax_", "rider_", "guard_cone" };
 
         static int Count(string prefix)
         {
@@ -270,7 +276,9 @@ namespace Elosta
             return s == "" ? " none" : s;
         }
 
-        static void PlayMission(int i)
+        static readonly string[] CpPhase = { "", "", "yard", "escape", "drive" };
+
+        static void PlayMission(int i, bool fromCp = false)
         {
             Reset();
             M.missionIdx = i;
@@ -279,6 +287,22 @@ namespace Elosta
             if (M.state != "active") { Bug("n=" + (i + 1) + " did not start, state=" + M.state); return; }
             M.testBlind = i == 3;
             M.testSeenTicks = 0;
+            if (fromCp)
+            {
+                if (i == 2 || i == 3) Wait(3f, () => M.phase != "cut" && M.phase != "workshop");
+                M.TestForceCheckpoint();
+                M.Fail("test checkpoint");
+                M.SyncHudNow();
+                if (!M.HasCheckpoint) Bug("checkpoint n=" + (i + 1) + " the failed mission shows no save point");
+                if (i == 4) Snap("unity_cp_fail", R.player.transform.position + new Vector3(0f, 3f, -6f), R.player.transform.position + new Vector3(0f, 1f, 0f));
+                M.Retry();
+                Wait(3f, () => M.phase != "cut");
+                Log("checkpoint n=" + (i + 1) + " resumed=" + M.resumedFromCp + " state=" + M.state + " phase=" + M.phase + " he is at " + R.player.transform.position.ToString("F1") + " mode=" + R.player.mode + " timer=" + M.timer.ToString("F0") + " car_hp=" + (M.MissionCar() != null ? M.MissionCar().hp.ToString("F0") : "-"));
+                if (!M.resumedFromCp || M.phase != CpPhase[i]) Bug("checkpoint n=" + (i + 1) + " the retry did not start from the save point: phase " + M.phase);
+                if (i == 4) Snap("unity_cp_resume", new Vector3(-9f, 4.2f, 78f), new Vector3(12f, 1f, 84.5f));
+            }
+            bool sawCp = fromCp;
+            bool sawCones = false;
             int guard = 0;
             string last = "";
             int sameCount = 0;
@@ -289,11 +313,20 @@ namespace Elosta
                 if (ph == last) { if (++sameCount > 12) { Bug("n=" + (i + 1) + " phase " + ph + " never moved on"); break; } }
                 else { sameCount = 0; Log("n=" + (i + 1) + " phase " + ph + " obj=[" + M.obj + "] target=" + (M.hasTarget ? M.target.ToString("F1") : "none") + " timer=" + M.timer.ToString("F0")); }
                 last = ph;
+                if (!sawCp && M.HasCheckpoint) { sawCp = true; Log("n=" + (i + 1) + " save point reached in phase " + ph); }
+                if (i == 3 && !sawCones && M.TestCones > 0)
+                {
+                    sawCones = true;
+                    Log("n=4 view cones drawn: " + M.TestCones + " of " + M.GuardCount + " guards");
+                    Snap("unity_m4_cones", new Vector3(181f, 13f, 258f), new Vector3(164f, 0f, 268f));
+                }
                 if (M.state == "choice") { M.Choose(1); break; }
                 Act(i, ph);
                 // a frame after every move, so the mission sees where he got to
                 if (M.state == "active") { M.Tick(DT); M.Tick(DT); }
             }
+            if (i >= 2 && !sawCp && M.state == "success") Bug("n=" + (i + 1) + " finished without reaching its save point");
+            if (i == 3 && !sawCones) Bug("n=4 no guard view cone was drawn");
             float car = M.MissionCar() != null ? M.MissionCar().hp : -1f;
             if (M.state == "success")
                 Log("n=" + (i + 1) + " PASS " + M.banner + " cash +" + (R.cash - cash0).ToString("F0") + (i == 3 ? " guard-sight frames " + M.testSeenTicks : "") + (M.endingText != "" ? " ending=[" + M.endingText + "]" : ""));
