@@ -689,7 +689,12 @@ namespace Elosta
         {
             var an = p.GetComponentInChildren<Animator>();
             if (an == null) return;
+            // in the editor the animator has no graph until it is rebound and stepped once,
+            // and until then HasState says no and the figure stays in its bind pose
+            an.Rebind();
+            an.Update(0f);
             int h = Animator.StringToHash(s);
+            if (!an.HasState(0, h)) h = Animator.StringToHash("Walk");
             if (!an.HasState(0, h)) return;
             an.speed = 1f;
             an.Play(h, 0, at);

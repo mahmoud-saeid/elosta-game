@@ -857,6 +857,32 @@ namespace Elosta
                 CarLook.Apply(busTpl);
                 DriverSeat.Seat(busTpl, "microbus", 2);
                 DriverSeat.Riders(busTpl, new[] { "Kate", "Remy", "Megan" });
+                // lighter glass on the microbus, so the fares he picks up show inside it
+                {
+                    var clear = new Dictionary<Material, Material>();
+                    foreach (var br in busTpl.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var bms = br.sharedMaterials;
+                        bool changed = false;
+                        for (int i = 0; i < bms.Length; i++)
+                        {
+                            var bm = bms[i];
+                            if (bm == null || !bm.name.ToLowerInvariant().Contains("glass")) continue;
+                            Material cm;
+                            if (!clear.TryGetValue(bm, out cm))
+                            {
+                                cm = new Material(bm);
+                                cm.name = bm.name + "_clear";
+                                cm.color = new Color(0.05f, 0.07f, 0.08f, 0.28f);
+                                clear[bm] = cm;
+                            }
+                            bms[i] = cm;
+                            changed = true;
+                        }
+                        if (changed) br.sharedMaterials = bms;
+                    }
+                    Debug.Log("SETUP microbus clear glass " + clear.Count);
+                }
                 busTpl.SetActive(false);
                 Debug.Log("SETUP bus template ready");
             }
@@ -1358,19 +1384,19 @@ namespace Elosta
                             Vector3 f0 = ms.M1FareShot(0);
                             rigT.position = f0 + new Vector3(4.2f, 1.5f, 3.2f);
                             rigT.LookAt(f0 + new Vector3(0f, 1.0f, 0f));
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_wait.png", 1280, 720);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_wait.png", 960, 540);
                             Vector3 f1 = ms.M1FareShot(1);
                             rigT.position = f1 + new Vector3(-2.3f, 2.0f, 6.0f);
                             rigT.LookAt(f1 + new Vector3(0.6f, 0.9f, 0.4f));
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_board.png", 1280, 720);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_board.png", 960, 540);
                             Vector3 f2 = ms.M1FareShot(2);
-                            rigT.position = f2 + new Vector3(-4.2f, 0.5f, -1.6f);
+                            rigT.position = f2 + new Vector3(-4.0f, 0.8f, -1.4f);
                             rigT.LookAt(f2);
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_seated.png", 1280, 720);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_seated.png", 960, 540);
                             Vector3 f3 = ms.M1FareShot(3);
-                            rigT.position = f3 + new Vector3(1.8f, 2.0f, 6.2f);
+                            rigT.position = f3 + new Vector3(-4.5f, 2.0f, 5.5f);
                             rigT.LookAt(f3 + new Vector3(0f, 0.9f, 0f));
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_alight.png", 1280, 720);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_alight.png", 960, 540);
                             // the arrow to the next fare, with the mission panels, seen from behind the player
                             ms.SetTarget(new Vector3(-4f, 0f, 30f));
                             ms.SyncHudNow();
