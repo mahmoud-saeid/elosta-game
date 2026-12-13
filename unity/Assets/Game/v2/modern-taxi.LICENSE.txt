@@ -1,0 +1,5 @@
+modern-taxi: an original model made for El Osta (GTA مصري), built entirely by a Blender script
+(no third-party geometry or textures, no brand logos). Owner: Mahmoud Saeid. Distributed with this
+project under its licence, CC BY-SA 4.0. Source: tools/blender/build_car.py with the "taxi" entry in
+tools/blender/cars.py (+ bake_body.py, make_text.py). Any lettering baked into its textures is set in
+Cairo (SIL Open Font License 1.1, The Cairo Project Authors), unity/Assets/Game/f/cairo.ttf.

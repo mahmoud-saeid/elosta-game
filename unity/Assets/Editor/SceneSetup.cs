@@ -103,6 +103,12 @@ namespace Elosta
         static readonly Dictionary<string, string> modernCars = new Dictionary<string, string>
         {
             { "sedan", "modern-sedan" },
+            { "taxi", "modern-taxi" },
+            { "police", "modern-police" },
+            { "hatch", "modern-hatch" },
+            { "compact", "modern-compact" },
+            { "microbus", "modern-microbus" },
+            { "tuktuk", "modern-tuktuk" },
         };
         public static string CarModel(string kind)
         {
@@ -804,7 +810,7 @@ namespace Elosta
             }
 
             GameObject hatchTpl = null;
-            var hatchSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/hatch.gltf");
+            var hatchSrc = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel("hatch"));
             if (hatchSrc != null)
             {
                 hatchTpl = (GameObject)Object.Instantiate(hatchSrc);
@@ -826,7 +832,7 @@ namespace Elosta
 
             // the mission bus is cloned at runtime, so it ships as a hidden template
             GameObject busTpl = null;
-            var busSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/microbus.gltf");
+            var busSrc = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel("microbus"));
             if (busSrc != null)
             {
                 busTpl = (GameObject)Object.Instantiate(busSrc);
@@ -954,7 +960,7 @@ namespace Elosta
 
             // police cars are cloned at runtime, so the model ships in the scene as a
             // hidden template rather than a prefab the build cannot see.
-            var policeSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/police.gltf");
+            var policeSrc = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel("police"));
             if (policeSrc != null)
             {
                 var tpl = (GameObject)Object.Instantiate(policeSrc);
@@ -1233,6 +1239,48 @@ namespace Elosta
                     rigT.position = new Vector3(-0.2f, 1.4f, 9.5f);
                     rigT.LookAt(new Vector3(2.6f, 0.9f, 6.2f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_car_b.png", 640, 360);
+                    // every modern car side by side on a plain floor away from the town, painted as
+                    // traffic paints them: one frame from the front corner, one from the back corner
+                    {
+                        string[] lk = { "sedan", "taxi", "police", "hatch", "compact", "microbus", "tuktuk" };
+                        var line = new GameObject("lineup");
+                        var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                        floor.transform.SetParent(line.transform, false);
+                        floor.transform.localScale = new Vector3(6f, 1f, 3f);
+                        var fr = floor.GetComponent<Renderer>();
+                        if (fr != null) SetColor(fr.sharedMaterial = new Material(fr.sharedMaterial), new Color(0.32f, 0.32f, 0.33f));
+                        for (int li = 0; li < lk.Length; li++)
+                        {
+                            var src = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel(lk[li]));
+                            if (src == null) { Debug.LogWarning("SETUP lineup missing " + lk[li]); continue; }
+                            var lc = (GameObject)Object.Instantiate(src, line.transform);
+                            lc.name = "lineup_" + lk[li];
+                            lc.transform.localPosition = new Vector3(-10.8f + li * 3.6f, 0f, 0f);
+                            var lr = lc.GetComponentsInChildren<Renderer>();
+                            Bounds lb = lr[0].bounds;
+                            foreach (var r in lr) lb.Encapsulate(r.bounds);
+                            lc.transform.position += new Vector3(0f, line.transform.position.y - lb.min.y, 0f);
+                            Color lp = CarPaint(lk[li], li);
+                            foreach (var r in lr)
+                                foreach (var mat in r.materials)
+                                {
+                                    if (mat == null) continue;
+                                    string mn = mat.name.ToLower();
+                                    if (mn.Contains("body_pbr")) { PaintColour(mat, lp); SetGloss(mat, 0.4f); SetMetallic(mat, 0.28f); }
+                                    else if (mn.Contains("glass")) { SetColor(mat, new Color(0.3f, 0.36f, 0.38f, 0.2f)); SetGloss(mat, 0.08f); SetMetallic(mat, 0.35f); }
+                                }
+                            CarLook.Apply(lc);
+                        }
+                        line.transform.position = new Vector3(0f, -200f, 0f);
+                        rigT.position = new Vector3(3f, -196.2f, 17f);
+                        rigT.LookAt(new Vector3(0f, -199.4f, 0f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_lineup.png", 1280, 720);
+                        rigT.position = new Vector3(-3f, -196.2f, -17f);
+                        rigT.LookAt(new Vector3(0f, -199.4f, 0f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_lineup_b.png", 1280, 720);
+                        Object.DestroyImmediate(line);
+                        Debug.Log("SETUP lineup frames");
+                    }
                     // drivers at the wheel: the first taxi and the microbus, from the kerb side
                     foreach (var dcar in Object.FindObjectsOfType<Car>())
                     {

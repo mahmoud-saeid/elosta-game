@@ -11,7 +11,7 @@ W, H = (int(a[5]), int(a[6])) if len(a) > 6 else (1600, 900)
 os.makedirs(out, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=blend)
 scn = bpy.context.scene
-P = "modern-sedan"
+P = next(o.name for o in bpy.data.objects if o.type == "EMPTY" and o.parent is None and o.name.startswith("modern-"))
 
 # paint the body the way the game does: multiply the body texture by the paint colour
 m = bpy.data.materials[P + "_body_pbr"]

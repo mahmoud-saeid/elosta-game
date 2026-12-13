@@ -22,11 +22,15 @@ def new_img(name, flt):
     im.generated_color = (0, 0, 0, 1)
     return im
 
+# lamps and the taxi sign keep their own small UVs (a spot in the lights atlas, the sign's picture),
+# so they bake into a throwaway image instead of on top of the body's atlas
+SCRATCH = bpy.data.images.new("__scratch", 64, 64, alpha=False)
+def own_uvs(m): return ("lights_glow" in m.name) or ("sign_glow" in m.name)
 def set_targets(img):
     for m in body.data.materials:
         nt = m.node_tree
         n = nt.nodes.get("__bake") or nt.nodes.new("ShaderNodeTexImage")
-        n.name = "__bake"; n.image = img
+        n.name = "__bake"; n.image = SCRATCH if own_uvs(m) else img
         nt.nodes.active = n
 
 bpy.ops.object.select_all(action='DESELECT')
@@ -87,7 +91,30 @@ valid = np.abs(P3).sum(axis=2) > 1e-6
 gap = np.clip((d - 0.0035) / 0.004, 0.0, 1.0)          # 3.5 mm dark core, 4 mm soft edge
 shade = 0.82 + 0.18 * np.clip(AO, 0, 1)
 alb = np.where(valid, shade * (0.2 + 0.8 * gap), 1.0)
-rgba = np.dstack([alb, alb, alb, np.ones_like(alb)]).astype(np.float32)
+col = np.ones((S, S, 3), dtype=np.float32)
+# 4) livery: bands along the flanks, solid or checkered, painted in their own colour. Dark colours
+#    stay as painted in the game (CarPaint tints only light texels with the paint colour).
+for Bd in LINES.get("bands", []):        # {"y":[y0,y1], "z":[z0,z1], "xmin":x, "rgb":[r,g,b], "checker":size}
+    y0, y1 = Bd["y"]; z0, z1 = Bd.get("z", [-9, 9])
+    m = valid & (np.abs(gx) > Bd["xmin"]) & (gy > y0) & (gy < y1) & (gz > z0) & (gz < z1)
+    c = Bd.get("checker", 0)
+    if c:
+        m &= ((np.floor(gz / c) + np.floor((gy - y0) / c)) % 2) == 0
+    col[m] = Bd["rgb"]
+for Tx in LINES.get("texts", []):        # {"img":png mask, "y":[y0,y1], "z":[z0,z1], "xmin":x, "rgb":[r,g,b]}
+    ti = bpy.data.images.load(Tx["img"])
+    tw, th = ti.size
+    T_ = np.array(ti.pixels[:], dtype=np.float32).reshape(th, tw, ti.channels)[:, :, 0]
+    y0, y1 = Tx["y"]; z0, z1 = Tx["z"]
+    m = valid & (np.abs(gx) > Tx["xmin"]) & (gy > y0) & (gy < y1) & (gz > z0) & (gz < z1)
+    # seen from the right (+x) the car's nose is on the left of the picture; from the left, on the right
+    u = np.where(gx > 0, (z1 - gz) / (z1 - z0), (gz - z0) / (z1 - z0))
+    v = (gy - y0) / (y1 - y0)
+    ui = np.clip((u * (tw - 1)).astype(int), 0, tw - 1); vi = np.clip((v * (th - 1)).astype(int), 0, th - 1)
+    a = np.where(m, T_[vi, ui], 0.0)[:, :, None]
+    col = col * (1 - a) + np.array(Tx["rgb"], dtype=np.float32) * a
+    bpy.data.images.remove(ti)
+rgba = np.dstack([alb[:, :, None] * col, np.ones_like(alb)]).astype(np.float32)
 
 img = bpy.data.images.new(P + "_body_pbr_albedo", S, S, alpha=False)
 img.pixels.foreach_set(rgba.ravel())
@@ -96,7 +123,7 @@ img.file_format = 'JPEG'
 scn.render.image_settings.quality = 92
 img.save(); img.pack()
 
-# 4) wire it into the paint material and drop the bake helpers
+# 5) wire it into the paint material and drop the bake helpers
 for m in body.data.materials:
     nt = m.node_tree
     n = nt.nodes.get("__bake")
@@ -107,6 +134,6 @@ tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = img
 bsdf = nt.nodes["Principled BSDF"]
 bsdf.inputs["Base Color"].default_value = (1, 1, 1, 1)
 nt.links.new(tx.outputs["Color"], bsdf.inputs["Base Color"])
-for im in (pos, ao): bpy.data.images.remove(im)
+for im in (pos, ao, SCRATCH): bpy.data.images.remove(im)
 bpy.ops.wm.save_as_mainfile(filepath=OUTB)
 print("BAKED", OUTB, "gap texels", int((gap < 0.5).sum()), "valid", int(valid.sum()))
