@@ -687,6 +687,10 @@ namespace Elosta
 
         static void AnimNow(GameObject p, string s, float at)
         {
+            // the stepping-out frame posed fine and the others did not: it had been switched off and
+            // on again, which starts its animator afresh. Do that for every still frame.
+            p.SetActive(false);
+            p.SetActive(true);
             var an = p.GetComponentInChildren<Animator>(true);
             if (an == null) return;
             an.enabled = true;

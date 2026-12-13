@@ -1409,7 +1409,7 @@ namespace Elosta
                             rigT.LookAt(f1 + new Vector3(0.6f, 0.9f, 0.4f));
                             WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_board.png", 960, 540);
                             Vector3 f2 = ms.M1FareShot(2);
-                            rigT.position = f2 + new Vector3(-4.0f, 0.8f, -1.4f);
+                            rigT.position = f2 + new Vector3(-2.9f, 0.75f, -0.9f);
                             rigT.LookAt(f2);
                             WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_seated.png", 960, 540);
                             Vector3 f3 = ms.M1FareShot(3);
