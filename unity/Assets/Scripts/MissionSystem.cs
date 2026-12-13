@@ -323,10 +323,21 @@ namespace Elosta
             bus.parked = true;
             bus.hp = 100f;
             pax.Clear();
+            alighting.Clear();
+            alightTo.Clear();
+            paxAnim.Clear();
             for (int i = 0; i < M1_FROM.Length; i++)
             {
-                GameObject n = SpawnPerson(M1_WHO[i], M1_FROM[i] + new Vector3(-1.4f, 0.16f, 0f));
-                if (n != null) n.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+                // each fare waits on the pavement just over the kerb, facing the road he is picked up from
+                Vector3 at = M1_FROM[i] + new Vector3(-2.4f, 0f, 0f);
+                at.y = PaxY(at);
+                GameObject n = SpawnPerson(M1_WHO[i], at);
+                if (n != null)
+                {
+                    Vector3 road = M1_FROM[i] - at; road.y = 0f;
+                    n.transform.rotation = Quaternion.LookRotation(road.normalized, Vector3.up);
+                    PaxAnim(n, "Idle", 1f);
+                }
                 pax.Add(n);
             }
             SetPhase("board", "اركب الميكروباص وابدأ الشغل");
@@ -414,6 +425,7 @@ namespace Elosta
         void M1(float dt)
         {
             if (root == null || root.player == null) return;
+            StepAlighting(dt);
             bool driving = root.driveCar != null && bus != null && root.driveCar == bus;
             float spd = Mathf.Abs(root.carSpeed);
 
@@ -433,15 +445,45 @@ namespace Elosta
 
             if (phase == "pickup")
             {
-                if (driving && Vector3.Distance(bus.transform.position, p.transform.position) < 6f && spd < 4f)
+                // he waits facing the road until the microbus pulls up beside him
+                if (driving && Vector3.Distance(bus.transform.position, p.transform.position) < 7.5f && spd < 4f)
+                {
+                    SetPhase("boarding", "استنى الزبون لحد ما يركب");
+                    Debug.Log("MISSION M1 boarding " + (curPax + 1));
+                }
+            }
+            else if (phase == "boarding")
+            {
+                // he walks to the sliding door while the microbus stands, and waits if it moves off
+                Vector3 door = BusDoor(p.transform.position);
+                Vector3 d = door - p.transform.position; d.y = 0f;
+                float dist = d.magnitude;
+                if (driving && spd < 2.5f && dist < 14f)
+                {
+                    Vector3 step = d.normalized * Mathf.Min(dist, 1.9f * dt);
+                    Vector3 np = p.transform.position + step;
+                    np.y = PaxY(np);
+                    p.transform.position = np;
+                    FaceTo(p, d, dt, 8f);
+                    PaxAnim(p, "Walk", 1.25f);
+                }
+                else
+                {
+                    PaxAnim(p, "Idle", 1f);
+                    if (bus != null) FaceTo(p, bus.transform.position - p.transform.position, dt, 4f);
+                    if (dist > 20f) { SetPhase("pickup", "ارجع للزبون واقف عنده"); return; }
+                }
+                if (dist < 0.4f || (tPhase > 9f && dist < 3f))
                 {
                     p.SetActive(false);
+                    var seat = Rider(curPax);
+                    if (seat != null) seat.SetActive(true);
                     fare = 5f;
                     meterOn = true;
                     root.Toast("الزبون ركب — العداد اشتغل");
                     SetPhase("drop", "وصّل الزبون واستنى العداد — قف عند العلامة");
                     SetTarget(M1_TO[curPax]);
-                    Debug.Log("MISSION M1 pickup " + (curPax + 1));
+                    Debug.Log("MISSION M1 pickup " + (curPax + 1) + " seated=" + (seat != null));
                     Narration.Raise("fare_picked_up", NarrClip("pickup"));
                 }
             }
@@ -454,8 +496,7 @@ namespace Elosta
                     int got = Mathf.RoundToInt(fare);
                     root.cash += got; Sfx.Cash();
                     meterOn = false;
-                    p.SetActive(true);
-                    p.transform.position = to + new Vector3(1.4f, 0.16f, 0f);
+                    AlightPax(curPax);
                     faresDone++;
                     root.Toast("الراجل دفع " + Hud.ArNum(got) + " ج");
                     Debug.Log("MISSION M1 dropoff " + (curPax + 1) + " fare=" + got + " cash=" + root.cash);
@@ -464,6 +505,193 @@ namespace Elosta
                     else { curPax++; M1NextPickup(); }
                 }
             }
+        }
+
+        // ---- the microbus fares: seated figure inside, the sliding door, walking off at the stop
+        readonly List<GameObject> alighting = new List<GameObject>();
+        readonly List<Vector3> alightTo = new List<Vector3>();
+        readonly Dictionary<GameObject, string> paxAnim = new Dictionary<GameObject, string>();
+
+        GameObject Rider(int i)
+        {
+            if (bus == null || i < 0 || i >= M1_WHO.Length) return null;
+            var t = bus.transform.Find("rider_" + M1_WHO[i]);
+            return t != null ? t.gameObject : null;
+        }
+
+        // the sliding door is on his right; the side nearer the given point is the one used
+        Vector3 BusDoor(Vector3 near)
+        {
+            if (bus == null) return near;
+            Transform bt = bus.transform;
+            Vector3 a = bt.position + bt.right * 1.5f - bt.forward * 0.5f;
+            Vector3 b = bt.position - bt.right * 1.5f - bt.forward * 0.5f;
+            Vector3 d = (near - a).sqrMagnitude <= (near - b).sqrMagnitude ? a : b;
+            d.y = PaxY(d);
+            return d;
+        }
+
+        // the street's road is at ground level and its pavements (past 6 m from the middle) are raised
+        static float PaxY(Vector3 p)
+        {
+            bool street = Mathf.Abs(p.z) < 72f && Mathf.Abs(p.x) < 12f;
+            return street && Mathf.Abs(p.x) < 6f ? 0.03f : 0.16f;
+        }
+
+        static void FaceTo(GameObject g, Vector3 d, float dt, float rate)
+        {
+            d.y = 0f;
+            if (d.sqrMagnitude < 0.0001f) return;
+            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            g.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(g.transform.eulerAngles.y, yaw, Mathf.Min(1f, dt * rate)), 0f);
+        }
+
+        void PaxAnim(GameObject p, string s, float spd)
+        {
+            if (p == null) return;
+            var an = p.GetComponentInChildren<Animator>();
+            if (an == null) return;
+            int h = Animator.StringToHash(s);
+            if (!an.HasState(0, h))
+            {
+                h = Animator.StringToHash("Walk");
+                if (s == "Idle") spd = 0f;
+                if (!an.HasState(0, h)) return;
+            }
+            an.speed = spd;
+            string had;
+            if (paxAnim.TryGetValue(p, out had) && had == s) return;
+            paxAnim[p] = s;
+            an.CrossFadeInFixedTime(h, 0.2f);
+        }
+
+        // he steps out of the sliding door and walks to the pavement, then goes about his day
+        void AlightPax(int i)
+        {
+            if (i < 0 || i >= pax.Count || pax[i] == null) return;
+            var p = pax[i];
+            var seat = Rider(i);
+            if (seat != null) seat.SetActive(false);
+            Vector3 to = M1_TO[i];
+            Vector3 kerb = to + new Vector3(Mathf.Sign(to.x) * 3.4f, 0f, 0f);
+            kerb.y = PaxY(kerb);
+            Vector3 door = BusDoor(kerb);
+            p.SetActive(true);
+            p.transform.position = door;
+            FaceTo(p, kerb - door, 1f, 1f);
+            paxAnim.Remove(p);
+            PaxAnim(p, "Walk", 1.2f);
+            alighting.Add(p);
+            alightTo.Add(kerb);
+        }
+
+        void StepAlighting(float dt)
+        {
+            for (int k = alighting.Count - 1; k >= 0; k--)
+            {
+                var p = alighting[k];
+                if (p == null) { alighting.RemoveAt(k); alightTo.RemoveAt(k); continue; }
+                Vector3 d = alightTo[k] - p.transform.position; d.y = 0f;
+                if (d.magnitude > 0.3f)
+                {
+                    Vector3 np = p.transform.position + d.normalized * Mathf.Min(d.magnitude, 1.6f * dt);
+                    np.y = PaxY(np);
+                    p.transform.position = np;
+                    FaceTo(p, d, dt, 8f);
+                    continue;
+                }
+                // on the pavement: he walks off along it like the other walkers
+                var n = p.GetComponent<Npc>();
+                if (n == null) n = p.AddComponent<Npc>();
+                n.root = root;
+                n.player = root != null && root.player != null ? root.player.transform : null;
+                if (n.animator == null) n.animator = p.GetComponentInChildren<Animator>();
+                n.roam = true;
+                float away = Random.value < 0.5f ? 1f : -1f;
+                n.roamA = p.transform.position;
+                n.roamB = p.transform.position + new Vector3(0f, 0f, 14f * away);
+                n.brave = 0f;
+                paxAnim.Remove(p);
+                alighting.RemoveAt(k);
+                alightTo.RemoveAt(k);
+                Debug.Log("MISSION M1 fare walked to the pavement at " + n.roamA.ToString("F1"));
+            }
+        }
+
+        // editor test frames for the microbus fares: 1 walking to the door, 2 seated inside,
+        // 3 stepping out at the stop; returns where the camera should look
+        public Vector3 M1FareShot(int stage)
+        {
+            if (bus == null || pax.Count == 0 || pax[0] == null) return Vector3.zero;
+            var p = pax[0];
+            curPax = 0;
+            if (stage == 0)
+            {
+                foreach (var w in pax) if (w != null) AnimNow(w, "Idle", 0.2f);
+                Debug.Log("SETUP m1 fare waiting at " + p.transform.position.ToString("F1") + " yaw " + p.transform.eulerAngles.y.ToString("F0"));
+                return p.transform.position;
+            }
+            if (stage == 1 || stage == 2)
+            {
+                bus.transform.position = new Vector3(M1_FROM[0].x, 0f, M1_FROM[0].z + 1.5f);
+                bus.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                Physics.SyncTransforms();
+            }
+            if (stage == 1)
+            {
+                Vector3 door = BusDoor(p.transform.position);
+                Vector3 mid = Vector3.Lerp(p.transform.position, door, 0.55f);
+                mid.y = PaxY(mid);
+                p.transform.position = mid;
+                Vector3 d = door - mid; d.y = 0f;
+                p.transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
+                AnimNow(p, "Walk", 0.35f);
+                Debug.Log("SETUP m1 fare walking to door " + door.ToString("F1") + " from " + mid.ToString("F1"));
+                return mid;
+            }
+            if (stage == 2)
+            {
+                p.SetActive(false);
+                var seat = Rider(0);
+                if (seat != null) seat.SetActive(true);
+                Vector3 at = bus.transform.position + Vector3.up * 1.3f;
+                if (seat != null)
+                {
+                    var rr = seat.GetComponentsInChildren<Renderer>();
+                    if (rr.Length > 0)
+                    {
+                        Bounds sb = rr[0].bounds;
+                        foreach (var r in rr) sb.Encapsulate(r.bounds);
+                        at = sb.center;
+                    }
+                }
+                Debug.Log("SETUP m1 fare seated=" + (seat != null) + " at " + at.ToString("F2"));
+                return at;
+            }
+            var seat2 = Rider(0);
+            if (seat2 != null) seat2.SetActive(false);
+            bus.transform.position = new Vector3(M1_TO[0].x, 0f, M1_TO[0].z);
+            bus.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+            Physics.SyncTransforms();
+            AlightPax(0);
+            Vector3 kerb = alightTo.Count > 0 ? alightTo[alightTo.Count - 1] : p.transform.position;
+            Vector3 half = Vector3.Lerp(p.transform.position, kerb, 0.5f);
+            half.y = PaxY(half);
+            p.transform.position = half;
+            AnimNow(p, "Walk", 0.6f);
+            Debug.Log("SETUP m1 fare stepping out toward " + kerb.ToString("F1"));
+            return half;
+        }
+
+        static void AnimNow(GameObject p, string s, float at)
+        {
+            var an = p.GetComponentInChildren<Animator>();
+            if (an == null) return;
+            int h = Animator.StringToHash(s);
+            if (!an.HasState(0, h)) return;
+            an.speed = 1f;
+            an.Play(h, 0, at);
+            an.Update(0f);
         }
 
         void M1NextPickup()
@@ -1583,6 +1811,9 @@ namespace Elosta
             ClearTarget();
             foreach (var p in pax) if (p != null) Object.Destroy(p);
             pax.Clear();
+            alighting.Clear();
+            alightTo.Clear();
+            paxAnim.Clear();
             if (bus != null) { Object.Destroy(bus.gameObject); bus = null; }
             if (m2car != null) { Object.Destroy(m2car.gameObject); m2car = null; }
             foreach (var h in hostiles) if (h != null) Object.Destroy(h.gameObject);

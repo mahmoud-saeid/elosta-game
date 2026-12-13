@@ -183,11 +183,11 @@ namespace Elosta
             return bk;
         }
 
-        static void Put(Transform car, string nm, Vector3 at, float headY, float hipX)
+        static GameObject Put(Transform car, string nm, Vector3 at, float headY, float hipX, string goName = "driver")
         {
             var bk = Bake(nm);
-            if (bk == null) return;
-            var d = new GameObject("driver");
+            if (bk == null) return null;
+            var d = new GameObject(goName);
             d.transform.SetParent(car, false);
             d.transform.localRotation = Quaternion.identity;
             // his anchoring: the head at the car's head height, the pelvis on the seat's line
@@ -205,6 +205,48 @@ namespace Elosta
                 r.sharedMaterials = bk.mats[i];
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            return d;
+        }
+
+        // The mission microbus's fares, seated on its bench behind the driver and hidden: each is
+        // shown while that fare rides with him, named "rider_" and the fare's model name.
+        public static void Riders(GameObject car, string[] who)
+        {
+            var rs = car.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            Vector3 mn = Vector3.one * 1e9f, mx = Vector3.one * -1e9f;
+            foreach (var r in rs)
+            {
+                if (r.transform.parent != null && r.transform.parent.name == "driver") continue;
+                var wb = r.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = new Vector3((c & 1) == 0 ? wb.min.x : wb.max.x, (c & 2) == 0 ? wb.min.y : wb.max.y, (c & 4) == 0 ? wb.min.z : wb.max.z);
+                    var l = car.transform.InverseTransformPoint(corner);
+                    mn = Vector3.Min(mn, l); mx = Vector3.Max(mx, l);
+                }
+            }
+            float len = mx.z - mn.z, cx = (mn.x + mx.x) * 0.5f;
+            float dz = len * 0.035f;
+            foreach (var t in car.GetComponentsInChildren<Transform>())
+            {
+                string n = t.name.ToLowerInvariant();
+                if (n.EndsWith("wheel_f") || n.Contains("wheel_fl") || n.Contains("wheel_fr"))
+                {
+                    dz = car.transform.InverseTransformPoint(t.position).z - 1.33f;
+                    break;
+                }
+            }
+            float head = 1.18f + mn.y - 0.04f;
+            // the bench seat by the sliding door (his right), then the one across, then the back row
+            Vector3[] slots = { new Vector3(cx + 0.42f, 0f, dz - 1.15f), new Vector3(cx - 0.42f, 0f, dz - 1.15f), new Vector3(cx + 0.42f, 0f, dz - 2.25f) };
+            for (int i = 0; i < who.Length; i++)
+            {
+                var s = slots[i % slots.Length];
+                var g = Put(car.transform, who[i], new Vector3(0f, 0f, s.z), head, s.x, "rider_" + who[i]);
+                if (g != null) g.SetActive(false);
+            }
+            Debug.Log("SETUP microbus riders " + who.Length + " len=" + len.ToString("F2") + " dz=" + dz.ToString("F2"));
         }
 
         // kind: taxi, sedan, hatch, compact, microbus, tuktuk, police

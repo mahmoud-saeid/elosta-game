@@ -856,6 +856,7 @@ namespace Elosta
                 busTpl.transform.position = new Vector3(0f, by, 0f);
                 CarLook.Apply(busTpl);
                 DriverSeat.Seat(busTpl, "microbus", 2);
+                DriverSeat.Riders(busTpl, new[] { "Kate", "Remy", "Megan" });
                 busTpl.SetActive(false);
                 Debug.Log("SETUP bus template ready");
             }
@@ -1349,6 +1350,27 @@ namespace Elosta
                         rigT.position = new Vector3(-3f, 7f, -8f);
                         rigT.LookAt(new Vector3(4.8f, 6f, -53f));
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_far.png", 1280, 720);
+                        // the microbus fares: waiting facing the road, walking to the door, seated, stepping out
+                        try
+                        {
+                            Vector3 f0 = ms.M1FareShot(0);
+                            rigT.position = f0 + new Vector3(4.2f, 1.5f, 3.2f);
+                            rigT.LookAt(f0 + new Vector3(0f, 1.0f, 0f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_wait.png", 1280, 720);
+                            Vector3 f1 = ms.M1FareShot(1);
+                            rigT.position = f1 + new Vector3(-2.3f, 2.0f, 6.0f);
+                            rigT.LookAt(f1 + new Vector3(0.6f, 0.9f, 0.4f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_board.png", 1280, 720);
+                            Vector3 f2 = ms.M1FareShot(2);
+                            rigT.position = f2 + new Vector3(-4.2f, 0.5f, -1.6f);
+                            rigT.LookAt(f2);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_seated.png", 1280, 720);
+                            Vector3 f3 = ms.M1FareShot(3);
+                            rigT.position = f3 + new Vector3(1.8f, 2.0f, 6.2f);
+                            rigT.LookAt(f3 + new Vector3(0f, 0.9f, 0f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_alight.png", 1280, 720);
+                        }
+                        catch (System.Exception ex) { Debug.LogWarning("SETUP m1 fare shots threw " + ex); }
                         foreach (var o in Object.FindObjectsOfType<GameObject>())
                             if (o != null && (o.name == "mission_bus" || o.name.StartsWith("pax_") || o.name == "JobMarker" || o.name == "TargetBeam"))
                                 Object.DestroyImmediate(o);
