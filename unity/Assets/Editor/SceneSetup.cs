@@ -1719,6 +1719,13 @@ namespace Elosta
                     Debug.Log("SETUP wide HUD frame 1600x720");
 
                     // after every frame: the bot plays each mission, the taxi and a retry through
+                    hud.st.title_on = false;
+                    MissionTest.Shot = (n, cp, lk) =>
+                    {
+                        rigT.position = cp;
+                        rigT.LookAt(lk);
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/" + n + ".png", 1280, 720);
+                    };
                     try { MissionTest.Run(root, ms); }
                     catch (System.Exception ex) { Debug.Log("MTEST BUG the play-test itself threw " + ex); }
                 }

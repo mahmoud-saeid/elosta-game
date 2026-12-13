@@ -23,6 +23,15 @@ namespace Elosta
         static void Log(string s) { Debug.Log("MTEST " + s); }
         static void Bug(string s) { bugs++; Debug.Log("MTEST BUG " + s); }
 
+        // set by the frame step: a frame of the mission as the bot plays it (name, camera, look-at)
+        public static System.Action<string, Vector3, Vector3> Shot;
+        static void Snap(string name, Vector3 cam, Vector3 look)
+        {
+            if (Shot == null) return;
+            try { Shot(name, cam, look); Log("frame " + name); }
+            catch (System.Exception e) { Log("frame " + name + " failed: " + e.Message); }
+        }
+
         public static void Run(GameRoot root, MissionSystem ms)
         {
             R = root; M = ms;
@@ -356,6 +365,7 @@ namespace Elosta
                 if (ph == "sneak")
                 {
                     WalkTo(new Vector3(184f, 0f, 268f), 0.8f, "the lane by the wall", () => M.phase != "sneak");
+                    Snap("unity_m4_gate", new Vector3(187f, 2.4f, 261f), new Vector3(176f, 1.6f, 266f));
                     WalkTo(new Vector3(177.2f, 0f, 266f), 0.6f, "the gate", () => M.phase != "sneak");
                     WalkTo(new Vector3(173f, 0f, 266f), 0.6f, "inside the gate", () => M.phase != "sneak");
                 }
@@ -363,6 +373,8 @@ namespace Elosta
                 {
                     WalkTo(new Vector3(172f, 0f, 266f), 0.6f, "inside the gate", () => M.phase != "ledger");
                     WalkTo(new Vector3(163f, 0f, 254.6f), 0.6f, "the storeroom door", () => M.phase != "ledger");
+                    WalkTo(new Vector3(159.6f, 0f, 254.6f), 0.4f, "near the ledger table", () => M.phase != "ledger");
+                    Snap("unity_m4_ledger", new Vector3(161.8f, 2.3f, 252.2f), new Vector3(157f, 0.6f, 255f));
                     WalkTo(new Vector3(158.4f, 0f, 254.6f), 0.4f, "the ledger table", () => M.phase != "ledger");
                     if (M.phase == "ledger") Bug("n=4 at the ledger table and the ledger was not taken, he is at " + R.player.transform.position.ToString("F2") + " ledger target " + M.target.ToString("F2"));
                 }
@@ -406,6 +418,7 @@ namespace Elosta
             for (int w = w0; w < ALLEY.Length && M.phase == "chase" && M.state == "active"; w++)
             {
                 WalkTo(ALLEY[w], 0.7f, "alley point " + w, () => M.phase != "chase" || (M.TestThiefCaught && !told));
+                if (w == 6) Snap("unity_m3_ramp", new Vector3(99f, 3.4f, 248.5f), new Vector3(109f, 3.6f, 254.5f));
                 if (M.TestThiefCaught && !told)
                 {
                     told = true;
