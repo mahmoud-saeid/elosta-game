@@ -1722,6 +1722,9 @@ namespace Elosta
                     hud.st.title_on = false;
                     MissionTest.Shot = (n, cp, lk) =>
                     {
+                        // the earlier frames leave their own prompt and stars on the HUD
+                        hud.st.prompt = "";
+                        hud.st.stars = 0;
                         rigT.position = cp;
                         rigT.LookAt(lk);
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/" + n + ".png", 1280, 720);
