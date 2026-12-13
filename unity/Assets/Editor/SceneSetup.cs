@@ -1251,9 +1251,9 @@ namespace Elosta
                         if (fr != null) SetColor(fr.sharedMaterial = new Material(fr.sharedMaterial), new Color(0.32f, 0.32f, 0.33f));
                         for (int li = 0; li < lk.Length; li++)
                         {
-                            var src = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel(lk[li]));
-                            if (src == null) { Debug.LogWarning("SETUP lineup missing " + lk[li]); continue; }
-                            var lc = (GameObject)Object.Instantiate(src, line.transform);
+                            var lsrc = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel(lk[li]));
+                            if (lsrc == null) { Debug.LogWarning("SETUP lineup missing " + lk[li]); continue; }
+                            var lc = (GameObject)Object.Instantiate(lsrc, line.transform);
                             lc.name = "lineup_" + lk[li];
                             lc.transform.localPosition = new Vector3(-10.8f + li * 3.6f, 0f, 0f);
                             var lr = lc.GetComponentsInChildren<Renderer>();

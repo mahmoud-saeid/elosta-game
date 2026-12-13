@@ -457,7 +457,7 @@ for ex in K.get("extras", []):
                     if abs(n.y) > 0.7:   # Blender -y is game +z (front)
                         lo, hi = Vector((-0.29 * XS, 0, 0)), Vector((0.29 * XS, 0, 0))
                         u_ = (co.x - lo.x) / (hi.x - lo.x)
-                        if n.y > 0: u_ = 1 - u_
+                        if n.y < 0: u_ = 1 - u_   # read the right way round from in front and from behind
                         lp[uvl].uv = (u_, (co.z - (y0 + 0.06)) / 0.19)
                     else:
                         lp[uvl].uv = (0.5, 0.97)
