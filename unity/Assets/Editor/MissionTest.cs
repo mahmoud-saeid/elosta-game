@@ -12,7 +12,7 @@ namespace Elosta
     public static class MissionTest
     {
         const float DT = 1f / 30f;
-        const float RUN = 6.8f, DRIVE = 18f;
+        const float RUN = 6.8f;
         static GameRoot R;
         static MissionSystem M;
         static CharacterController CC;
@@ -205,13 +205,14 @@ namespace Elosta
                 Vector3 p = c.transform.position;
                 Vector3 d = to - p; d.y = 0f;
                 if (d.magnitude < arrive) { R.carSpeed = 0f; for (int k = 0; k < 4; k++) M.Tick(DT); return true; }
-                float v = Mathf.Min(DRIVE, d.magnitude / DT);
+                // a player holding the pedal: close to the car's top speed, which drops when it is hit
+                float v = Mathf.Min(0.92f * R.CarVmax(c), d.magnitude / DT);
                 Vector3 np = p + d.normalized * Mathf.Min(d.magnitude, v * DT);
                 if (-np.z > -70f) np.x = Mathf.Clamp(np.x, -8.2f, 8.2f);
-                else if (R.HitsWall(new Vector3(np.x, p.y, np.z), c) && !walled)
+                else if (!walled && R.WallAt(new Vector3(np.x, p.y, np.z), c) != null)
                 {
                     walled = true;
-                    Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " the straight drive to " + what + " " + to.ToString("F1") + " runs into a building at " + np.ToString("F1"));
+                    Bug("n=" + (M.cur + 1) + " phase=" + M.phase + " the straight drive to " + what + " " + to.ToString("F1") + " runs into '" + R.WallAt(new Vector3(np.x, p.y, np.z), c) + "' at " + np.ToString("F1"));
                 }
                 c.transform.position = new Vector3(np.x, p.y, np.z);
                 if (d.sqrMagnitude > 0.01f) c.transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
@@ -327,7 +328,7 @@ namespace Elosta
             if (i == 1 || (i == 4 && ph == "drive"))
             {
                 if (R.driveCar != mc) Board(mc, "the mission car");
-                DriveTo(M.target, i == 4 ? 5f : 3f, ph);
+                DriveTo(M.target, i == 4 ? 2f : 3f, ph);
                 if (i == 1 && ph == "escape") Log("n=2 escape done, car hp " + (mc != null ? mc.hp.ToString("F0") : "?"));
                 return;
             }
@@ -462,7 +463,9 @@ namespace Elosta
                 Vector3 at = R.player.transform.position;
                 float off = new Vector2(at.x - pin.x, at.z - pin.z).magnitude;
                 if (st != "leaving") Bug("taxi to " + R.hud.pins[i].name + ": ride did not end after " + t.ToString("F0") + " s, at " + at.ToString("F1"));
-                else if (off > 45f) Bug("taxi to " + R.hud.pins[i].name + ": dropped " + off.ToString("F0") + " m from the pin at " + at.ToString("F1"));
+                // a landmark's pin is on the monument; the pyramids stand on the sand plateau above
+                // the road, so the taxi sets him down on the road below it
+                else if (off > (System.Array.IndexOf(CityMapData.markNames, R.hud.pins[i].name) >= 0 ? 55f : 45f)) Bug("taxi to " + R.hud.pins[i].name + ": dropped " + off.ToString("F0") + " m from the pin at " + at.ToString("F1"));
                 else Log("taxi to " + R.hud.pins[i].name + ": came in " + came.ToString("F0") + " s, ride " + t.ToString("F0") + " s, dropped " + off.ToString("F0") + " m from the pin, he is on foot=" + (R.player.mode == "foot"));
                 CleanTaxi();
             }

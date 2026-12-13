@@ -1392,6 +1392,8 @@ namespace Elosta
                 pgz = Mathf.Clamp(pgz, -286f, -70f);
                 player.transform.position = new Vector3(Mathf.Clamp(p.x, -226f, 226f), 0.05f, -pgz);
             }
+            // the capsule keeps its own position: without this he stood where he got in
+            Physics.SyncTransforms();
             if (playerModel != null) playerModel.gameObject.SetActive(true);
             // the car is his now: its driver does not come back when he gets out
             driveCar.enabled = true;
@@ -1413,7 +1415,7 @@ namespace Elosta
             Vector2 sv = pad != null ? pad.move : Vector2.zero;
             // his vmax: a battered car loses top speed, down to 45 % at no health (main.gd 3287).
             // The port had the health term fixed at 1, so crashes cost nothing.
-            float vmax = 22f * (0.45f + 0.55f * Mathf.Clamp01(c.hp / 100f)) * (upEngine > 0f ? 1.28f : 1f);
+            float vmax = CarVmax(c);
             float thr = -sv.y;
             if (player.dead || player.arrested) thr = 0f;
             if (thr > 0.2f)
@@ -1529,7 +1531,17 @@ namespace Elosta
         // A building box from the world dump in the car's way. Only the dump's own colliders count
         // (WorldBuilder names them "col"); the car's body, the player, people and the ground do not.
         // The sphere sits 1.5 m up with a 1 m radius, clear of kerbs and pavement slabs.
-        public bool HitsWall(Vector3 at, Car self)
+        // the top speed of a car he drives, as Drive uses it: a battered car is slower
+        public float CarVmax(Car c)
+        {
+            if (c == null) return 22f;
+            return 22f * (0.45f + 0.55f * Mathf.Clamp01(c.hp / 100f)) * (upEngine > 0f ? 1.28f : 1f);
+        }
+
+        public bool HitsWall(Vector3 at, Car self) { return WallAt(at, self) != null; }
+
+        // the wall a car at this point would hit, by its path in the scene, or null
+        public string WallAt(Vector3 at, Car self)
         {
             int n = Physics.OverlapSphereNonAlloc(at + new Vector3(0f, 1.5f, 0f), 1f, wallHits, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
@@ -1537,9 +1549,11 @@ namespace Elosta
                 var h = wallHits[i];
                 if (h == null || !(h is BoxCollider || h is MeshCollider) || !h.name.StartsWith("col")) continue;
                 if (self != null && h.transform.IsChildOf(self.transform)) continue;
-                return true;
+                string path = h.name;
+                for (var t = h.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                return path;
             }
-            return false;
+            return null;
         }
 
         // The chase from main.gd: one car at a time, off screen, then chase, block or leave.

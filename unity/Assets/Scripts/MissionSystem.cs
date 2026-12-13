@@ -89,7 +89,7 @@ namespace Elosta
         // The chasers were 21.4 m/s by mission five, as fast as his car flat out, and every ram threw
         // his car backwards: once they reached him they rammed him every 1.5 s until the car died.
         // They now top out a little under his car, and a ram costs both of them speed.
-        Diff DiffNow { get { return new Diff { chaserSpd = 15f + 1.1f * missionIdx, ram = 8f + 1.5f * missionIdx }; } }
+        Diff DiffNow { get { return new Diff { chaserSpd = 15f + 1.1f * missionIdx, ram = 8f + 1f * missionIdx }; } }
 
         // hub in Unity space: Godot (7.4, 0, 48) with z negated
         public static readonly Vector3 Hub = new Vector3(7.4f, 0f, -48f);
@@ -161,7 +161,7 @@ namespace Elosta
         // mission five: the run to the bridge, Godot coordinates with z negated
         static readonly Vector3[] CHASE_PTS = {
             new Vector3(0f, 0f, -20f), new Vector3(0f, 0f, 30f), new Vector3(0f, 0f, 70f),
-            new Vector3(0f, 0f, 82f), new Vector3(28f, 0f, 84f), new Vector3(6f, 0f, 86f),
+            new Vector3(0f, 0f, 82f), new Vector3(28f, 0f, 84f), new Vector3(3f, 0f, 87f),
             new Vector3(0f, 0f, 100f), new Vector3(0f, 0f, 116f) };
         static readonly string[] CHASE_LABELS = {
             "اخرج من الحارة بالعربية", "كمّل لآخر الشارع", "اوصل للميدان", "دخل في الكورنيش",
@@ -899,7 +899,11 @@ namespace Elosta
                 if (h.stunT > 0f) h.stunT -= dt;
                 else if (dl > 0.5f)
                 {
-                    h.transform.position += toP.normalized * h.spd * dt;
+                    // never faster than his car can go: a battered car lost top speed, and a
+                    // chaser that kept its own pace caught him every time once he was hit
+                    float hs = h.spd;
+                    if (root.driveCar != null) hs = Mathf.Min(hs, 0.85f * root.CarVmax(root.driveCar));
+                    h.transform.position += toP.normalized * hs * dt;
                     Vector3 p = h.transform.position;
                     float gz = -p.z;
                     float gx = p.x;
@@ -1164,8 +1168,11 @@ namespace Elosta
             FacadeBlock(90f, 262f, 10f, 20f, 6f, 23);
             // roof block: rooftop at y = 5, reached by a ramp from the ground
             FacadeBlock(123f, 254f, 30f, 12f, 5f, 24);
-            Ramp(new Vector3(103f, 0f, 254f), new Vector3(109f, 5f, 254f), 3f);
-            Ramp(new Vector3(145f, 0f, 254f), new Vector3(139f, 5f, 254f), 3f);
+            // each ramp ends flush on the roof's edge (x 108 and x 138): the old ones met the
+            // wall 0.8 m below the roof on the way up, too high to step, and left a 1 m gap
+            // on the way down
+            Ramp(new Vector3(102f, 0f, 254f), new Vector3(108f, 5f, 254f), 3f);
+            Ramp(new Vector3(144f, 0f, 254f), new Vector3(138f, 5f, 254f), 3f);
             // parapet rails to read as rooftops
             for (int i = 0; i < 7; i++)
                 Solid(new Vector3(110f + i * 4.5f, 5.35f, 259.6f), new Vector3(3.6f, 0.7f, 0.2f), new Color(0.5f, 0.45f, 0.38f));
@@ -1521,7 +1528,9 @@ namespace Elosta
             }
             else if (phase == "ledger")
             {
-                if (Vector3.Distance(pp, W_LEDGER) < 1.6f)
+                // flat distance: the ledger lies on the table, he reaches it from the table's edge
+                Vector2 dl2 = new Vector2(pp.x - W_LEDGER.x, pp.z - W_LEDGER.z);
+                if (dl2.magnitude < 2.2f)
                 {
                     haveItem = true;
                     if (ledger != null) ledger.SetActive(false);
