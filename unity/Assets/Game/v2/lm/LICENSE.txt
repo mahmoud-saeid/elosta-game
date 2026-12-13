@@ -1,0 +1,11 @@
+Landmarks: lm-pyramid-khufu, lm-pyramid-khafre, lm-pyramid-menkaure, lm-cairo-tower (.gltf, .bin) and
+their textures lm_blocks.png, lm_granite.png, lm_tread.png, lm_casing.png, lm_granite_smooth.png,
+lm_sand.png, lm_concrete.png, lm_glass.png, lm_sign.png.
+
+Original models and textures made for El Osta, built entirely by script: the meshes by
+tools/blender/build_landmarks.py (Blender 5), the textures by tools/blender/landmark_tex.py (numpy + PIL,
+drawn from noise). No third-party geometry, textures or photographs. Owner: Mahmoud Saeid.
+Distributed with this project under its licence, CC BY-SA 4.0.
+
+The Arabic lettering on lm_sign.png ("برج القاهرة") is set in Cairo (SIL Open Font License 1.1,
+The Cairo Project Authors), unity/Assets/Game/f/cairo.ttf.

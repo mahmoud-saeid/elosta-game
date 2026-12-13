@@ -1308,6 +1308,23 @@ namespace Elosta
                         Debug.Log("SETUP lineup frames");
                     }
 
+                    // the new landmarks: the three pyramids from the link road, Khufu's steps up
+                    // close, the tower from the bridge and its entrance with the sign
+                    {
+                        var lmShots = new[] {
+                            new object[] { "/tmp/unity_lm_giza.png", new Vector3(-104f, 9f, 196f), new Vector3(-158f, 12f, 262f) },
+                            new object[] { "/tmp/unity_lm_khufu.png", new Vector3(-136f, 2.2f, 219f), new Vector3(-150f, 15f, 250f) },
+                            new object[] { "/tmp/unity_lm_tower.png", new Vector3(14f, 3f, 104f), new Vector3(0f, 38f, 160f) },
+                            new object[] { "/tmp/unity_lm_tower_door.png", new Vector3(7f, 2.4f, 140f), new Vector3(0f, 4.5f, 153f) } };
+                        foreach (var sh in lmShots)
+                        {
+                            rigT.position = (Vector3)sh[1];
+                            rigT.LookAt((Vector3)sh[2]);
+                            WorldBuilder.RenderShot(cam, null, null, (string)sh[0], 1280, 720);
+                        }
+                        Debug.Log("SETUP landmark frames");
+                    }
+
                     // mission 1 as it starts: the bus at the kerb by the hub, the green column over it
                     Vector3 keepPos = playerGo.transform.position;
                     float keepCash = root.cash;

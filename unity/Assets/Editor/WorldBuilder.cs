@@ -205,6 +205,137 @@ public static class WorldBuilder
         return Mathf.Abs(n.xf.p[1] - n.size[1] * 0.5f) < 0.05f;
     }
 
+    // ---- the landmarks: the three Giza pyramids and the Cairo Tower, modelled in Blender ----
+    // (tools/blender/build_landmarks.py). The dump had a four-sided cone for each pyramid and a
+    // stack of boxes and rings for the tower; those nodes are dropped by position and these placed.
+    const string LmDir = "Assets/Game/v2/lm/";
+    static readonly Dictionary<Material, Material> lmSwap = new Dictionary<Material, Material>();
+
+    static bool OldLandmark(Node n)
+    {
+        if (n.xf == null || n.xf.p == null) return false;
+        if (n.kind != "mesh" && n.kind != "col") return false;
+        float x = n.xf.p[0], y = n.xf.p[1], z = n.xf.p[2];
+        if (y < 1.5f) return false;   // the tower's 30 m plaza and its collider stay
+        // the old tower: base block, kiosks, columns, core, rings, top, mast, canopy, sign board
+        if (Mathf.Abs(x) <= 8f && z <= -147.5f && z >= -168.5f) return true;
+        // the old pyramids: a cone and its square box each, and Khafre's white cap
+        if (Mathf.Abs(x + 150f) < 1f && Mathf.Abs(z + 244f) < 1f) return true;
+        if (Mathf.Abs(x + 96f) < 1f && Mathf.Abs(z + 228f) < 1f) return true;
+        if (Mathf.Abs(x + 196f) < 1f && Mathf.Abs(z + 222f) < 1f) return true;
+        return false;
+    }
+
+    static Material LmMat(Material src)
+    {
+        if (src == null) return null;
+        Material d;
+        if (lmSwap.TryGetValue(src, out d)) return d;
+        string nm = src.name.ToLowerInvariant();
+        d = new Material(Shader.Find("Standard"));
+        Texture t = null;
+        foreach (var pn in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+            if (src.HasProperty(pn) && src.GetTexture(pn) != null) { t = src.GetTexture(pn); break; }
+        d.mainTexture = t;
+        Color c = Color.white;
+        if (src.HasProperty("baseColorFactor")) c = src.GetColor("baseColorFactor");
+        else if (src.HasProperty("_BaseColor")) c = src.GetColor("_BaseColor");
+        else if (src.HasProperty("_Color")) c = src.GetColor("_Color");
+        c.a = 1f;
+        d.color = c;
+        float rough = src.HasProperty("roughnessFactor") ? src.GetFloat("roughnessFactor") : 0.85f;
+        d.SetFloat("_Glossiness", Mathf.Clamp01(1f - rough) * 0.6f);
+        d.SetFloat("_Metallic", src.HasProperty("metallicFactor") ? src.GetFloat("metallicFactor") : 0f);
+        if (nm.Contains("glass")) { d.SetFloat("_Glossiness", 0.9f); d.SetFloat("_Metallic", 0.35f); }
+        if (nm.Contains("red"))
+        {
+            d.EnableKeyword("_EMISSION");
+            d.SetColor("_EmissionColor", new Color(1.2f, 0.12f, 0.08f));
+            d.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        }
+        d.name = src.name + "_lm";
+        lmSwap[src] = d;
+        return d;
+    }
+
+    static GameObject PlaceLandmark(Transform parent, string file, Vector3 pos, float yaw)
+    {
+        var src = AssetDatabase.LoadAssetAtPath<GameObject>(LmDir + file + ".gltf");
+        if (src == null) { Debug.LogError("LANDMARK missing " + LmDir + file + ".gltf"); return null; }
+        var go = (GameObject)UnityEngine.Object.Instantiate(src);
+        go.name = file;
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        var rends = go.GetComponentsInChildren<Renderer>();
+        Bounds b = new Bounds(pos, Vector3.zero);
+        foreach (var r in rends)
+        {
+            var ms = r.sharedMaterials;
+            for (int i = 0; i < ms.Length; i++) ms[i] = LmMat(ms[i]);
+            r.sharedMaterials = ms;
+            b.Encapsulate(r.bounds);
+        }
+        Debug.Log("LANDMARK " + file + " renderers=" + rends.Length + " bounds " + b.min.ToString("F1") + " .. " + b.max.ToString("F1"));
+        return go;
+    }
+
+    // A stepped pyramid is a truncated four-sided pyramid to walk into: a convex mesh, faces on
+    // the axes like the model's.
+    static void PyramidCollider(Transform parent, Vector3 c, float half, float apex, float top)
+    {
+        float ht = half * (1f - top / apex);
+        var m = new Mesh();
+        m.name = "colPyramidMesh";
+        m.vertices = new[] {
+            new Vector3(-half, 0f, -half), new Vector3(half, 0f, -half), new Vector3(half, 0f, half), new Vector3(-half, 0f, half),
+            new Vector3(-ht, top, -ht), new Vector3(ht, top, -ht), new Vector3(ht, top, ht), new Vector3(-ht, top, ht) };
+        m.triangles = new[] { 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0, 4, 7, 6, 4, 6, 5, 0, 1, 2, 0, 2, 3 };
+        m.RecalculateNormals();
+        m.RecalculateBounds();
+        var g = new GameObject("colPyramid");
+        g.transform.SetParent(parent, false);
+        g.transform.position = c;
+        var mc = g.AddComponent<MeshCollider>();
+        mc.sharedMesh = m;
+        mc.convex = true;
+    }
+
+    static void BoxCol(Transform parent, string name, Vector3 centre, Vector3 size)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(parent, false);
+        g.transform.position = centre;
+        g.AddComponent<BoxCollider>().size = size;
+    }
+
+    // Where each stands, in Unity coordinates. The pyramids sit a little further from the link
+    // road than the dump's cones did (whose feet reached the road at z 212): Khufu's foot is at
+    // z 230 now, and Menkaure moved off the end of the desert road (x -196) to x -212.
+    public static readonly Vector3 KhufuPos = new Vector3(-150f, 0f, 256f);
+    public static readonly Vector3 KhafrePos = new Vector3(-92f, 0f, 252f);
+    public static readonly Vector3 MenkaurePos = new Vector3(-212f, 0f, 271f);
+    public static readonly Vector3 TowerPos = new Vector3(0f, 0.65f, 160f);   // on the plaza slab
+
+    static void Landmarks(Transform root)
+    {
+        var lm = new GameObject("Landmarks");
+        lm.transform.SetParent(root, false);
+        PlaceLandmark(lm.transform, "lm-pyramid-khufu", KhufuPos, 0f);
+        PlaceLandmark(lm.transform, "lm-pyramid-khafre", KhafrePos, 0f);
+        PlaceLandmark(lm.transform, "lm-pyramid-menkaure", MenkaurePos, 0f);
+        // the model's door faces its -Y in Blender, which comes in facing +z; turned round, it
+        // faces the bridge from the north
+        PlaceLandmark(lm.transform, "lm-cairo-tower", TowerPos, 180f);
+        PyramidCollider(lm.transform, KhufuPos, 26f, 33f, 30.8f);
+        PyramidCollider(lm.transform, KhafrePos, 23f, 30.5f, 30.4f);
+        PyramidCollider(lm.transform, MenkaurePos, 14f, 17.5f, 17.0f);
+        // the tower: its entrance hall and the shaft up to the crown
+        BoxCol(lm.transform, "colTowerBase", TowerPos + new Vector3(0f, 2.75f, 0f), new Vector3(12.4f, 5.5f, 12.4f));
+        BoxCol(lm.transform, "colTowerShaft", TowerPos + new Vector3(0f, 33f, 0f), new Vector3(4.8f, 56f, 4.8f));
+        BoxCol(lm.transform, "colTowerCanopy", TowerPos + new Vector3(0f, 3.4f, -7.6f), new Vector3(6f, 0.3f, 3.4f));
+    }
+
     public static void Build()
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -274,11 +405,14 @@ public static class WorldBuilder
         }
 
         int ni = -1;
+        int nOldLm = 0;
         foreach (var n in world.nodes)
         {
             ni++;
             if (n.xf == null || n.xf.p == null) continue;
             if (kitSkip.Contains(ni)) continue;
+            // the dump's cone pyramids and box-and-ring tower give way to the modelled ones
+            if (OldLandmark(n)) { nOldLm++; continue; }
             // his job marker: a translucent yellow beacon and its disc, captured in the dump at
             // the taxi stand. The game draws its own marker at the job target every time a job
             // starts, so a baked one would stand there permanently.
@@ -423,6 +557,8 @@ public static class WorldBuilder
             else if (n.kind == "label") nlab++;
         }
         Debug.Log("WORLD facades=" + nFacade);
+        Debug.Log("LANDMARK old nodes dropped=" + nOldLm);
+        Landmarks(root.transform);
         Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
             + " pedcaps skipped=" + ncaps);
 
