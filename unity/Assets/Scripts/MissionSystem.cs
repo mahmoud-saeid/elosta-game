@@ -699,6 +699,18 @@ namespace Elosta
             an.speed = 1f;
             an.Play(h, 0, at);
             an.Update(0f);
+            // a still frame outside play mode: put the pose on from the clip itself as well
+            AnimationClip clip = null;
+            string names = "";
+            if (an.runtimeAnimatorController != null)
+                foreach (var c in an.runtimeAnimatorController.animationClips)
+                {
+                    if (c == null) continue;
+                    names += c.name + " ";
+                    if (clip == null && c.name.Contains(s)) clip = c;
+                }
+            if (clip != null) clip.SampleAnimation(an.gameObject, at * clip.length);
+            Debug.Log("SETUP anim " + p.name + " " + s + " clip=" + (clip != null ? clip.name : "none") + " has=" + names);
         }
 
         void M1NextPickup()

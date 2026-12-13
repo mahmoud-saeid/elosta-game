@@ -873,13 +873,29 @@ namespace Elosta
                             {
                                 cm = new Material(bm);
                                 cm.name = bm.name + "_clear";
-                                cm.color = new Color(0.05f, 0.07f, 0.08f, 0.28f);
+                                cm.color = new Color(0.05f, 0.07f, 0.08f, 0.22f);
                                 clear[bm] = cm;
                             }
                             bms[i] = cm;
                             changed = true;
                         }
                         if (changed) br.sharedMaterials = bms;
+                    }
+                    // the cabin tub was near black, so through the glass the bus read as solid; a
+                    // grey-brown upholstery colour lets the riders show against it
+                    foreach (var br in busTpl.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (!br.gameObject.name.Contains("cabin")) continue;
+                        var cms = br.sharedMaterials;
+                        for (int i = 0; i < cms.Length; i++)
+                        {
+                            if (cms[i] == null) continue;
+                            var up = new Material(cms[i]);
+                            up.name = cms[i].name + "_seats";
+                            up.color = new Color(0.30f, 0.27f, 0.24f);
+                            cms[i] = up;
+                        }
+                        br.sharedMaterials = cms;
                     }
                     Debug.Log("SETUP microbus clear glass " + clear.Count);
                 }
