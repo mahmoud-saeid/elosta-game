@@ -291,7 +291,7 @@ namespace Elosta
             {
                 if (i == 2 || i == 3) Wait(3f, () => M.phase != "cut" && M.phase != "workshop");
                 M.TestForceCheckpoint();
-                M.Fail("test checkpoint");
+                M.Fail("خلص الوقت");
                 M.SyncHudNow();
                 if (!M.HasCheckpoint) Bug("checkpoint n=" + (i + 1) + " the failed mission shows no save point");
                 if (i == 4) Snap("unity_cp_fail", R.player.transform.position + new Vector3(0f, 3f, -6f), R.player.transform.position + new Vector3(0f, 1f, 0f));
@@ -299,6 +299,7 @@ namespace Elosta
                 Wait(3f, () => M.phase != "cut");
                 Log("checkpoint n=" + (i + 1) + " resumed=" + M.resumedFromCp + " state=" + M.state + " phase=" + M.phase + " he is at " + R.player.transform.position.ToString("F1") + " mode=" + R.player.mode + " timer=" + M.timer.ToString("F0") + " car_hp=" + (M.MissionCar() != null ? M.MissionCar().hp.ToString("F0") : "-"));
                 if (!M.resumedFromCp || M.phase != CpPhase[i]) Bug("checkpoint n=" + (i + 1) + " the retry did not start from the save point: phase " + M.phase);
+                M.SyncHudNow();
                 if (i == 4) Snap("unity_cp_resume", new Vector3(-9f, 4.2f, 78f), new Vector3(12f, 1f, 84.5f));
             }
             bool sawCp = fromCp;

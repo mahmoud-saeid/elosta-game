@@ -68,8 +68,32 @@ for c in sorted(cands - skip):
     if not ok:
         fails.append(f"symbol '{c}' is used in the new code but declared nowhere in unity/Assets")
 
+# 3. every Arabic word in a C# string must be in the HUD glyph atlas, or it is drawn as loose
+# isolated letters (a word can even vanish). tools/ui_atlas.py adds the missing ones.
+import json
+def _is_ar(ch):
+    o = ord(ch)
+    return 0x0621 <= o <= 0x0652 or 0x0671 <= o <= 0x06D3 or o == 0x0640
+_atlas = "unity/Assets/Resources/UiAtlas.json"
+if os.path.exists(_atlas):
+    _runs = {r["s"] for r in json.load(open(_atlas, encoding="utf-8"))["runs"]}
+    _miss = set()
+    for path in glob.glob("unity/Assets/Scripts/*.cs"):
+        for lit in re.findall(r'"((?:[^"\\\n]|\\.)*)"', open(path, encoding="utf-8").read()):
+            i = 0
+            while i < len(lit):
+                if _is_ar(lit[i]):
+                    j = i
+                    while j < len(lit) and _is_ar(lit[j]): j += 1
+                    if lit[i:j] not in _runs: _miss.add(lit[i:j])
+                    i = j
+                else:
+                    i += 1
+    if _miss:
+        fails.append("Arabic words missing from the HUD atlas (run tools/ui_atlas.py): " + " ".join(sorted(_miss))[:400])
+
 if fails:
     print("PRECHECK FAILED")
     for f in fails: print(" -", f)
     sys.exit(1)
-print("precheck ok: workflow shell parses, every new bare symbol has a declaration")
+print("precheck ok: workflow shell parses, every new bare symbol has a declaration, every Arabic word is in the atlas")
