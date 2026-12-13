@@ -1,5 +1,5 @@
 # The landmarks, rebuilt from scratch: the three Giza pyramids and the Cairo Tower.
-# Usage: python build_landmarks.py -- <texdir> <outdir> <which: khufu|khafre|menkaure|tower|all>
+# Usage: python build_landmarks.py -- <texdir> <outdir> <which: khufu|khafre|menkaure|tower|sphinx|all>
 # Every mesh is made here from numbers; every texture comes from landmark_tex.py. Nothing is
 # taken from anywhere else. Y is up in the game, so the scene is built Z-up and exported Y-up.
 import bpy, sys, os, math, random
@@ -340,6 +340,118 @@ def tower():
     export("lm-cairo-tower")
 
 
+# ============================================================ the Sphinx
+def sphinx():
+    """A lion lying with its forepaws stretched out and a king's head in the striped headcloth.
+    Modelled at full size (73 m long, 20 m high) from bevelled blocks and rounded masses, as the
+    real one was carved from the bedrock, merged into one skin by a voxel remesh, then scaled to a
+    third for the game. Head toward +X here; it is turned in the game to face the rising sun."""
+    clear()
+    import mathutils, bmesh
+    parts = []
+
+    def blk(c, size, bev, rot=(0, 0, 0)):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=c, rotation=[math.radians(r) for r in rot])
+        o = bpy.context.object
+        o.scale = size
+        bpy.ops.object.transform_apply(scale=True)
+        m = o.modifiers.new("b", 'BEVEL'); m.width = bev; m.segments = 4; m.limit_method = 'NONE'
+        parts.append(o)
+
+    def egg(c, sc, rot=(0, 0, 0)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=c, rotation=[math.radians(r) for r in rot])
+        o = bpy.context.object
+        o.scale = sc
+        parts.append(o)
+
+    # the body: a long carved block, the deep chest and shoulders, the rump
+    blk((-6, 0, 6.6), (34, 15, 11.8), 4.0)
+    blk((7.5, 0, 7.8), (12, 15.6, 15.2), 4.5)
+    blk((-21, 0, 5.8), (14, 16.2, 11.4), 5.0)
+    for sy in (-1, 1):
+        egg((-17, sy * 7.6, 3.6), (9.5, 3.1, 4.2))          # the hind legs folded along the flanks
+        blk((-7, sy * 8.4, 1.25), (11, 2.6, 2.5), 1.0)       # the hind paw lying forward
+        blk((10.5, sy * 5.5, 4.0), (6.5, 4.3, 8.0), 1.8)     # the upper foreleg
+        blk((20, sy * 5.5, 1.9), (17, 4.1, 3.8), 1.5)        # the forearm along the ground
+        blk((30, sy * 5.5, 1.6), (5.4, 4.7, 3.2), 1.2)       # the paw
+        for t in (-1.2, 0, 1.2):                              # its toes
+            egg((32.6, sy * 5.5 + t, 1.0), (0.9, 0.55, 0.9))
+    for k in range(6):                                        # the tail curled round the right haunch
+        egg((-27 + k * 2.9, 9.7, 0.9), (1.6, 0.85, 0.85))
+    # the neck and head
+    blk((10.6, 0, 13.4), (6.0, 8.2, 6.5), 2.0)
+    blk((12.6, 0, 17.0), (5.4, 5.3, 6.2), 2.0)               # the face block
+    egg((10.7, 0, 18.4), (4.1, 4.4, 2.9))                    # the headcloth over the crown
+    blk((8.9, 0, 15.2), (4.2, 8.6, 6.4), 1.6)                # the cloth behind the head
+    for sy in (-1, 1):
+        blk((12.2, sy * 3.7, 14.4), (2.3, 1.5, 7.0), 0.5, rot=(sy * 9, 0, 0))   # its lappets, flaring down
+        blk((12.5, sy * 3.05, 17.5), (1.0, 0.7, 1.9), 0.3)                    # the ears
+    blk((15.4, 0, 16.7), (1.3, 1.25, 1.9), 0.45)             # the nose, worn back
+    blk((14.2, 0, 14.0), (2.6, 3.1, 1.6), 0.6)               # the chin
+    blk((15.0, 0, 18.7), (0.8, 4.4, 0.55), 0.2)              # the brow ridge under the cloth's band
+
+    # one skin: join, remesh by voxels, soften the seams a little
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts:
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.ops.object.join()
+    ob = bpy.context.object
+    ob.name = "sphinx_body"
+    rm = ob.modifiers.new("r", 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = 0.28; rm.adaptivity = 0.0
+    bpy.ops.object.modifier_apply(modifier="r")
+    sm = ob.modifiers.new("s", 'SMOOTH'); sm.factor = 0.6; sm.iterations = 6
+    bpy.ops.object.modifier_apply(modifier="s")
+    # the eyes and the mouth, cut in
+    for (c, sc) in [((15.6, -1.2, 17.75), (0.7, 0.62, 0.42)), ((15.6, 1.2, 17.75), (0.7, 0.62, 0.42)), ((16.1, 0, 15.25), (0.6, 1.25, 0.16))]:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=c)
+        cut = bpy.context.object; cut.scale = sc
+        bpy.context.view_layer.objects.active = ob
+        bo = ob.modifiers.new("cut", 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = cut; bo.solver = 'EXACT'
+        bpy.ops.object.modifier_apply(modifier="cut")
+        bpy.data.objects.remove(cut)
+    dm = ob.modifiers.new("d", 'DECIMATE'); dm.ratio = min(1.0, 36000 / max(1, len(ob.data.polygons)))
+    bpy.ops.object.modifier_apply(modifier="d")
+    me = ob.data
+    S = 0.32
+    me.transform(mathutils.Matrix.Scale(S, 4))
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0.02), plane_no=(0, 0, 1), clear_inner=True)
+    bm.to_mesh(me); bm.free()
+    me.materials.clear()
+    M = [tex_mat("sphinx_body", "lm_sphinx.png", rough=0.95), tex_mat("sphinx_head", "lm_sphinx_head.png", rough=0.9)]
+    for m in M: me.materials.append(m)
+    while len(me.uv_layers): me.uv_layers.remove(me.uv_layers[0])
+    uvl = me.uv_layers.new(name="UVMap")
+    TILE = 3.0     # metres of rock a texture tile covers
+    for poly in me.polygons:
+        n = poly.normal
+        c = poly.center
+        head = c.x > 9.6 * S and c.z > 12.6 * S
+        poly.material_index = 1 if head else 0
+        poly.use_smooth = True
+        for li in poly.loop_indices:
+            p = me.vertices[me.loops[li].vertex_index].co
+            if abs(n.z) > 0.8: u, v = p.x / TILE, p.y / TILE
+            elif abs(n.x) > abs(n.y): u, v = p.y / TILE, p.z / TILE
+            else: u, v = p.x / TILE, p.z / TILE
+            uvl.data[li].uv = (u, v)
+    print("MESH sphinx_body", len(me.vertices), "verts", len(me.polygons), "faces")
+
+    # the stela between the paws, and the paved floor of the hollow it lies in
+    mb = MB()
+    STONE, FLOOR = 0, 1
+    box(mb, (5.2, 0, 0.62), (0.35, 2.2, 1.24), STONE, 1.0)
+    mb.quad([(5.2 - 0.18, -1.1, 1.24), (5.2 + 0.18, -1.1, 1.24), (5.2 + 0.18, 0, 1.55), (5.2 - 0.18, 0, 1.55)], STONE, [(0, 0), (0.4, 0), (0.4, 0.4), (0, 0.4)])
+    mb.quad([(5.2 - 0.18, 0, 1.55), (5.2 + 0.18, 0, 1.55), (5.2 + 0.18, 1.1, 1.24), (5.2 - 0.18, 1.1, 1.24)], STONE, [(0, 0), (0.4, 0), (0.4, 0.4), (0, 0.4)])
+    fx0, fx1, fy = -12.5, 13.5, 5.6
+    mb.quad([(fx0, -fy, 0.03), (fx1, -fy, 0.03), (fx1, fy, 0.03), (fx0, fy, 0.03)], FLOOR,
+            [(0, 0), ((fx1 - fx0) / 4, 0), ((fx1 - fx0) / 4, 2 * fy / 4), (0, 2 * fy / 4)])
+    mb.obj("sphinx_ground", [tex_mat("sphinx_stela", "lm_casing.png", rough=0.8), tex_mat("sphinx_floor", "lm_tread.png", rough=0.95)])
+    export("lm-sphinx")
+
+
 if WHICH in ("khufu", "all"):
     pyramid("lm-pyramid-khufu", 52.0, 33.0, 0.70, 11, top_keep=0.93, mast=True)
 if WHICH in ("khafre", "all"):
@@ -348,3 +460,5 @@ if WHICH in ("menkaure", "all"):
     pyramid("lm-pyramid-menkaure", 28.0, 17.5, 0.62, 13, top_keep=0.97, granite_courses=5)
 if WHICH in ("tower", "all"):
     tower()
+if WHICH in ("sphinx", "all"):
+    sphinx()

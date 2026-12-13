@@ -404,6 +404,8 @@ namespace Elosta
             SyncHud();
         }
 
+        public void SyncHudNow() { SyncHud(); }
+
         void SyncHud()
         {
             if (hud == null) return;

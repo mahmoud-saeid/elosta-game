@@ -353,6 +353,8 @@ public partial class Hud : MonoBehaviour
                 m2.Rect(bx2 + 2f, y + 2f, (bw2 - 4f) * Mathf.Clamp01(m.m_strip), 16f, C(0.85f, 0.3f, 0.1f));
                 m2.RectOutline(bx2, y, bw2, 20f, 2f, C(1, 1, 1, 0.5f));
             }
+            if (m.m_strip >= 0f) y += 30f;
+            DrawTargetArrow(m2, s, y);
         }
         if (m.m_state == "success" && !string.IsNullOrEmpty(m.m_banner))
         {

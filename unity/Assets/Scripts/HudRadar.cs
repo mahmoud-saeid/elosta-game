@@ -44,6 +44,9 @@ public partial class Hud
         rect(-9f, -72f, 3f, 144f, C(0.38f, 0.38f, 0.36f));
         rect(6f, -72f, 3f, 144f, C(0.38f, 0.38f, 0.36f));
         foreach (var r in CityMapData.roads) rect(r[0], r[1], r[2], r[3], C(0.56f, 0.56f, 0.58f));
+        // the pyramids, the Sphinx and the tower, where the models stand
+        DrawLandmarks(m2, (gx, gz) => new Vector2(cx + (gx - pgx) * sc, cy + (gz - pgz) * sc), sc,
+            r2 => r2.xMin >= R.x && r2.yMin >= R.y && r2.xMax <= R.xMax && r2.yMax <= R.yMax);
 
         blips.Clear();
         root.RadarBlips(blips);

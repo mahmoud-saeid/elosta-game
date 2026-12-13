@@ -127,6 +127,7 @@ public partial class Hud
             var rr = CityMapData.roads[i];
             m2.Rect(ox + (rr[0] - bx0) * sc, oy + (rr[1] - bz0) * sc, rr[2] * sc, rr[3] * sc, C(0.52f, 0.52f, 0.54f));
         }
+        DrawLandmarks(m2, (gx, gz) => new Vector2(ox + (gx - bx0) * sc, oy + (gz - bz0) * sc), sc, r2 => a.Overlaps(r2));
         for (int i = 0; i < pins.Count; i++)
         {
             var pin = pins[i];
@@ -168,7 +169,7 @@ public partial class Hud
         Line(m2, a.x + 22f, a.y + a.height - 22f, a.x + 22f, a.y + a.height - 44f, 2f, C(1, 1, 1, 0.75f));
         Line(m2, a.x + 22f, a.y + a.height - 44f, a.x + 18f, a.y + a.height - 38f, 2f, C(1, 1, 1, 0.75f));
         Line(m2, a.x + 22f, a.y + a.height - 44f, a.x + 26f, a.y + a.height - 38f, 2f, C(1, 1, 1, 0.75f));
-        m2.Text(a.x, a.y + a.height + 26f, "برج القاهرة · باب زويلة · القلعة · الأهرامات", 17, C(1, 1, 1, 0.7f), 1, a.width);
+        m2.Text(a.x, a.y + a.height + 26f, "برج القاهرة · باب زويلة · القلعة · الأهرامات وأبو الهول", 17, C(1, 1, 1, 0.7f), 1, a.width);
     }
 
     // draw_line, which the HUD mesh has no primitive for

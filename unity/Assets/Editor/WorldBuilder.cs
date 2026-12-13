@@ -223,6 +223,9 @@ public static class WorldBuilder
         if (Mathf.Abs(x + 150f) < 1f && Mathf.Abs(z + 244f) < 1f) return true;
         if (Mathf.Abs(x + 96f) < 1f && Mathf.Abs(z + 228f) < 1f) return true;
         if (Mathf.Abs(x + 196f) < 1f && Mathf.Abs(z + 222f) < 1f) return true;
+        // the row of village houses that stood on the link road's edge in front of the pyramids,
+        // and the old box Sphinx in the middle of the road: the road's markings (y 0.1) stay
+        if (x >= -212.5f && x <= -91.5f && z >= -212.5f && z <= -199.5f) return true;
         return false;
     }
 
@@ -242,11 +245,22 @@ public static class WorldBuilder
         else if (src.HasProperty("_BaseColor")) c = src.GetColor("_BaseColor");
         else if (src.HasProperty("_Color")) c = src.GetColor("_Color");
         c.a = 1f;
+        // the pyramids' stone read too bright and orange in the game's sun: a little greyer and darker
+        if (nm.Contains("pyramid")) c *= new Color(0.84f, 0.80f, 0.76f, 1f);
+        c.a = 1f;
         d.color = c;
         float rough = src.HasProperty("roughnessFactor") ? src.GetFloat("roughnessFactor") : 0.85f;
         d.SetFloat("_Glossiness", Mathf.Clamp01(1f - rough) * 0.6f);
         d.SetFloat("_Metallic", src.HasProperty("metallicFactor") ? src.GetFloat("metallicFactor") : 0f);
         if (nm.Contains("glass")) { d.SetFloat("_Glossiness", 0.9f); d.SetFloat("_Metallic", 0.35f); }
+        // the tower's lattice and crown glow at night (NightLights): keep the emission variant in the build
+        if (nm.Contains("tower_") && !nm.Contains("red"))
+        {
+            d.EnableKeyword("_EMISSION");
+            d.SetTexture("_EmissionMap", t);
+            d.SetColor("_EmissionColor", Color.black);
+            d.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        }
         if (nm.Contains("red"))
         {
             d.EnableKeyword("_EMISSION");
@@ -316,6 +330,8 @@ public static class WorldBuilder
     public static readonly Vector3 KhafrePos = new Vector3(-92f, 0f, 252f);
     public static readonly Vector3 MenkaurePos = new Vector3(-212f, 0f, 271f);
     public static readonly Vector3 TowerPos = new Vector3(0f, 0.65f, 160f);   // on the plaza slab
+    // the Sphinx lies south-east of Khafre, off the link road (which ends at x -100), facing east
+    public static readonly Vector3 SphinxPos = new Vector3(-74f, 0f, 220f);
 
     static void Landmarks(Transform root)
     {
@@ -334,6 +350,11 @@ public static class WorldBuilder
         BoxCol(lm.transform, "colTowerBase", TowerPos + new Vector3(0f, 2.75f, 0f), new Vector3(12.4f, 5.5f, 12.4f));
         BoxCol(lm.transform, "colTowerShaft", TowerPos + new Vector3(0f, 33f, 0f), new Vector3(4.8f, 56f, 4.8f));
         BoxCol(lm.transform, "colTowerCanopy", TowerPos + new Vector3(0f, 3.4f, -7.6f), new Vector3(6f, 0.3f, 3.4f));
+        // the model's head is toward its +X in Blender, which comes in as -x; turned round it faces east
+        PlaceLandmark(lm.transform, "lm-sphinx", SphinxPos, 180f);
+        BoxCol(lm.transform, "colSphinxBody", SphinxPos + new Vector3(-3.2f, 2.3f, 0f), new Vector3(15f, 4.6f, 6.6f));
+        BoxCol(lm.transform, "colSphinxChest", SphinxPos + new Vector3(3.2f, 3.3f, 0f), new Vector3(4.4f, 6.6f, 5.2f));
+        BoxCol(lm.transform, "colSphinxPaws", SphinxPos + new Vector3(7.2f, 0.6f, 0f), new Vector3(8f, 1.2f, 5.2f));
     }
 
     public static void Build()

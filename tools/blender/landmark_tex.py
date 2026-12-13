@@ -10,6 +10,8 @@
 # lm_lattice.png   1024x1024  the tower shaft: the diamond lattice as one tile, alpha = open
 # lm_glass.png     1024x256   the restaurant band: dark glass between white mullions
 # lm_sign.png      2048x512   «برج القاهرة» for the entrance
+# lm_sphinx.png    1024x1024  the Sphinx's body rock: soft and hard limestone layers, weathered
+# lm_sphinx_head.png 1024x1024 the head and headcloth: harder, paler stone with the cloth's bands
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -147,6 +149,27 @@ for x in range(0, 1024, 64):
 g[:10] = [0.85, 0.84, 0.80]
 g[-10:] = [0.85, 0.84, 0.80]
 save(g, "lm_glass.png")
+
+# ---- the Sphinx: bedrock in layers, the soft ones eaten back and darker ----------------------
+S2 = 1024
+v = np.linspace(0, 1, S2, dtype=np.float32)[:, None]
+warp = fbm(S2, S2, 4, 3, 61) - 0.5
+lay = np.sin((v + 0.025 * warp) * 2 * np.pi * 7.0)            # seven layers a tile
+soft = np.clip(lay * 1.6, -1, 1)
+base = np.array([0.72, 0.62, 0.47], np.float32)
+sp = base * (0.86 + 0.16 * fbm(S2, S2, 7, 10, 62)[..., None])
+sp *= (0.93 + 0.07 * soft[..., None])                          # hard layers pale, soft ones dark
+pit = fbm(S2, S2, 5, 48, 63)
+sp *= (1 - 0.18 * np.clip((pit - 0.6) * 5, 0, 1) * np.clip(-soft, 0, 1))[..., None]
+crack = np.abs(fbm(S2, S2, 5, 6, 64) - 0.5) < 0.006
+sp[crack] *= 0.82
+save(sp, "lm_sphinx.png")
+hd = np.array([0.78, 0.69, 0.54], np.float32) * (0.88 + 0.14 * fbm(S2, S2, 7, 8, 66)[..., None])
+band = (np.sin(v * 2 * np.pi * 16) > 0.55).astype(np.float32)   # the headcloth's pleats, as carved bands
+band = np.asarray(Image.fromarray((band[:, 0:1].repeat(S2, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
+hd *= (1 - 0.12 * band[..., None])
+hd *= (0.92 + 0.08 * soft[..., None])
+save(hd, "lm_sphinx_head.png")
 
 # ---- the sign ----------------------------------------------------------------------------------
 if font:

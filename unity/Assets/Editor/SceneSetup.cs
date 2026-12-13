@@ -1316,7 +1316,9 @@ namespace Elosta
                             new object[] { "/tmp/unity_lm_giza.png", new Vector3(-104f, 9f, 196f), new Vector3(-158f, 12f, 262f) },
                             new object[] { "/tmp/unity_lm_khufu.png", new Vector3(-136f, 2.2f, 219f), new Vector3(-150f, 15f, 250f) },
                             new object[] { "/tmp/unity_lm_tower.png", new Vector3(14f, 3f, 104f), new Vector3(0f, 38f, 160f) },
-                            new object[] { "/tmp/unity_lm_tower_door.png", new Vector3(7f, 2.4f, 140f), new Vector3(0f, 4.5f, 153f) } };
+                            new object[] { "/tmp/unity_lm_tower_door.png", new Vector3(7f, 2.4f, 140f), new Vector3(0f, 4.5f, 153f) },
+                            new object[] { "/tmp/unity_lm_sphinx.png", new Vector3(-52f, 3.2f, 228f), new Vector3(-74f, 3.4f, 220f) },
+                            new object[] { "/tmp/unity_lm_sphinx_giza.png", new Vector3(-48f, 5f, 206f), new Vector3(-112f, 9f, 246f) } };
                         foreach (var sh in lmShots)
                         {
                             rigT.position = (Vector3)sh[1];
@@ -1369,6 +1371,17 @@ namespace Elosta
                             rigT.position = f3 + new Vector3(1.8f, 2.0f, 6.2f);
                             rigT.LookAt(f3 + new Vector3(0f, 0.9f, 0f));
                             WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_alight.png", 1280, 720);
+                            // the arrow to the next fare, with the mission panels, seen from behind the player
+                            ms.SetTarget(new Vector3(-4f, 0f, 30f));
+                            ms.SyncHudNow();
+                            playerGo.transform.position = new Vector3(2.5f, 0.05f, -20f);
+                            playerGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                            hud.st.prompt = "";
+                            rigT.position = new Vector3(4.5f, 3.4f, -27f);
+                            rigT.LookAt(new Vector3(1.5f, 1.4f, -14f));
+                            if (root.gameCam == null) root.gameCam = cam;
+                            WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_hud_arrow.png", 1280, 720);
+                            Debug.Log("SETUP hud arrow frame target " + ms.target.ToString("F1"));
                         }
                         catch (System.Exception ex) { Debug.LogWarning("SETUP m1 fare shots threw " + ex); }
                         foreach (var o in Object.FindObjectsOfType<GameObject>())
@@ -1559,6 +1572,9 @@ namespace Elosta
                         rigT.position = new Vector3(-20f, 4f, 95f);
                         rigT.LookAt(new Vector3(-60f, 6f, 76f));
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_outer.png", 640, 360);
+                        rigT.position = new Vector3(18f, 3f, 92f);
+                        rigT.LookAt(new Vector3(0f, 36f, 160f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_tower.png", 1280, 720);
                         Debug.Log("SETUP night frames");
                         todC.tod = 0.4f; todC.Apply();
                     }
@@ -1575,6 +1591,21 @@ namespace Elosta
                         rigT.LookAt(new Vector3(-2f, 1.4f, -12f));
                         hs.msg = "هربت منهم!"; hs.msg_label = "الشرطة"; hs.msg_t = 1.5f;
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_radar.png", 1280, 720);
+                        // the radar at Giza: the three pyramids and the Sphinx drawn where they stand
+                        {
+                            Vector3 keepP = playerGo.transform.position;
+                            string keepMsg = hs.msg;
+                            hs.msg = "";
+                            playerGo.transform.position = new Vector3(-108f, 0.05f, 212f);
+                            rigT.position = new Vector3(-100f, 4.2f, 203f);
+                            rigT.LookAt(new Vector3(-130f, 8f, 250f));
+                            WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_radar_giza.png", 1280, 720);
+                            playerGo.transform.position = keepP;
+                            rigT.position = new Vector3(-2f, 3.0f, -26f);
+                            rigT.LookAt(new Vector3(-2f, 1.4f, -12f));
+                            hs.msg = keepMsg;
+                            Debug.Log("SETUP radar giza frame");
+                        }
                         hs.msg_t = 0f;
                         hs.shop_open = true; hs.shop_t = 1f; hs.shop_cash = 640; hs.shop_owned = "club"; hs.shop_ammo = 0;
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_shop.png", 1280, 720);

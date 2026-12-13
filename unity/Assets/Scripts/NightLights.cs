@@ -21,6 +21,10 @@ namespace Elosta
         readonly List<Transform> halos = new List<Transform>();
         readonly List<Material> signMats = new List<Material>();
         readonly List<Material> shopTexMats = new List<Material>();
+        // the Cairo Tower lit for the night: its lattice washed gold from below, the crown bright
+        readonly List<Material> towerBody = new List<Material>();
+        readonly List<Material> towerCrown = new List<Material>();
+        Material towerWashMat;
         Transform haloRoot;
 
         static readonly Color LampCol = new Color(1f, 0.78f, 0.45f);
@@ -120,12 +124,41 @@ namespace Elosta
             }
             foreach (var m in signMats) Glow(m, 0f);
             foreach (var m in shopTexMats) Glow(m, 0f);
+            BuildTower(root);
             Debug.Log("NIGHT lamps=" + halos.Count + " signs=" + signMats.Count + " shops=" + shopTexMats.Count);
         }
 
-        static void Glow(Material m, float k)
+        // The tower: the world builder names its model lm-cairo-tower and its materials after the
+        // Blender ones (tower_concrete, tower_glass ...). The lattice shaft and the white parts glow
+        // gold through their own texture, so the lattice pattern stays; the glass crown glows
+        // brighter; a warm wash of floodlight lies on the plaza round its foot.
+        void BuildTower(Transform root)
         {
-            Color c = Color.white * k;
+            var tower = GameObject.Find("lm-cairo-tower");
+            if (tower == null) { Debug.Log("NIGHT tower not found"); return; }
+            var seen = new HashSet<Material>();
+            foreach (var r in tower.GetComponentsInChildren<Renderer>())
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null || !seen.Add(m)) continue;
+                    string n = m.name.ToLowerInvariant();
+                    if (n.Contains("red")) continue;   // the beacon is lit day and night already
+                    if (n.Contains("glass")) towerCrown.Add(m);
+                    else if (n.Contains("concrete") || n.Contains("white") || n.Contains("core")) towerBody.Add(m);
+                }
+            foreach (var m in towerBody) Glow(m, 0f);
+            foreach (var m in towerCrown) Glow(m, 0f);
+            towerWashMat = NewAdd();
+            Vector3 p = tower.transform.position;
+            Pool(root, new Vector3(p.x, p.y + 0.06f, p.z), 34f, 34f, towerWashMat);
+            Debug.Log("NIGHT tower body=" + towerBody.Count + " crown=" + towerCrown.Count);
+        }
+
+        static void Glow(Material m, float k) { Glow(m, Color.white * k); }
+
+        static void Glow(Material m, Color c)
+        {
+            float k = c.maxColorComponent;
             if (m.HasProperty("_EmissionColor"))
             {
                 if (m.GetTexture("_EmissionMap") == null && m.HasProperty("_EmissionMap")) m.SetTexture("_EmissionMap", m.mainTexture);
@@ -183,6 +216,9 @@ namespace Elosta
             tailMat.color = new Color(1f, 0.1f, 0.06f, 0.95f * k);
             foreach (var m in signMats) if (m != null) Glow(m, 0.85f * k);
             foreach (var m in shopTexMats) if (m != null) Glow(m, 0.45f * k);
+            foreach (var m in towerBody) if (m != null) Glow(m, new Color(1f, 0.70f, 0.36f) * (0.62f * k));
+            foreach (var m in towerCrown) if (m != null) Glow(m, new Color(1f, 0.86f, 0.58f) * (1.05f * k));
+            if (towerWashMat != null) towerWashMat.color = new Color(1f, 0.74f, 0.40f, 0.55f * k);
             if (haloRoot != null && haloRoot.gameObject.activeSelf != (k > 0.01f)) haloRoot.gameObject.SetActive(k > 0.01f);
         }
 

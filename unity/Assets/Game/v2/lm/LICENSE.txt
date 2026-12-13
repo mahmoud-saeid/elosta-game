@@ -1,6 +1,6 @@
-Landmarks: lm-pyramid-khufu, lm-pyramid-khafre, lm-pyramid-menkaure, lm-cairo-tower (.gltf, .bin) and
-their textures lm_blocks.png, lm_granite.png, lm_tread.png, lm_casing.png, lm_granite_smooth.png,
-lm_sand.png, lm_concrete.png, lm_glass.png, lm_sign.png.
+Landmarks: lm-pyramid-khufu, lm-pyramid-khafre, lm-pyramid-menkaure, lm-cairo-tower, lm-sphinx (.gltf, .bin)
+and their textures lm_blocks.png, lm_granite.png, lm_tread.png, lm_casing.png, lm_granite_smooth.png,
+lm_sand.png, lm_concrete.png, lm_glass.png, lm_sign.png, lm_sphinx.png, lm_sphinx_head.png.
 
 Original models and textures made for El Osta, built entirely by script: the meshes by
 tools/blender/build_landmarks.py (Blender 5), the textures by tools/blender/landmark_tex.py (numpy + PIL,

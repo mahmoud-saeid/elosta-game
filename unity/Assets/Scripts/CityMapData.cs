@@ -21,11 +21,6 @@ public static class CityMapData
         new[] { 149.64f, -76.50f, 16.73f, 11.00f },
         new[] { 172.63f, -76.50f, 14.73f, 11.00f },
         new[] { 193.22f, -76.50f, 17.56f, 11.00f },
-        new[] { -211.00f, -211.00f, 14.00f, 10.00f },
-        new[] { -185.00f, -211.00f, 14.00f, 10.00f },
-        new[] { -159.00f, -211.00f, 14.00f, 10.00f },
-        new[] { -133.00f, -211.00f, 14.00f, 10.00f },
-        new[] { -107.00f, -211.00f, 14.00f, 10.00f },
         new[] { 84.00f, -244.00f, 14.00f, 36.00f },
         new[] { 102.00f, -244.00f, 14.00f, 36.00f },
         new[] { 85.00f, -272.00f, 10.00f, 20.00f },
@@ -47,7 +42,15 @@ public static class CityMapData
         new[] { 182.00f, -288.00f, 16.00f, 76.00f },
     };
 
+    // the landmarks as the maps draw them, Godot coordinates (z unflipped), where WorldBuilder places
+    // the Blender models: each pyramid's centre and half its side, the tower's centre, and the
+    // Sphinx's centre with half its length (east-west) and half its width
+    public static readonly float[][] pyramids = {
+        new[] { -150f, -256f, 26f }, new[] { -92f, -252f, 23f }, new[] { -212f, -271f, 14f } };
+    public static readonly float[] tower = { 0f, -160f };
+    public static readonly float[] sphinx = { -74f, -220f, 10.5f, 3.4f };
+
     public static readonly string[] markNames = { "برج القاهرة", "باب زويلة", "القلعة", "الأهرامات" };
-    public static readonly float[][] markPos = { new[] { 0.0f, -160.0f }, new[] { -96.0f, -84.0f }, new[] { 130.0f, -140.0f }, new[] { -150.0f, -244.0f } };
+    public static readonly float[][] markPos = { new[] { 0.0f, -160.0f }, new[] { -96.0f, -84.0f }, new[] { 130.0f, -140.0f }, new[] { -150.0f, -256.0f } };
     public static readonly float[][] markCol = { new[] { 0.98f, 0.72f, 0.28f }, new[] { 0.85f, 0.78f, 0.55f }, new[] { 0.9f, 0.9f, 0.95f }, new[] { 0.95f, 0.85f, 0.5f } };
 }
