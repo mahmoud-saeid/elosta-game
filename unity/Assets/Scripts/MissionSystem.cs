@@ -86,7 +86,10 @@ namespace Elosta
 
         // diff() in missions.gd, the two numbers the ambush uses
         struct Diff { public float chaserSpd, ram; }
-        Diff DiffNow { get { return new Diff { chaserSpd = 15f + 1.6f * missionIdx, ram = 8f + 1.5f * missionIdx }; } }
+        // The chasers were 21.4 m/s by mission five, as fast as his car flat out, and every ram threw
+        // his car backwards: once they reached him they rammed him every 1.5 s until the car died.
+        // They now top out a little under his car, and a ram costs both of them speed.
+        Diff DiffNow { get { return new Diff { chaserSpd = 15f + 1.1f * missionIdx, ram = 8f + 1.5f * missionIdx }; } }
 
         // hub in Unity space: Godot (7.4, 0, 48) with z negated
         public static readonly Vector3 Hub = new Vector3(7.4f, 0f, -48f);
@@ -165,6 +168,15 @@ namespace Elosta
             "لف على الكورنيش", "ارجع ناحية الكوبري", "اطلع على الكوبري", "وسط الكوبري!" };
 
         void Awake() { I = this; }
+
+        // Destroy does nothing outside play mode, so in the editor's play-test every mission
+        // object stayed; in the game it is the same Destroy as before
+        static void Kill(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Object.Destroy(o);
+            else Object.DestroyImmediate(o);
+        }
 
         // ---- for the editor's play-test: what it has to reach, and the guards made blind
         [System.NonSerialized] public bool testBlind;
@@ -745,25 +757,25 @@ namespace Elosta
             m2car.parked = true;
             m2car.hp = 100f;
             shipments = 0;
-            if (m3car != null) { Object.Destroy(m3car.gameObject); m3car = null; }
-            if (thief != null) { Object.Destroy(thief); thief = null; }
+            if (m3car != null) { Kill(m3car.gameObject); m3car = null; }
+            if (thief != null) { Kill(thief); thief = null; }
             foreach (var f in m3foes)
             {
                 if (f == null) continue;
                 if (root != null) root.npcs.Remove(f);
-                Object.Destroy(f.gameObject);
+                Kill(f.gameObject);
             }
             m3foes.Clear();
             strip = 0f;
-            foreach (var g in guests) if (g != null) Object.Destroy(g);
+            foreach (var g in guests) if (g != null) Kill(g);
             guests.Clear();
-            foreach (var g in guards) if (g.node != null) Object.Destroy(g.node);
+            foreach (var g in guards) if (g.node != null) Kill(g.node);
             guards.Clear();
-            if (ledger != null) { Object.Destroy(ledger); ledger = null; }
-            if (ledgerGlow != null) { Object.Destroy(ledgerGlow); ledgerGlow = null; }
+            if (ledger != null) { Kill(ledger); ledger = null; }
+            if (ledgerGlow != null) { Kill(ledgerGlow); ledgerGlow = null; }
             detect = 0f;
             haveItem = false;
-            if (m5car != null) { Object.Destroy(m5car.gameObject); m5car = null; }
+            if (m5car != null) { Kill(m5car.gameObject); m5car = null; }
             chaseI = 0;
             zakiDown = false;
             SetPhase("board", "اركب عربية المعلم");
@@ -884,7 +896,8 @@ namespace Elosta
                 if (h.role != "chase") continue;
                 Vector3 toP = pp - h.transform.position; toP.y = 0f;
                 float dl = toP.magnitude;
-                if (dl > 0.5f)
+                if (h.stunT > 0f) h.stunT -= dt;
+                else if (dl > 0.5f)
                 {
                     h.transform.position += toP.normalized * h.spd * dt;
                     Vector3 p = h.transform.position;
@@ -902,9 +915,10 @@ namespace Elosta
                     if (h.ramT <= 0f)
                     {
                         h.ramT = 1.5f;
+                        h.stunT = 1.2f;
                         float dmg = DiffNow.ram;
                         root.driveCar.hp = Mathf.Max(0f, root.driveCar.hp - dmg);
-                        root.carSpeed = -Mathf.Abs(root.carSpeed) * 0.3f - 1f;
+                        root.carSpeed *= 0.5f;
                         if (root.rig != null) root.rig.Shake(0.2f, 0.22f);
                         root.Toast("خبطوا فيك!");
                         Debug.Log("MISSION hostile ram dmg=" + dmg + " car_hp=" + root.driveCar.hp);
@@ -1003,6 +1017,8 @@ namespace Elosta
         {
             if (root == null || root.player == null) return;
             root.player.transform.position = A_START;
+            // the capsule keeps its own copy of where he is: without this its next Move put him back
+            Physics.SyncTransforms();
             if (hatchTemplate == null) { Debug.LogWarning("MISSION no hatch template"); return; }
             var go = Object.Instantiate(hatchTemplate);
             go.name = "mission_hatch";
@@ -1205,7 +1221,7 @@ namespace Elosta
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
             go.name = "z3_facade";
             var c = go.GetComponent<Collider>();
-            if (c != null) Object.Destroy(c);
+            if (c != null) Kill(c);
             go.transform.position = pos;
             go.transform.rotation = Quaternion.LookRotation(-outward);
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
@@ -1347,6 +1363,8 @@ namespace Elosta
                             root.carSpeed = 0f;
                         }
                         root.player.transform.position = cutPos;
+                        // the capsule keeps its own copy of where he is: without this its next Move put him back
+                        Physics.SyncTransforms();
                         // behind the heading: rig yaw is the negative of a Unity heading. Godot's
                         // "cam_yaw = rotation + PI" carried over unchanged put the camera in front.
                         if (root.rig != null) root.rig.yaw = -cutYaw * Mathf.Deg2Rad;
@@ -1385,6 +1403,8 @@ namespace Elosta
         {
             if (root == null || root.player == null) return;
             root.player.transform.position = W_START;
+            // the capsule keeps its own copy of where he is: without this its next Move put him back
+            Physics.SyncTransforms();
 
             // guests dancing in the lane, busy
             string[] models = { "Remy", "Kate", "Megan", "Alex", "worker", "casual_2" };
@@ -1409,11 +1429,11 @@ namespace Elosta
             lm.SetColor("_EmissionColor", new Color(1f, 0.2f, 0.15f) * 1.6f);
             ledger.GetComponent<MeshRenderer>().material = lm;
             var lc = ledger.GetComponent<Collider>();
-            if (lc != null) Object.Destroy(lc);
+            if (lc != null) Kill(lc);
             ledgerGlow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ledgerGlow.name = "ledger_glow";
             var lgc = ledgerGlow.GetComponent<Collider>();
-            if (lgc != null) Object.Destroy(lgc);
+            if (lgc != null) Kill(lgc);
             ledgerGlow.transform.position = new Vector3(W_LEDGER.x, 0.06f, W_LEDGER.z);
             ledgerGlow.transform.localScale = new Vector3(1.8f, 0.03f, 1.8f);
             var lgs = Shader.Find("Game/Glow");
@@ -1594,7 +1614,7 @@ namespace Elosta
                 var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 bulb.name = "bulb";
                 var bc = bulb.GetComponent<Collider>();
-                if (bc != null) Object.Destroy(bc);
+                if (bc != null) Kill(bc);
                 bulb.transform.position = new Vector3(190f, 5.5f, z);
                 bulb.transform.localScale = Vector3.one * 0.56f;
                 var bmat = new Material(Shader.Find("Standard"));
@@ -1855,6 +1875,8 @@ namespace Elosta
             {
                 if (root.driveCar != null) root.ExitCar();
                 root.player.transform.position = Hub + new Vector3(-3f, 0.16f, 2f);
+                // the capsule keeps its own copy of where he is: without this its next Move put him back
+                Physics.SyncTransforms();
             }
             Debug.Log("MISSION quit n=" + (i + 1));
         }
@@ -1862,36 +1884,36 @@ namespace Elosta
         void Cleanup()
         {
             ClearTarget();
-            foreach (var p in pax) if (p != null) Object.Destroy(p);
+            foreach (var p in pax) if (p != null) Kill(p);
             pax.Clear();
             alighting.Clear();
             alightTo.Clear();
             paxAnim.Clear();
-            if (bus != null) { Object.Destroy(bus.gameObject); bus = null; }
-            if (m2car != null) { Object.Destroy(m2car.gameObject); m2car = null; }
-            foreach (var h in hostiles) if (h != null) Object.Destroy(h.gameObject);
+            if (bus != null) { Kill(bus.gameObject); bus = null; }
+            if (m2car != null) { Kill(m2car.gameObject); m2car = null; }
+            foreach (var h in hostiles) if (h != null) Kill(h.gameObject);
             hostiles.Clear();
             shipments = 0;
-            if (m3car != null) { Object.Destroy(m3car.gameObject); m3car = null; }
-            if (thief != null) { Object.Destroy(thief); thief = null; }
+            if (m3car != null) { Kill(m3car.gameObject); m3car = null; }
+            if (thief != null) { Kill(thief); thief = null; }
             foreach (var f in m3foes)
             {
                 if (f == null) continue;
                 if (root != null) root.npcs.Remove(f);
-                Object.Destroy(f.gameObject);
+                Kill(f.gameObject);
             }
             m3foes.Clear();
             strip = 0f;
-            foreach (var g in guests) if (g != null) Object.Destroy(g);
+            foreach (var g in guests) if (g != null) Kill(g);
             guests.Clear();
-            foreach (var g in guards) if (g.node != null) Object.Destroy(g.node);
+            foreach (var g in guards) if (g.node != null) Kill(g.node);
             guards.Clear();
-            if (ledger != null) { Object.Destroy(ledger); ledger = null; }
-            if (ledgerGlow != null) { Object.Destroy(ledgerGlow); ledgerGlow = null; }
+            if (ledger != null) { Kill(ledger); ledger = null; }
+            if (ledgerGlow != null) { Kill(ledgerGlow); ledgerGlow = null; }
             detect = 0f;
             haveItem = false;
-            if (m5car != null) { Object.Destroy(m5car.gameObject); m5car = null; }
-            if (zakiCar != null) { Object.Destroy(zakiCar); zakiCar = null; }
+            if (m5car != null) { Kill(m5car.gameObject); m5car = null; }
+            if (zakiCar != null) { Kill(zakiCar); zakiCar = null; }
             chaseI = 0;
             zakiDown = false;
             meterOn = false;
@@ -1905,6 +1927,7 @@ namespace Elosta
         public string role = "chase";
         public float spd = 15f;
         public float ramT;
+        public float stunT;   // after a ram it sits a moment before it comes on again
         public MissionSystem missions;
     }
 }

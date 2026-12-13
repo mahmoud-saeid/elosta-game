@@ -281,6 +281,8 @@ namespace Elosta
                 last = ph;
                 if (M.state == "choice") { M.Choose(1); break; }
                 Act(i, ph);
+                // a frame after every move, so the mission sees where he got to
+                if (M.state == "active") { M.Tick(DT); M.Tick(DT); }
             }
             float car = M.MissionCar() != null ? M.MissionCar().hp : -1f;
             if (M.state == "success")
@@ -391,15 +393,29 @@ namespace Elosta
         // he runs the thief's own route behind him: the alley, the dog-leg, the ramp, the roofs
         static void ChaseThief()
         {
-            for (int w = 1; w < ALLEY.Length && M.phase == "chase" && M.state == "active"; w++)
+            // the nearest point of his route first, so a second pass carries on from where he is
+            int w0 = 1;
+            float bd = 1e9f;
+            for (int w = 1; w < ALLEY.Length; w++)
             {
-                WalkTo(ALLEY[w], 0.7f, "alley point " + w, () => M.TestThiefCaught || M.phase != "chase");
-                if (M.TestThiefCaught) break;
+                float dd = Vector3.Distance(R.player.transform.position, ALLEY[w]);
+                if (dd < bd) { bd = dd; w0 = w; }
             }
-            if (M.TestThiefCaught) Log("n=3 thief caught, he is at " + R.player.transform.position.ToString("F1") + " and the target now " + M.target.ToString("F1") + " obj=[" + M.obj + "]");
-            else Log("n=3 the thief reached the yard first");
+            bool told = false;
+            for (int w = w0; w < ALLEY.Length && M.phase == "chase" && M.state == "active"; w++)
+            {
+                WalkTo(ALLEY[w], 0.7f, "alley point " + w, () => M.phase != "chase" || (M.TestThiefCaught && !told));
+                if (M.TestThiefCaught && !told)
+                {
+                    told = true;
+                    Log("n=3 thief caught, he is at " + R.player.transform.position.ToString("F1") + " and the target now " + M.target.ToString("F1") + " obj=[" + M.obj + "]");
+                    w--;
+                }
+            }
+            if (!told) Log("n=3 the thief reached the yard first, caught=" + M.TestThiefCaught);
             if (M.phase == "chase")
-                WalkTo(new Vector3(134f, 0f, 262f), 2f, "the yard", () => M.phase != "chase");
+                WalkTo(new Vector3(138f, 0f, 266f), 2f, "the yard", () => M.phase != "chase");
+            Wait(0.5f, () => M.phase != "chase");
             if (M.phase == "chase") Bug("n=3 in the yard and the fight did not start");
         }
 
