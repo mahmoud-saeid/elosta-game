@@ -481,7 +481,7 @@ namespace Elosta
         public int photoN;
         public string taxiState = "";
         public Car taxiCar;
-        public GameObject sedanTemplate;
+        public GameObject sedanTemplate, taxiTemplate;
         public Camera gameCam;
 
         // pursuit, straight from main.gd
@@ -764,8 +764,12 @@ namespace Elosta
             return p;
         }
 
-        bool taxiRide, taxiLine2;
-        float taxiRideT;
+        bool taxiRide, taxiLine2, taxiStopAsk;
+        float taxiRideT, taxiV, taxiLeaveT, taxiFareM, taxiBlockT;
+        System.Collections.Generic.List<Vector3> taxiPath;
+        int taxiPI, taxiDest = -1;
+        string taxiDestName = "";
+        Vector3 taxiRideStart;
 
         // ---- save_game / load_game in main.gd -----------------------------------------------
         // His user://save.json, kept here in PlayerPrefs as the same JSON fields. Written on every
@@ -847,7 +851,11 @@ namespace Elosta
                 if (taxiRideT >= 25f) { taxiLine2 = true; Sfx.TaxiLine(); }
             }
             if (player != null && !player.dead && !player.arrested) Pursuit(dt);
-            if (player != null && player.mode == "car") Drive(dt);
+            if (player != null && player.mode == "car")
+            {
+                if (taxiState == "ride" && driveCar != null && driveCar == taxiCar) TaxiRide(dt);
+                else Drive(dt);
+            }
             UpdatePrompt();
             if (hud == null) return;
             var st = hud.st;
@@ -911,13 +919,15 @@ namespace Elosta
                     if (player.mode == "seated") { StandUp(); break; }
                     if (player.mode == "car")
                     {
-                        if (promptKind == "mech_fix") VenueAction("mech_fix");
+                        if (taxiState == "ride" && driveCar == taxiCar) { if (!taxiStopAsk) { taxiStopAsk = true; Toast("حاضر، هنقف هنا"); } }
+                        else if (promptKind == "mech_fix") VenueAction("mech_fix");
                         else if (Mathf.Abs(carSpeed) < 3f) ExitCar();
                     }
                     else if (taxiState == "arrived" && taxiCar != null && player != null
                              && (taxiCar.transform.position - player.transform.position).magnitude < 8f)
                     {
                         EnterCar(taxiCar);
+                        TaxiRideStart();
                         Narration.Raise("taxi_ride_started", NarrationManifest.FreePlayClip("taxi_ride_started"));
                     }
                     else if (missions != null && missions.state == "failed") missions.Retry();
@@ -947,50 +957,218 @@ namespace Elosta
             if (key.StartsWith("taxi:")) { CallTaxi(int.Parse(key.Substring(5))); return; }
         }
 
-        // call_taxi in main.gd: a yellow sedan drives up to the player
+        // call_taxi in main.gd, made to work: a white Cairo taxi comes down the road to the
+        // player along the road graph, waits, and once he is in drives him to the pin he picked.
         public void CallTaxi(int i)
         {
-            if (taxiCar != null) { Toast("التاكسي جاي خلاص"); return; }
-            if (i < 0 || hud == null || i >= hud.pins.Count) return;
-            var tpl = sedanTemplate != null ? sedanTemplate : (missions != null ? missions.sedanTemplate : null);
-            if (tpl == null) { Debug.LogWarning("TAXI no sedan template"); return; }
+            if (taxiCar != null && taxiState != "leaving") { Toast("التاكسي جاي خلاص"); return; }
+            if (taxiCar != null) { Object.Destroy(taxiCar.gameObject); taxiCar = null; }
+            if (i < 0 || hud == null || i >= hud.pins.Count || player == null) return;
+            if (player.mode == "car") { Toast("انزل من العربية الأول واطلب التاكسي"); return; }
+            var tpl = taxiTemplate != null ? taxiTemplate : (sedanTemplate != null ? sedanTemplate : (missions != null ? missions.sedanTemplate : null));
+            if (tpl == null) { Debug.LogWarning("TAXI no template"); return; }
+            Vector3 pp = player.transform.position;
+            if (TaxiNav.DistToRoad(pp) > 40f) { Toast("مفيش طريق قريب، امشي للشارع واطلب تاني"); return; }
             var go = Object.Instantiate(tpl);
             go.name = "taxi";
             go.SetActive(true);
-            float y = go.transform.position.y;
-            go.transform.position = new Vector3(-3.2f, y, player.transform.position.z + 60f);
-            go.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
-            MissionSystem.PaintBody(go, new Color(0.93f, 0.82f, 0.18f));
+            // the templates wait 60 m under the map: the taxi came up there before and never arrived
+            float y = tpl.transform.position.y + 60f;
+            Vector3 start = TaxiNav.StartFor(pp, 75f);
+            taxiPath = TaxiNav.Route(start, pp, y);
+            taxiPI = 1;
+            go.transform.position = taxiPath[0];
+            Vector3 d0 = taxiPath.Count > 1 ? taxiPath[1] - taxiPath[0] : Vector3.forward;
+            d0.y = 0f;
+            go.transform.rotation = Quaternion.LookRotation(d0.sqrMagnitude > 0.01f ? d0.normalized : Vector3.forward, Vector3.up);
+            if (taxiTemplate == null) MissionSystem.PaintBody(go, new Color(0.96f, 0.96f, 0.94f));
             var car = go.AddComponent<Car>();
             car.parked = true;
+            car.hp = 100f;
             taxiCar = car;
+            taxiV = 0f;
+            taxiDest = i;
+            taxiDestName = hud.pins[i].name;
             taxiState = "coming";
             phoneOpen = false;
             phonePage = "";
-            Toast("التاكسي في السكة، استناه");
+            Toast("التاكسي جاي لك، ورايح " + taxiDestName);
             Narration.Raise("taxi_called", NarrationManifest.FreePlayClip("taxi_called"));
-            Debug.Log("TAXI called from pin " + i);
+            Debug.Log("TAXI called to " + taxiDestName + " from " + start + " route " + taxiPath.Count + " pts "
+                      + Mathf.RoundToInt(TaxiNav.Length(taxiPath)) + " m");
         }
 
-        // _taxi_update in main.gd
-        void TaxiUpdate(float dt)
+        // a pin is in Godot space (z unflipped); the taxi drops him on the road nearest to it
+        Vector3 PinPos(int i)
         {
-            if (taxiCar == null || taxiState != "coming" || player == null) return;
-            Vector3 d = player.transform.position - taxiCar.transform.position;
-            d.y = 0f;
+            if (hud == null || i < 0 || i >= hud.pins.Count) return Vector3.zero;
+            return new Vector3(hud.pins[i].x, 0f, -hud.pins[i].z);
+        }
+
+        // one step along taxiPath: speed eased for the corner ahead and for any car in the lane,
+        // heading turned toward the next point. True once the end of the path is reached.
+        bool TaxiFollow(float dt, float vTop)
+        {
+            var c = taxiCar;
+            if (c == null || taxiPath == null || taxiPI >= taxiPath.Count) return true;
+            Vector3 p = c.transform.position;
+            Vector3 tgt = taxiPath[taxiPI];
+            Vector3 d = tgt - p; d.y = 0f;
             float dl = d.magnitude;
-            if (dl > 8f)
+            bool last = taxiPI == taxiPath.Count - 1;
+            if (dl < (last ? 0.6f : 3.0f))
             {
-                Vector3 dirv = d / dl;
-                taxiCar.transform.position += dirv * 8f * dt;
-                taxiCar.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(dirv.x, dirv.z) * Mathf.Rad2Deg, 0f);
+                if (last) { taxiV = 0f; return true; }
+                taxiPI++;
+                return false;
             }
+            // slow for the corner at the next point, and to a stop at the last
+            float want = vTop;
+            if (last) want = Mathf.Min(vTop, Mathf.Sqrt(2f * 4f * Mathf.Max(0f, dl - 0.5f)));
             else
             {
-                taxiState = "arrived";
-                Toast("التاكسي وصل — اضغط تفاعل عشان تركب");
-                Narration.Raise("taxi_arrived", NarrationManifest.FreePlayClip("taxi_arrived"));
+                Vector3 nd = taxiPath[taxiPI + 1] - tgt; nd.y = 0f;
+                float turn = Vector3.Angle(d, nd);
+                float vc = Mathf.Lerp(vTop, 5f, Mathf.Clamp01(turn / 90f));
+                want = Mathf.Min(want, Mathf.Sqrt(vc * vc + 2f * 5f * Mathf.Max(0f, dl - 4f)));
             }
+            Vector3 fwd = c.transform.forward; fwd.y = 0f; fwd.Normalize();
+            float gap = c.GapAhead(p, fwd, 0f, true);
+            // a parked or wrecked car in the lane would hold it for ever: after 3 s it pulls round
+            if (gap < 6f) taxiBlockT += dt; else taxiBlockT = 0f;
+            if (gap < 18f && taxiBlockT < 3f) want = Mathf.Min(want, vTop * Mathf.Clamp01((gap - 2f) / 14f));
+            // and a walker in the road: wait for him
+            if (taxiState == "coming" && player != null)
+            {
+                Vector3 pw = player.transform.position - p; pw.y = 0f;
+                if (Vector3.Dot(pw, fwd) > 0f && Vector3.Dot(pw, fwd) < 7f && Mathf.Abs(Vector3.Dot(pw, Vector3.Cross(Vector3.up, fwd))) < 1.6f)
+                    want = 0f;
+            }
+            taxiV = Mathf.MoveTowards(taxiV, want, (want < taxiV ? 9f : 3.5f) * dt);
+            // steer: the heading swings toward the target at a rate that suits the speed
+            float hTo = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float h = c.transform.eulerAngles.y;
+            float rate = Mathf.Lerp(140f, 70f, Mathf.Clamp01(taxiV / 14f));
+            h = Mathf.MoveTowardsAngle(h, hTo, rate * dt);
+            c.transform.rotation = Quaternion.Euler(0f, h, 0f);
+            float rad = h * Mathf.Deg2Rad;
+            Vector3 step = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad)) * taxiV * dt;
+            c.transform.position = p + step;
+            return false;
+        }
+
+        // _taxi_update in main.gd, now along the roads
+        void TaxiUpdate(float dt)
+        {
+            if (taxiCar == null) { if (taxiState != "") taxiState = ""; return; }
+            if (taxiState == "coming")
+            {
+                if (player == null) return;
+                bool there = TaxiFollow(dt, 11f);
+                float near = Flat(taxiCar.transform.position, player.transform.position);
+                if (there || (near < 7f && taxiV < 6f))
+                {
+                    taxiV = 0f;
+                    taxiState = "arrived";
+                    Sfx.Horn(taxiCar.transform.position);
+                    Toast("التاكسي وصل، اضغط تفاعل وانت جنبه عشان تركب");
+                    Narration.Raise("taxi_arrived", NarrationManifest.FreePlayClip("taxi_arrived"));
+                }
+            }
+            else if (taxiState == "leaving")
+            {
+                taxiLeaveT += dt;
+                bool gone = TaxiFollow(dt, 10f);
+                if (gone || taxiLeaveT > 14f || (player != null && Flat(taxiCar.transform.position, player.transform.position) > 60f))
+                {
+                    Object.Destroy(taxiCar.gameObject);
+                    taxiCar = null;
+                    taxiState = "";
+                }
+            }
+        }
+
+
+        // for the editor's frames: one step of the taxi as Update runs it, and boarding it
+        public string TaxiStepForShot(float dt)
+        {
+            if (taxiState == "ride" && driveCar != null && driveCar == taxiCar) TaxiRide(dt);
+            else TaxiUpdate(dt);
+            return taxiState;
+        }
+        public void TaxiBoardForShot() { if (taxiCar != null) { EnterCar(taxiCar); TaxiRideStart(); } }
+
+        // he is in: the route to his pin, the meter at zero
+        void TaxiRideStart()
+        {
+            if (taxiCar == null) return;
+            Vector3 to = PinPos(taxiDest);
+            taxiPath = TaxiNav.Route(taxiCar.transform.position, to, taxiCar.transform.position.y);
+            taxiPI = 1;
+            taxiV = 0f;
+            taxiFareM = 0f;
+            taxiStopAsk = false;
+            taxiRideStart = taxiCar.transform.position;
+            taxiState = "ride";
+            int m = Mathf.RoundToInt(TaxiNav.Length(taxiPath));
+            Toast("على " + taxiDestName + "، المشوار " + Hud.ArNum(m) + " متر. اضغط تفاعل لو عاوز تنزل قبلها");
+            Debug.Log("TAXI ride to " + taxiDestName + " " + m + " m, " + taxiPath.Count + " pts");
+        }
+
+        // the driver drives; the player only rides. The camera follows as it does when he drives.
+        void TaxiRide(float dt)
+        {
+            var c = taxiCar;
+            if (c == null) return;
+            Vector3 before = c.transform.position;
+            bool there = taxiStopAsk ? (taxiV = Mathf.MoveTowards(taxiV, 0f, 10f * dt)) <= 0.01f : TaxiFollow(dt, 14f);
+            if (taxiStopAsk && taxiV > 0.01f)
+            {
+                Vector3 f = c.transform.forward; f.y = 0f;
+                c.transform.position += f.normalized * taxiV * dt;
+            }
+            taxiFareM += Flat(before, c.transform.position);
+            carSpeed = taxiV;
+            if (rig != null)
+                rig.yaw = Mathf.LerpAngle(rig.yaw * Mathf.Rad2Deg, -c.transform.eulerAngles.y, Mathf.Min(1f, dt * 3f)) * Mathf.Deg2Rad;
+            Sfx.Engine(c.transform.position, taxiV);
+            if (player != null) player.transform.position = c.transform.position;
+            if (there) TaxiDropOff(!taxiStopAsk);
+        }
+
+        void TaxiDropOff(bool arrived)
+        {
+            // fare: 10 to get in, 5 a 100 m, as a Cairo meter roughly runs
+            int fare = 10 + Mathf.RoundToInt(taxiFareM / 100f * 5f);
+            int paid = Mathf.Min(fare, Mathf.FloorToInt(cash));
+            cash -= paid;
+            Sfx.Cash();
+            var c = taxiCar;
+            ExitCar();
+            // he gets out on the kerb side, away from the traffic
+            if (c != null && player != null)
+            {
+                Vector3 right = c.transform.right; right.y = 0f;
+                Vector3 p = c.transform.position + right.normalized * 2.2f;
+                player.transform.position = new Vector3(p.x, 0.05f, p.z);
+            }
+            if (c != null)
+            {
+                c.enabled = false;   // still the taxi's: no driver-less car left for the street to hit
+                c.parked = true;
+                // the taxi drives on, out of his way, and goes
+                taxiPath = new System.Collections.Generic.List<Vector3>();
+                Vector3 f = c.transform.forward; f.y = 0f; f.Normalize();
+                taxiPath.Add(c.transform.position);
+                taxiPath.Add(c.transform.position + f * 60f);
+                taxiPI = 1;
+                taxiLeaveT = 0f;
+                taxiState = "leaving";
+            }
+            string paidTxt = paid < fare ? (" ودفعت " + Hud.ArNum(paid) + " بس، الباقي سماح") : "";
+            Toast((arrived ? "وصلت " + taxiDestName : "نزلت قبل " + taxiDestName) + "، الأجرة " + Hud.ArNum(fare) + " ج" + paidTxt);
+            Debug.Log("TAXI drop " + (arrived ? "at" : "before") + " " + taxiDestName + " fare " + fare + " paid " + paid);
+            SaveGame();
         }
 
         // take_photo in main.gd: hide the HUD and the player, grab the frame, keep it 768x432
@@ -1148,9 +1326,17 @@ namespace Elosta
                     if (!Car.All.Contains(c0)) Car.All.Add(c0);
             }
             Vector3 pp = player != null ? player.transform.position : Vector3.zero;
+            // the mission's own vehicle wins when he is beside it: a street car pulled up next to
+            // the parked bus used to take the prompt, and the mission never saw him board
+            if (missions != null && missions.state == "active")
+            {
+                var mc = missions.MissionCar();
+                if (mc != null && mc != driveCar && !mc.blown && Vector3.Distance(mc.transform.position, pp) < 6f) return mc;
+            }
             foreach (var c in Car.All)
             {
                 if (c == null || c == driveCar || c.blown || c.GetComponent<Cop>() != null) continue;
+                if (c == taxiCar && taxiState != "arrived") continue;
                 float d = Vector3.Distance(c.transform.position, pp);
                 if (d < bd) { bd = d; best = c; }
             }

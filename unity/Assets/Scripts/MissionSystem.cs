@@ -249,12 +249,65 @@ namespace Elosta
             marker.transform.position = new Vector3(p.x, 0.1f, p.z);
             marker.transform.localScale = new Vector3(3.4f, 0.05f, 3.4f);
             marker.SetActive(true);
+            // The disc alone sat flat under the bus and nobody found the bus. A tall green column
+            // over the target shows from anywhere in the street and from the outer roads.
+            if (tbeam == null)
+            {
+                tbeam = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                tbeam.name = "TargetBeam";
+                var bc = tbeam.GetComponent<Collider>();
+                if (bc != null) Object.DestroyImmediate(bc);
+                var gs = Shader.Find("Game/Glow");
+                if (gs == null) gs = Shader.Find("Sprites/Default");
+                var bm = new Material(gs);
+                bm.color = new Color(0.35f, 1f, 0.45f, 0.26f);
+                if (bm.HasProperty("_Emission")) { bm.SetColor("_Emission", new Color(0.25f, 1f, 0.35f)); bm.SetFloat("_Energy", 1.4f); }
+                var br = tbeam.GetComponent<MeshRenderer>();
+                br.material = bm;
+                br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            tbeam.transform.position = new Vector3(p.x, 25f, p.z);
+            tbeam.transform.localScale = new Vector3(1.3f, 25f, 1.3f);
+            tbeam.SetActive(true);
+            Debug.Log("MISSION target " + p.ToString("F1"));
+        }
+
+        GameObject tbeam;
+
+        // the car the running mission gives him, if it has one
+        public Car MissionCar()
+        {
+            if (state != "active") return null;
+            if (cur == 0) return bus;
+            if (cur == 1) return m2car;
+            if (cur == 2) return m3car;
+            if (cur == 4) return m5car;
+            return null;
+        }
+
+        // the column hides once he is beside the target, so it does not stand inside the bus he boards
+        void BeamStep()
+        {
+            if (tbeam == null) return;
+            bool vis = hasTarget && state == "active";
+            if (vis && root != null && root.player != null)
+            {
+                Vector3 d = root.player.transform.position - target; d.y = 0f;
+                if (d.magnitude < 9f) vis = false;
+            }
+            if (tbeam.activeSelf != vis) tbeam.SetActive(vis);
+            if (vis)
+            {
+                float k = 1f + 0.1f * Mathf.Sin(Time.time * 3f);
+                tbeam.transform.localScale = new Vector3(1.3f * k, 25f, 1.3f * k);
+            }
         }
 
         public void ClearTarget()
         {
             hasTarget = false;
             if (marker != null) marker.SetActive(false);
+            if (tbeam != null) tbeam.SetActive(false);
         }
 
         void M1Start()
@@ -263,7 +316,7 @@ namespace Elosta
             var go = Object.Instantiate(microbusTemplate);
             go.name = "mission_bus";
             go.SetActive(true);
-            go.transform.position = new Vector3(3f, 0f, -52f);
+            go.transform.position = new Vector3(4.8f, 0f, -53f);
             go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             bus = go.AddComponent<Car>();
             GameRoot.ShowDrivers(bus, false);   // his to drive: nobody at the wheel
@@ -324,6 +377,7 @@ namespace Elosta
                 if (hostiles.Count > 0) StepHostiles(dt);
             }
             FadeStep(dt);
+            BeamStep();
             if (ring != null)
             {
                 ring.transform.Rotate(0f, dt * 70f, 0f, Space.World);
@@ -425,7 +479,7 @@ namespace Elosta
             var go = Object.Instantiate(sedanTemplate);
             go.name = "mission_sedan";
             go.SetActive(true);
-            go.transform.position = new Vector3(3f, 0f, -52f);
+            go.transform.position = new Vector3(4.8f, 0f, -53f);
             go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             PaintBody(go, new Color(0.2f, 0.22f, 0.28f));
             m2car = go.AddComponent<Car>();
@@ -1314,7 +1368,7 @@ namespace Elosta
             var go = Object.Instantiate(sedanTemplate);
             go.name = "mission_sedan5";
             go.SetActive(true);
-            go.transform.position = new Vector3(3f, 0f, -52f);
+            go.transform.position = new Vector3(4.8f, 0f, -53f);
             go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             PaintBody(go, new Color(0.16f, 0.2f, 0.3f));
             m5car = go.AddComponent<Car>();

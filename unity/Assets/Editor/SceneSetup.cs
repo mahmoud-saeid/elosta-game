@@ -860,6 +860,31 @@ namespace Elosta
                 Debug.Log("SETUP bus template ready");
             }
 
+            // the taxi the phone calls: the modern white Cairo taxi, a hidden template like the others
+            GameObject taxiTpl = null;
+            var taxiSrc = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel("taxi"));
+            if (taxiSrc != null)
+            {
+                taxiTpl = (GameObject)Object.Instantiate(taxiSrc);
+                taxiTpl.name = "TaxiTemplate";
+                foreach (var r in taxiTpl.GetComponentsInChildren<Renderer>())
+                    foreach (var mat in r.materials)
+                        if (mat != null && mat.name.ToLower().Contains("body_pbr")) PaintColour(mat, CarPaint("taxi", 0));
+                var tr2 = taxiTpl.GetComponentsInChildren<Renderer>();
+                float ty = -60f;
+                if (tr2.Length > 0)
+                {
+                    Bounds tb2 = tr2[0].bounds;
+                    foreach (var r in tr2) tb2.Encapsulate(r.bounds);
+                    ty = -60f - tb2.min.y;
+                }
+                taxiTpl.transform.position = new Vector3(0f, ty, 0f);
+                CarLook.Apply(taxiTpl);
+                DriverSeat.Seat(taxiTpl, "taxi", 0);
+                taxiTpl.SetActive(false);
+                Debug.Log("SETUP taxi template ready");
+            }
+
             var pc = playerGo.AddComponent<PlayerController>();
             pc.model = model != null ? model.transform : null;
             pc.rig = rig;
@@ -881,6 +906,7 @@ namespace Elosta
             ms.peopleTemplates = new List<GameObject>(peopleTpl.Values);
             root.missions = ms;
             root.sedanTemplate = sedanTpl;
+            root.taxiTemplate = taxiTpl;
             Debug.Log("SETUP missions wired giver=" + (giverT != null) + " beam=" + (beamGo != null) + " bus=" + (busTpl != null));
 
             // day and night, from main.gd's _tod_apply
@@ -1280,6 +1306,88 @@ namespace Elosta
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_lineup_b.png", 1280, 720);
                         Object.DestroyImmediate(line);
                         Debug.Log("SETUP lineup frames");
+                    }
+
+                    // mission 1 as it starts: the bus at the kerb by the hub, the green column over it
+                    Vector3 keepPos = playerGo.transform.position;
+                    float keepCash = root.cash;
+                    try { ms.StartMission(0); }
+                    catch (System.Exception ex) { Debug.LogWarning("SETUP m1 start threw " + ex); }
+                    {
+                        var mb = GameObject.Find("mission_bus");
+                        if (mb != null)
+                        {
+                            var mbr = mb.GetComponentsInChildren<Renderer>();
+                            Bounds mbb = mbr[0].bounds;
+                            foreach (var r in mbr) mbb.Encapsulate(r.bounds);
+                            Debug.Log("SETUP m1 bus at " + mb.transform.position.ToString("F2") + " bounds " + mbb.center.ToString("F2") + " size " + mbb.size.ToString("F2")
+                                      + " prompt car " + (root.NearestCar() != null ? root.NearestCar().name : "none"));
+                        }
+                        else Debug.LogWarning("SETUP m1 no bus");
+                        playerGo.transform.position = new Vector3(MissionSystem.Hub.x - 2.2f, 0.05f, MissionSystem.Hub.z);
+                        hud.st.prompt = "";
+                        rigT.position = new Vector3(MissionSystem.Hub.x - 4.5f, 3.0f, MissionSystem.Hub.z + 8f);
+                        rigT.LookAt(new Vector3(4.8f, 1.4f, -53f));
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_m1.png", 1280, 720);
+                        rigT.position = new Vector3(-3f, 7f, -8f);
+                        rigT.LookAt(new Vector3(4.8f, 6f, -53f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_m1_far.png", 1280, 720);
+                        foreach (var o in Object.FindObjectsOfType<GameObject>())
+                            if (o != null && (o.name == "mission_bus" || o.name.StartsWith("pax_") || o.name == "JobMarker" || o.name == "TargetBeam"))
+                                Object.DestroyImmediate(o);
+                        ms.state = "idle";
+                    }
+
+                    // the taxi: called from the pavement to the pyramids, comes along the road, takes him
+                    {
+                        if (hud.pins == null || hud.pins.Count == 0) hud.pins = GameRoot.DefaultPins();
+                        playerGo.transform.position = new Vector3(-6.4f, 0.05f, 20f);
+                        var pcx = playerGo.GetComponent<PlayerController>();
+                        if (pcx != null) pcx.mode = "foot";
+                        int pyr = 9;
+                        for (int pi = 0; pi < hud.pins.Count; pi++) if (hud.pins[pi].name == "الأهرامات") pyr = pi;
+                        try
+                        {
+                            root.CallTaxi(pyr);
+                            string tst = root.taxiState;
+                            int steps = 0;
+                            while (tst == "coming" && steps < 6000) { tst = root.TaxiStepForShot(0.05f); steps++; }
+                            Debug.Log("SETUP taxi " + tst + " after " + (steps * 0.05f).ToString("F1") + " s at " + (root.taxiCar != null ? root.taxiCar.transform.position.ToString("F1") : "none"));
+                            if (root.taxiCar != null)
+                            {
+                                Vector3 tp = root.taxiCar.transform.position;
+                                rigT.position = new Vector3(-8.5f, 2.4f, 13f);
+                                rigT.LookAt(tp + new Vector3(0f, 0.9f, 0f));
+                                WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_taxi_arrive.png", 1280, 720);
+                                root.TaxiBoardForShot();
+                                tst = root.taxiState;
+                                steps = 0;
+                                bool shotMid = false;
+                                while (tst == "ride" && steps < 12000)
+                                {
+                                    tst = root.TaxiStepForShot(0.05f);
+                                    steps++;
+                                    if (!shotMid && root.taxiCar != null && root.taxiCar.transform.position.x < -120f)
+                                    {
+                                        shotMid = true;
+                                        var tc = root.taxiCar.transform;
+                                        rigT.position = tc.position - tc.forward * 8f + Vector3.up * 3f;
+                                        rigT.LookAt(tc.position + tc.forward * 6f + Vector3.up * 1f);
+                                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_taxi_ride.png", 1280, 720);
+                                    }
+                                }
+                                Debug.Log("SETUP taxi ride " + tst + " after " + (steps * 0.05f).ToString("F1") + " s, player at " + playerGo.transform.position.ToString("F1"));
+                                Vector3 pp2 = playerGo.transform.position;
+                                rigT.position = pp2 + new Vector3(10f, 6f, -12f);
+                                rigT.LookAt(pp2 + new Vector3(-8f, 6f, 20f));
+                                WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_taxi_drop.png", 1280, 720);
+                                if (root.taxiCar != null) Object.DestroyImmediate(root.taxiCar.gameObject);
+                            }
+                        }
+                        catch (System.Exception ex) { Debug.LogWarning("SETUP taxi threw " + ex); }
+                        root.taxiState = "";
+                        root.cash = keepCash;
+                        playerGo.transform.position = keepPos;
                     }
                     // drivers at the wheel: the first taxi and the microbus, from the kerb side
                     foreach (var dcar in Object.FindObjectsOfType<Car>())
