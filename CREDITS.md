@@ -8,6 +8,7 @@ The game was renamed by the project owner from "الأسطى / El Osta" to "جا
 - Streets, buildings, signs and textures: generated in code for this project.
 - Engine: Godot 4.4 (MIT).
 - Vehicles (taxi, microbus, tuktuk, sedan, hatchback, compact, police car): Grab3D, https://grab3d.com/models/vehicles/ - CC0 1.0 Universal Public Domain Dedication (no attribution required, commercial use allowed). Each model file carries its own LICENSE.txt: assets/v2/<name>.LICENSE.txt. Files used: 1990s-taxi.glb, 1990s-minivan.glb, tuk-tuk.glb, 1990s-sedan.glb, 1990s-hatchback.glb, 1990s-compact-car.glb, 1990s-police-car.glb. Grab3D states the geometry and textures are procedural (Blender scripts), not generative-AI output. The taxi's two-tone paint is a modification of the body mesh for this project.
+- Modern sedan (unity/Assets/Game/v2/modern-sedan.gltf, .bin, _body_pbr_albedo.jpg, _lights.png, _tire_x_albedo.png): an original model made for this project in Blender 5 entirely by script (tools/blender/), with no third-party geometry, textures or brand logos. Owner: Mahmoud Saeid. Released with the rest of the project under CC BY-SA 4.0. It replaces the Grab3D 1990s sedan in the game; the old sedan files stay in v2/ for going back.
 
 ## Audio (assets/sfx/)
 All sourced from OpenGameArt.org, downloaded and converted to mono Ogg Vorbis for the game.

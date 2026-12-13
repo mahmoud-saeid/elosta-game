@@ -117,6 +117,8 @@ namespace Elosta
                 if (!t.name.ToLowerInvariant().Contains("_wheel_")) continue;
                 var mf = t.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null) continue;
+                // the modern cars model their own alloy rims; only the old ones get these primitives
+                if (HasOwnRim(t)) continue;
                 Bounds b = mf.sharedMesh.bounds;
                 // the axle is the wheel's local x (Car turns it about x); the outer face is the
                 // side away from the car's middle
@@ -139,6 +141,15 @@ namespace Elosta
                 }
                 Part(t, cyl, rimHub, new Vector3(x0 + side * 0.012f, b.center.y, b.center.z), axle, new Vector3(d * 0.17f, 0.006f, d * 0.17f));
             }
+        }
+
+        static bool HasOwnRim(Transform wheel)
+        {
+            var wr = wheel.GetComponent<Renderer>();
+            if (wr == null) return false;
+            foreach (var m in wr.sharedMaterials)
+                if (m != null && m.name.ToLowerInvariant().Contains("rim_alloy")) return true;
+            return false;
         }
 
         public static void Apply(GameObject car)

@@ -97,6 +97,19 @@ namespace Elosta
         }
 
 
+        // Which model file each car kind uses. The kinds with a modern model (made in Blender by
+        // script, see tools/blender) point at it; the rest still use the 1990s Grab3D cars. Point a
+        // kind back at "Assets/Game/v2/<kind>.gltf" to go back to the old model.
+        static readonly Dictionary<string, string> modernCars = new Dictionary<string, string>
+        {
+            { "sedan", "modern-sedan" },
+        };
+        public static string CarModel(string kind)
+        {
+            string f;
+            return "Assets/Game/v2/" + (modernCars.TryGetValue(kind, out f) ? f : kind) + ".gltf";
+        }
+
         // Exact port of _paint_for in main.gd.
         static Color CarPaint(string kind, int i)
         {
@@ -479,7 +492,7 @@ namespace Elosta
             };
             for (int i = 0; i < kinds.Length; i++)
             {
-                var srcCar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/" + kinds[i] + ".gltf");
+                var srcCar = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel(kinds[i]));
                 if (srcCar == null) { Debug.LogWarning("SETUP missing car " + kinds[i]); continue; }
                 var car = (GameObject)Object.Instantiate(srcCar);
                 car.name = "car_" + kinds[i] + "_" + i;
@@ -770,7 +783,7 @@ namespace Elosta
 
             // the mission sedan is cloned at runtime too, and painted per spawn
             GameObject sedanTpl = null;
-            var sedanSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/v2/sedan.gltf");
+            var sedanSrc = AssetDatabase.LoadAssetAtPath<GameObject>(CarModel("sedan"));
             if (sedanSrc != null)
             {
                 sedanTpl = (GameObject)Object.Instantiate(sedanSrc);

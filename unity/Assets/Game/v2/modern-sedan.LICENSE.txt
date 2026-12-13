@@ -1,0 +1,3 @@
+modern-sedan: an original model made for El Osta (GTA مصري), built entirely by a Blender script
+(no third-party geometry or textures, no brand logos). Owner: Mahmoud Saeid. Distributed with this
+project under its licence, CC BY-SA 4.0. Source: tools/blender/build_sedan.py (+ bake_body.py, lines_sedan.json).
