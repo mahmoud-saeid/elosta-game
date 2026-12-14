@@ -623,6 +623,22 @@ public static class WorldBuilder
                 g.AddComponent<MeshRenderer>().sharedMaterial = GetMat(m, "facade");
                 nEdge++;
             };
+            // Where the avenue meets the corniche the last kit block ends at z 72 and the corner
+            // building on the corniche starts at z 76, so a 4 m slot of dark empty space stood
+            // between them on both sides of the road. A block of the same height closes it.
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                var g = new GameObject("infill" + (sx < 0f ? "W" : "E"));
+                g.transform.SetParent(ringRoot.transform, false);
+                g.transform.position = new Vector3(sx * 15f, 11f, 74f);
+                g.transform.localScale = new Vector3(12f, 22f, 4.3f);
+                g.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Cube);
+                g.AddComponent<MeshRenderer>().sharedMaterial = GetMat(new Mat { color = cols[1], rough = 0.9f }, "facade");
+                var cg = new GameObject("colInfill");
+                cg.transform.SetParent(g.transform, false);
+                cg.AddComponent<BoxCollider>();
+            }
+            Debug.Log("WORLD infill corniche corners=2");
             // the far south edge, across the whole map
             for (float x = -262f; x <= 262f; )
             {

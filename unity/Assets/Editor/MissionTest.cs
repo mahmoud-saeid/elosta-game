@@ -39,6 +39,8 @@ namespace Elosta
             CC = R.player.GetComponent<CharacterController>();
             bugs = 0;
             CheckCapsule();
+            try { CornerCheck(); }
+            catch (System.Exception e) { Bug("corner check threw " + e.Message); }
             try { FeetCheck(); }
             catch (System.Exception e) { Bug("feet check exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
             for (int i = 0; i < 5; i++)
@@ -134,6 +136,39 @@ namespace Elosta
             }
             avg = sum / 4f;
             return clip + " [" + each + "]";
+        }
+
+        // The corniche corners: no empty slot between the avenue's last block and the corner
+        // building, and the night light high enough that the asphalt is not striped.
+        static void CornerCheck()
+        {
+            Physics.SyncTransforms();
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                var o = new Vector3(sx * 15f, 6f, 69f);
+                bool hit = false; float far = 0f;
+                foreach (var h in Physics.RaycastAll(o, Vector3.forward, 10f))
+                    if (h.collider.name.StartsWith("col")) { hit = true; far = Mathf.Max(far, h.point.z); }
+                int open = 0;
+                for (float z = 72.2f; z < 76f; z += 0.5f)
+                    if (!Physics.CheckSphere(new Vector3(sx * 15f, 6f, z), 0.2f)) open++;
+                Log("corniche corner x=" + (sx * 15f) + ": solid=" + hit + " empty samples between z 72 and 76=" + open);
+                if (open > 0) Bug("gap between the avenue's last block and the corniche corner at x " + (sx * 15f));
+            }
+            var tod = UnityEngine.Object.FindFirstObjectByType<Elosta.Tod>();
+            if (tod != null && tod.sun != null)
+            {
+                float keep = tod.tod;
+                foreach (float t in new[] { 0.02f, 0.25f, 0.5f, 0.75f })
+                {
+                    tod.tod = t; tod.Apply();
+                    float elevDeg = -tod.sun.transform.forward.y;
+                    elevDeg = Mathf.Asin(Mathf.Clamp(elevDeg, -1f, 1f)) * Mathf.Rad2Deg;
+                    Log("light at tod " + t + ": " + elevDeg.ToString("F0") + " degrees up, bias " + tod.sun.shadowBias + "/" + tod.sun.shadowNormalBias);
+                    if (elevDeg < 14f) Bug("light only " + elevDeg.ToString("F0") + " degrees up at tod " + t);
+                }
+                tod.tod = keep; tod.Apply();
+            }
         }
 
         static void FeetCheck()

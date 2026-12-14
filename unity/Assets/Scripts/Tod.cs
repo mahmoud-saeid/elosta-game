@@ -94,7 +94,11 @@ namespace Elosta
 
             if (sun != null)
             {
-                float sx = -Mathf.Lerp(6f, 66f, Mathf.Clamp(elev, 0f, 1f));
+                // At night (and at dawn and dusk) the light stood 6 degrees over the horizon. That
+                // threw every building's shadow 100 m across the road in stair steps, and the light
+                // grazing the flat asphalt striped it with shadow acne. The moon stands high now,
+                // and the low sun never drops under 16 degrees.
+                float sx = -Mathf.Lerp(Mathf.Lerp(16f, 66f, Mathf.Clamp(elev, 0f, 1f)), 50f, night);
                 float sy = -28f - 55f * (tod - 0.5f) + sunAzimuth;
                 var gq = Quaternion.Euler(0f, sy, 0f) * Quaternion.Euler(sx, 0f, 0f);
                 Vector3 gdir = gq * new Vector3(0f, 0f, -1f);
@@ -104,6 +108,8 @@ namespace Elosta
                 var cNight = new Color(0.55f, 0.66f, 0.92f);
                 sun.color = Color.Lerp(Color.Lerp(cDay, cDusk, dusk), cNight, night);
                 sun.intensity = Mathf.Lerp(0.34f, 0.88f, day) * sunGain;
+                sun.shadowBias = 0.12f;
+                sun.shadowNormalBias = 0.8f;
             }
 
             RenderSettings.ambientIntensity = Mathf.Lerp(0.50f, 0.66f, day) * ambientGain;
