@@ -109,6 +109,15 @@ namespace Elosta
         void ShopNote(string n) { if (hud != null) { hud.st.shop_note = n; hud.st.shop_note_t = 2f; } }
 
         // ---- the radar's blips (Unity x, Unity z, kind) -----------------------------------------
+        // where the route line on the radar leads: the mission's target, or the delivery
+        public bool RouteGoal(out Vector3 goal)
+        {
+            goal = Vector3.zero;
+            if (missions != null && missions.state == "active" && missions.hasTarget) { goal = missions.target; return true; }
+            if (jobStage == 1) { goal = JobChain[jobI].pos; return true; }
+            return false;
+        }
+
         public void RadarBlips(List<Vector4> outList)
         {
             if (missions != null)

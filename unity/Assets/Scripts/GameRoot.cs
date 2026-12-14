@@ -783,6 +783,10 @@ namespace Elosta
             public int stars, job_i, mission_idx;
             public string mission_choice = "";
             public int up_engine, up_tyres, up_paint;
+            // the mission save point (-1: none)
+            public int cp_mission = -1;
+            public float cp_timer, cp_strip, cp_hp;
+            public string cp_where = "";
         }
         const string SaveKey = "elosta_save";
         [System.NonSerialized] public string missionChoice = "";
@@ -801,6 +805,7 @@ namespace Elosta
                 up_engine = upEngine > 0f ? 1 : 0, up_tyres = upTyres > 0f ? 1 : 0, up_paint = upPaint > 0f ? 1 : 0,
                 health = player != null ? player.health : 100f,
             };
+            if (missions != null) missions.CpExport(out d.cp_mission, out d.cp_timer, out d.cp_strip, out d.cp_hp, out d.cp_where);
             PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(d));
             PlayerPrefs.Save();
         }
@@ -819,7 +824,17 @@ namespace Elosta
             missionChoice = v.mission_choice ?? "";
             upEngine = v.up_engine; upTyres = v.up_tyres; upPaint = v.up_paint;
             if (player != null) player.health = Mathf.Clamp(v.health, 1f, 100f);
+            if (missions != null) missions.CpImport(v.cp_mission, v.cp_timer, v.cp_strip, v.cp_hp, v.cp_where);
             Debug.Log("SAVE loaded cash=" + cash + " mission_idx=" + v.mission_idx + " up=" + v.up_engine + v.up_tyres + v.up_paint);
+        }
+
+        // the play-test: save, as the phone does when the game is closed, then read it back
+        public void TestSaveAndReload()
+        {
+            loaded = true;
+            SaveGame();
+            if (missions != null) missions.TestForget();
+            LoadGame();
         }
 
         void Start()

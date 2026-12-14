@@ -14,6 +14,61 @@ public partial class Hud
 
     public static Rect RadarRect(Vector2 s) { return new Rect(s.x - RadarSize - 34f, 170f, RadarSize, RadarSize); }
 
+    // The way to the mission's target (or the delivery) along the roads, as a yellow line on the
+    // radar, like a sat-nav. It follows the same road graph the taxi drives, from the road nearest
+    // him to the road nearest the target, then straight to the target. Worked out again a few
+    // times a second; nothing is drawn when the target is close or there is none.
+    List<Vector3> route = new List<Vector3>();
+    float routeT;
+    Vector3 routeGoal;
+    bool routeOn;
+    public int RouteCount { get { return routeOn ? route.Count : 0; } }
+    public float RouteLength { get { return routeOn ? TaxiNav.Length(route) : 0f; } }
+
+    public void UpdateRoute(Vector3 from, bool force)
+    {
+        Vector3 goal;
+        if (root == null || !root.RouteGoal(out goal)) { routeOn = false; return; }
+        Vector2 d = new Vector2(goal.x - from.x, goal.z - from.z);
+        if (d.magnitude < 22f) { routeOn = false; return; }
+        if (!Application.isPlaying) force = true;   // the editor's frames: no clock runs
+        if (!force && routeOn && Time.unscaledTime < routeT && (goal - routeGoal).sqrMagnitude < 1f) return;
+        routeT = Time.unscaledTime + 0.4f;
+        routeGoal = goal;
+        route.Clear();
+        route.Add(new Vector3(from.x, 0f, from.z));
+        var mid = TaxiNav.Route(from, goal, 0f);
+        // the road route starts at the road nearest him; skip its first point if it is behind him
+        route.AddRange(mid);
+        route.Add(new Vector3(goal.x, 0f, goal.z));
+        routeOn = true;
+    }
+
+    void DrawRoute(Mesh2 m2, Rect R, float cx, float cy, float pgx, float pgz, float sc, Vector3 from)
+    {
+        UpdateRoute(from, false);
+        if (!routeOn || route.Count < 2) return;
+        // a dot every 2 m, clipped to the radar: dark under, yellow on top
+        for (int pass = 0; pass < 2; pass++)
+        {
+            float half = pass == 0 ? 3.2f : 1.9f;
+            Color32 col = pass == 0 ? C(0f, 0f, 0f, 0.55f) : C(1f, 0.82f, 0.12f, 0.95f);
+            for (int i = 1; i < route.Count; i++)
+            {
+                Vector3 a = route[i - 1], b = route[i];
+                float len = new Vector2(b.x - a.x, b.z - a.z).magnitude;
+                int n = Mathf.Max(1, Mathf.CeilToInt(len / 2f));
+                for (int k = 0; k <= n; k++)
+                {
+                    Vector3 q = Vector3.Lerp(a, b, k / (float)n);
+                    float x = cx + (q.x - pgx) * sc, y = cy + (-q.z - pgz) * sc;
+                    if (x < R.x + half || x > R.xMax - half || y < R.y + half || y > R.yMax - half) continue;
+                    m2.Rect(x - half, y - half, half * 2f, half * 2f, col);
+                }
+            }
+        }
+    }
+
     void DrawRadar(Mesh2 m2, Vector2 s)
     {
         if (root == null || root.player == null) return;
@@ -46,6 +101,8 @@ public partial class Hud
         foreach (var r in CityMapData.roads) rect(r[0], r[1], r[2], r[3], C(0.56f, 0.56f, 0.58f));
         // the pyramids, the Sphinx and the tower, where the models stand
         DrawLandmarks(m2, (gx, gz) => new Vector2(cx + (gx - pgx) * sc, cy + (gz - pgz) * sc), sc, R);
+
+        DrawRoute(m2, R, cx, cy, pgx, pgz, sc, tf.position);
 
         blips.Clear();
         root.RadarBlips(blips);

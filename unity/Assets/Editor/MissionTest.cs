@@ -52,6 +52,11 @@ namespace Elosta
                 try { PlayMission(i, true); }
                 catch (System.Exception e) { Bug("checkpoint n=" + (i + 1) + " exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
             }
+            for (int i = 2; i < 5; i++)
+            {
+                try { PersistCp(i); }
+                catch (System.Exception e) { Bug("saved checkpoint n=" + (i + 1) + " exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
+            }
             for (int i = 0; i < 5; i++)
             {
                 try { FailRetry(i); }
@@ -236,6 +241,7 @@ namespace Elosta
             if (R.driveCar != null) R.ExitCar();
             if (M.state == "active") M.QuitMission();
             else M.ResetIdle();
+            M.ClearCheckpoint();   // it outlives a quit now; every test starts clean
             if (M.state == "success") { for (int k = 0; k < 200 && M.state == "success"; k++) M.Tick(DT); }
             M.testBlind = false;
             R.player.mode = "foot";
@@ -448,6 +454,7 @@ namespace Elosta
             bool sawCp = fromCp;
             bool sawCones = false;
             bool sawChase = false;
+            bool sawRoute = false;
             M.testChaserWallFrames = 0;
             M.testChaserFrames = 0;
             int guard = 0;
@@ -460,6 +467,24 @@ namespace Elosta
                 if (ph == last) { if (++sameCount > 12) { Bug("n=" + (i + 1) + " phase " + ph + " never moved on"); break; } }
                 else { sameCount = 0; Log("n=" + (i + 1) + " phase " + ph + " obj=[" + M.obj + "] target=" + (M.hasTarget ? M.target.ToString("F1") : "none") + " timer=" + M.timer.ToString("F0")); }
                 last = ph;
+                if (!sawRoute && M.hasTarget && R.hud != null)
+                {
+                    Vector3 pp = R.player.mode == "car" && R.driveCar != null ? R.driveCar.transform.position : R.player.transform.position;
+                    float straight = new Vector2(M.target.x - pp.x, M.target.z - pp.z).magnitude;
+                    if (straight > 60f)
+                    {
+                        sawRoute = true;
+                        R.hud.UpdateRoute(pp, true);
+                        Log("n=" + (i + 1) + " route on the radar: " + R.hud.RouteCount + " points, " + R.hud.RouteLength.ToString("F0") + " m along the roads for " + straight.ToString("F0") + " m straight, phase " + ph);
+                        if (R.hud.RouteCount < 2) Bug("n=" + (i + 1) + " no route line on the radar to a target " + straight.ToString("F0") + " m away");
+                        else if (R.hud.RouteLength > straight * 3.5f + 80f) Bug("n=" + (i + 1) + " the route line is " + R.hud.RouteLength.ToString("F0") + " m for " + straight.ToString("F0") + " m straight");
+                        if (i == 1)
+                        {
+                            Vector3 fw = R.player.transform.forward; fw.y = 0f; fw = fw.sqrMagnitude > 0.01f ? fw.normalized : Vector3.forward;
+                            Snap("unity_route_radar", pp - fw * 9f + new Vector3(0f, 5f, 0f), pp + fw * 6f + new Vector3(0f, 1f, 0f));
+                        }
+                    }
+                }
                 if (!sawCp && M.HasCheckpoint) { sawCp = true; Log("n=" + (i + 1) + " save point reached in phase " + ph); }
                 if (i == 3 && !sawCones && M.TestCones > 0)
                 {
@@ -635,6 +660,31 @@ namespace Elosta
         }
 
         // a quick fail and retry of each mission: nothing may be left behind twice
+        // the save point outlives closing the game: save as the phone does, forget everything in
+        // memory, read the save back, start the mission again, and it picks up from the save point
+        static void PersistCp(int i)
+        {
+            Reset();
+            M.missionIdx = i;
+            M.StartMission(i);
+            if (i == 2 || i == 3) Wait(3f, () => M.phase != "cut" && M.phase != "workshop");
+            M.TestForceCheckpoint();
+            R.TestSaveAndReload();
+            bool kept = M.HasSavedCp(i);
+            bool idle = M.state == "idle";
+            M.StartMission(i);
+            Wait(3f, () => M.phase != "cut");
+            Log("saved checkpoint n=" + (i + 1) + ": after closing and opening the game kept=" + kept + " idle=" + idle + ", started again resumed=" + M.resumedFromCp + " phase=" + M.phase);
+            if (!kept || !M.resumedFromCp || M.phase != CpPhase[i]) Bug("saved checkpoint n=" + (i + 1) + " did not survive closing the game: kept=" + kept + " resumed=" + M.resumedFromCp + " phase=" + M.phase);
+            if (i == 4) { M.SyncHudNow(); Snap("unity_cp_reopen", new Vector3(-9f, 4.2f, 78f), new Vector3(12f, 1f, 84.5f)); }
+            // a finished mission takes its save point with it
+            M.Succeed();
+            for (int k = 0; k < 200 && M.state == "success"; k++) M.Tick(DT);
+            R.TestSaveAndReload();
+            if (M.HasSavedCp(i)) Bug("saved checkpoint n=" + (i + 1) + " still there after the mission was won");
+            Reset();
+        }
+
         static void FailRetry(int i)
         {
             Reset();

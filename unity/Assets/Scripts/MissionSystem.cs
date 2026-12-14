@@ -102,13 +102,43 @@ namespace Elosta
             cpStrip = strip;
             cpHp = (cur == 4 && m5car != null) ? m5car.hp : 100f;
             cpWhere = what;
+            savedCp = cur;
             if (root != null) root.Toast("اتحفظت نقطة رجوع: " + what);
+            // kept on the phone: closing the game no longer loses it
+            if (root != null) root.SaveGame();
             Debug.Log("MISSION checkpoint saved n=" + (cur + 1) + " at " + what + " timer=" + timer.ToString("F0") + " car_hp=" + cpHp.ToString("F0"));
+        }
+
+        // The save point outlives the game being closed: the save file carries it, and starting
+        // that mission again (from the man who gives it or the menu) picks up from it. Finishing
+        // the mission clears it; it belongs to the next mission only.
+        int savedCp = -1;
+        public bool HasSavedCp(int i) { return savedCp == i && cpMission == i; }
+        public void CpExport(out int m, out float t, out float s, out float hp, out string w)
+        {
+            m = savedCp >= 0 && savedCp == cpMission ? savedCp : -1;
+            t = cpTimer; s = cpStrip; hp = cpHp; w = cpWhere ?? "";
+        }
+        public void CpImport(int m, float t, float s, float hp, string w)
+        {
+            if (m < 2 || m > 4 || m != missionIdx) { savedCp = -1; return; }
+            savedCp = m; cpMission = m;
+            cpTimer = t; cpStrip = s; cpHp = hp; cpWhere = w ?? "";
+            Debug.Log("MISSION checkpoint loaded from the save n=" + (m + 1) + " at " + cpWhere);
+        }
+        public void ClearCheckpoint() { cpMission = -1; savedCp = -1; }
+        // the play-test: the game closed and opened again (what was in memory is gone)
+        public void TestForget()
+        {
+            if (state == "active") Cleanup();
+            state = "idle"; cur = -1; title = ""; obj = ""; timer = -1f; hasTarget = false;
+            cpMission = -1; savedCp = -1; cpTimer = 0f; cpStrip = 0f; cpHp = 0f; cpWhere = "";
         }
 
         // the play-test: a checkpoint as if he had just reached it
         public void TestForceCheckpoint()
         {
+            savedCp = cur;
             cpMission = cur;
             cpTimer = BASE_TIME[cur] * TimeScale * 0.5f;
             cpStrip = 0f;
@@ -244,8 +274,9 @@ namespace Elosta
         public void StartMission(int i)
         {
             if (state == "active") return;
-            cpMission = -1;
-            Begin(i, false);
+            bool fromSave = HasSavedCp(i);
+            if (!fromSave) cpMission = -1;
+            Begin(i, fromSave);
         }
 
         void Begin(int i, bool resume)
@@ -2148,6 +2179,7 @@ namespace Elosta
             if (root != null) root.cash += pay; Sfx.Cash();
             missionIdx = Mathf.Max(missionIdx, i + 1);
             cpMission = -1;
+            savedCp = -1;
             if (root != null) root.SaveGame();   // his succeed(): m.save_game()
             state = "success";
             banner = "نجحت المهمة  +" + Hud.ArNum(pay) + " ج";
@@ -2208,7 +2240,8 @@ namespace Elosta
         public void QuitMission()
         {
             int i = cur;
-            cpMission = -1;
+            // the save point stays: quitting to the menu is not giving up on it
+            
             Cleanup();
             state = "idle";
             cur = -1;
