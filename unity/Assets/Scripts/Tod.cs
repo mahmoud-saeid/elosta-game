@@ -109,6 +109,9 @@ namespace Elosta
                 sun.color = Color.Lerp(Color.Lerp(cDay, cDusk, dusk), cNight, night);
                 sun.intensity = Mathf.Lerp(0.34f, 0.88f, day) * sunGain;
                 sun.shadowBias = 0.12f;
+                // Moonlight throws faint shadows; at full strength the moon's shadow edges showed
+                // as stepped dark bands across the lamp-lit asphalt.
+                sun.shadowStrength = Mathf.Lerp(0.95f, 0.3f, night);
                 sun.shadowNormalBias = 0.8f;
             }
 

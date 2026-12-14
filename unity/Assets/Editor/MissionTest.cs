@@ -164,7 +164,7 @@ namespace Elosta
                     tod.tod = t; tod.Apply();
                     float elevDeg = -tod.sun.transform.forward.y;
                     elevDeg = Mathf.Asin(Mathf.Clamp(elevDeg, -1f, 1f)) * Mathf.Rad2Deg;
-                    Log("light at tod " + t + ": " + elevDeg.ToString("F0") + " degrees up, bias " + tod.sun.shadowBias + "/" + tod.sun.shadowNormalBias);
+                    Log("light at tod " + t + ": " + elevDeg.ToString("F0") + " degrees up, bias " + tod.sun.shadowBias + "/" + tod.sun.shadowNormalBias + " shadow strength " + tod.sun.shadowStrength.ToString("F2"));
                     if (elevDeg < 14f) Bug("light only " + elevDeg.ToString("F0") + " degrees up at tod " + t);
                 }
                 tod.tod = keep; tod.Apply();
