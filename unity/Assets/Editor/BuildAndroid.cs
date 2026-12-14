@@ -90,7 +90,7 @@ namespace Elosta
         {
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.companyName = "Elosta";
-            PlayerSettings.productName = "GTA مصري";
+            PlayerSettings.productName = "جاتا بالمصري";
             AppIcon.Apply();
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.elosta.game");
             PlayerSettings.bundleVersion = "1.0";

@@ -110,7 +110,7 @@ public partial class Hud
         float slide = (1f - EaseOut((t - 0.15f) / 0.7f)) * 50f;
         float ta = Mathf.Clamp01((t - 0.15f) / 0.6f);
         // title
-        string title = "جاتا6 المصرية";
+        string title = "جاتا بالمصري";
         m2.Text(right - 640f + 3f + slide, 150f + 3f, title, 78, C(0.1f, 0.03f, 0f, 0.7f * ta), 2, 640f);
         m2.Text(right - 640f + slide, 150f, title, 78, C(1f, 0.82f, 0.32f, ta), 2, 640f);
         float lw = 320f * EaseOut((t - 0.35f) / 0.6f);

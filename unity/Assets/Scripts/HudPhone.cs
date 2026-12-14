@@ -297,7 +297,7 @@ public partial class Hud
             new[] { "الصوت", "مفتوح" },
             new[] { "الجرافيك", "عالي" },
             new[] { "اللغة", "عربي" },
-            new[] { "عن اللعبة", "الأسطى ١.٠" },
+            new[] { "عن اللعبة", "جاتا بالمصري ١.٠" },
         };
         float ry = r.y + 108f;
         foreach (var it in items)
