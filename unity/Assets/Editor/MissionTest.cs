@@ -39,6 +39,8 @@ namespace Elosta
             CC = R.player.GetComponent<CharacterController>();
             bugs = 0;
             CheckCapsule();
+            try { FeetCheck(); }
+            catch (System.Exception e) { Bug("feet check exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
             for (int i = 0; i < 5; i++)
             {
                 try { PlayMission(i); }
@@ -77,6 +79,139 @@ namespace Elosta
             Vector3 b = R.player.transform.position;
             ccWorks = CC != null && (b - a).magnitude > 1.5f;
             Log("capsule check moved " + (b - a).magnitude.ToString("F2") + " m, using " + (ccWorks ? "CharacterController.Move" : "capsule casts"));
+        }
+
+        // The lowest toe bone of a figure, as PlayerController.FitFeet reads it (toe-base bones sit
+        // about 4 cm above the sole), with the figure's clip held at a moment of its cycle.
+        static Transform[] Toes(Transform m)
+        {
+            var l = new List<Transform>();
+            foreach (var t in m.GetComponentsInChildren<Transform>())
+            { string n = t.name.ToLowerInvariant(); if (n.Contains("toe") && !n.Contains("end")) l.Add(t); }
+            if (l.Count == 0)
+                foreach (var t in m.GetComponentsInChildren<Transform>())
+                    if (t.name.ToLowerInvariant().Contains("foot")) l.Add(t);
+            return l.ToArray();
+        }
+        static float Sole(Transform[] toes)
+        {
+            float low = float.MaxValue;
+            foreach (var t in toes) if (t != null) low = Mathf.Min(low, t.position.y);
+            return low == float.MaxValue ? float.NaN : low - 0.04f;
+        }
+        static AnimationClip Clip(Animator an, string want)
+        {
+            if (an == null || an.runtimeAnimatorController == null) return null;
+            foreach (var c in an.runtimeAnimatorController.animationClips)
+                if (c != null && c.name.ToLowerInvariant().Contains(want)) return c;
+            return null;
+        }
+        // the sole's height over the ground across a clip (lowest of four moments, then the
+        // average of those): below zero means the feet are in the ground
+        static string SoleOverGround(Animator an, Transform[] toes, float ground, string clip, out float avg)
+        {
+            avg = float.NaN;
+            var c = Clip(an, clip);
+            if (c == null || toes.Length == 0) return clip + " none";
+            float sum = 0f; string each = "";
+            for (int k = 0; k < 4; k++)
+            {
+                c.SampleAnimation(an.gameObject, c.length * k / 4f);
+                float g = Sole(toes) - ground;
+                sum += g; each += (k > 0 ? " " : "") + g.ToString("F2");
+            }
+            avg = sum / 4f;
+            return clip + " [" + each + "]";
+        }
+
+        static void FeetCheck()
+        {
+            Reset();
+            var pc = R.player;
+            Transform model = pc.model;
+            Vector3 keepModel = model != null ? model.localPosition : Vector3.zero;
+            foreach (var spot in new[] { new Vector3(-7.5f, 0.6f, 20f), new Vector3(0f, 0.6f, 20f) })
+            {
+                Place(spot);
+                for (int k = 0; k < 40; k++) WalkStep(spot);
+                Vector3 at = pc.transform.position;
+                float ground = Npc.GroundUnder(at, 0.5f, pc.transform);
+                string where = Mathf.Abs(spot.x) > 6f ? "pavement" : "road";
+                if (float.IsNaN(ground)) { Bug("feet: no ground under the player on the " + where); continue; }
+                Log("feet: player on the " + where + " stands at y " + at.y.ToString("F3") + ", ground " + ground.ToString("F3"));
+                if (at.y < ground - 0.03f) Bug("feet: the player stands " + (ground - at.y).ToString("F2") + " m inside the " + where);
+                if (model != null)
+                {
+                    var an = model.GetComponent<Animator>();
+                    var toes = Toes(model);
+                    float idle, walk;
+                    string a = SoleOverGround(an, toes, ground, "idle", out idle);
+                    // the game moves the model once, at his first idle, so the sole meets the ground;
+                    // what is left after that is what you see
+                    float fit = float.IsNaN(idle) ? 0f : Mathf.Clamp(-idle, -0.4f, 0.4f);
+                    model.localPosition = keepModel + new Vector3(0f, fit, 0f);
+                    string b = SoleOverGround(an, toes, ground, "walk", out walk);
+                    string c2 = SoleOverGround(an, toes, ground, "run", out float run);
+                    Log("feet: player on the " + where + " sole over the ground before the fit " + a + ", fit " + fit.ToString("F2") + ", then " + b + " " + c2);
+                    if (!float.IsNaN(walk) && walk < -0.05f) Bug("feet: walking on the " + where + " his feet are " + (-walk).ToString("F2") + " m in the ground");
+                    model.localPosition = keepModel;
+                }
+            }
+
+            // the people: put each where he walks, let him find the ground, then look at his feet
+            int n = 0, sunk = 0, floating = 0;
+            Npc shown = null; Vector3 shownWas = Vector3.zero;
+            foreach (var p in Object.FindObjectsOfType<Npc>())
+            {
+                if (p == null || p.transform.parent != null || n >= 8) continue;
+                Vector3 was = p.transform.position;
+                float before = p.TestGroundGap();
+                float g = Npc.GroundUnder(was, 0.5f, p.transform);
+                if (float.IsNaN(g)) continue;
+                n++;
+                // what StayOnGround settles on
+                p.transform.position = new Vector3(was.x, g, was.z);
+                var an = p.animator != null ? p.animator : p.GetComponentInChildren<Animator>();
+                var toes = Toes(p.transform);
+                string w = SoleOverGround(an, toes, g, "walk", out float walk);
+                Log("feet: " + p.name + " at " + was.ToString("F2") + " was " + before.ToString("F2") + " m off the ground; on it, sole over the ground " + w);
+                if (!float.IsNaN(walk) && walk < -0.05f) sunk++;
+                if (!float.IsNaN(walk) && walk > 0.08f) floating++;
+                if (shown == null && Mathf.Abs(was.z) < 70f) { shown = p; shownWas = was; }
+                else p.transform.position = was;
+            }
+            Log("feet: " + n + " people looked at, " + sunk + " with feet in the ground, " + floating + " floating");
+            if (sunk > 0) Bug("feet: " + sunk + " of " + n + " people walk with their feet in the ground");
+
+            // the frame: him and one walker side by side on the pavement, the camera at knee height
+            Place(new Vector3(-7.5f, 0.6f, 20f));
+            for (int k = 0; k < 40; k++) WalkStep(new Vector3(-7.5f, 0.6f, 20f));
+            if (model != null)
+            {
+                var an = model.GetComponent<Animator>();
+                var c = Clip(an, "idle");
+                float gnd = Npc.GroundUnder(pc.transform.position, 0.5f, pc.transform);
+                if (c != null && !float.IsNaN(gnd))
+                {
+                    c.SampleAnimation(an.gameObject, 0f);
+                    model.localPosition = keepModel + new Vector3(0f, Mathf.Clamp(gnd - Sole(Toes(model)), -0.4f, 0.4f), 0f);
+                    c.SampleAnimation(an.gameObject, 0f);
+                }
+            }
+            if (shown != null)
+            {
+                float g2 = Npc.GroundUnder(new Vector3(-7.4f, 0.6f, 21.6f), 0.5f, shown.transform);
+                shown.transform.position = new Vector3(-7.4f, float.IsNaN(g2) ? 0.16f : g2, 21.6f);
+                shown.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                var an = shown.animator != null ? shown.animator : shown.GetComponentInChildren<Animator>();
+                var c = Clip(an, "walk");
+                if (c != null) c.SampleAnimation(an.gameObject, c.length * 0.25f);
+            }
+            Physics.SyncTransforms();
+            Snap("unity_feet_pavement", new Vector3(-4.6f, 0.75f, 18.4f), new Vector3(-7.5f, 0.55f, 20.8f));
+            if (shown != null) shown.transform.position = shownWas;
+            if (model != null) model.localPosition = keepModel;
+            Reset();
         }
 
         static void Place(Vector3 p)

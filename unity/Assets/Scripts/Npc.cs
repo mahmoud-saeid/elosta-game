@@ -108,6 +108,50 @@ namespace Elosta
                     { st = "fight"; ft = 14f; }
                     break;
             }
+            if (st != "down" && st != "stand") StayOnGround(dt);
+        }
+
+        // He kept the height he was put down at. Walking from the road (0 m) up onto the
+        // pavement (0.16 m) left his feet inside the kerb, and off it he floated. Now the ground
+        // under him is read a few times a second and he steps up or down onto it.
+        static readonly RaycastHit[] groundHits = new RaycastHit[8];
+        float groundT = -1f, groundY = float.NaN;
+        public static float GroundUnder(Vector3 at, float upTo, Transform self)
+        {
+            int n = Physics.RaycastNonAlloc(new Vector3(at.x, at.y + upTo, at.z), Vector3.down, groundHits, upTo + 2f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.NaN;
+            for (int i = 0; i < n; i++)
+            {
+                var c = groundHits[i].collider;
+                if (c == null) continue;
+                if (self != null && c.transform.IsChildOf(self)) continue;
+                if (c.GetComponentInParent<Car>() != null || c.GetComponentInParent<Npc>() != null
+                    || c.GetComponentInParent<PlayerController>() != null || c.GetComponentInParent<Cop>() != null) continue;
+                if (c is CharacterController) continue;
+                float y = groundHits[i].point.y;
+                if (float.IsNaN(best) || y > best) best = y;
+            }
+            return best;
+        }
+        void StayOnGround(float dt)
+        {
+            if (transform.parent != null && transform.parent.GetComponentInParent<Car>() != null) return;
+            groundT -= dt;
+            if (groundT <= 0f)
+            {
+                groundT = 0.2f;
+                // a step of 0.5 m is the most he climbs; a wall or a roof above that is not his floor
+                groundY = GroundUnder(transform.position, 0.5f, transform);
+            }
+            if (float.IsNaN(groundY)) return;
+            Vector3 p = transform.position;
+            p.y = Mathf.MoveTowards(p.y, groundY, 1.5f * dt);
+            transform.position = p;
+        }
+        public float TestGroundGap()
+        {
+            float g = GroundUnder(transform.position, 0.5f, transform);
+            return float.IsNaN(g) ? 0f : transform.position.y - g;
         }
 
         // ---- what happens when he is hit, or sees a fight ----

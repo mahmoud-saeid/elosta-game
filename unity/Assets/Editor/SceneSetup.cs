@@ -1438,7 +1438,8 @@ namespace Elosta
                     // the taxi: called from the pavement to the pyramids, comes along the road, takes him
                     {
                         if (hud.pins == null || hud.pins.Count == 0) hud.pins = GameRoot.DefaultPins();
-                        playerGo.transform.position = new Vector3(-6.4f, 0.05f, 20f);
+                        // on the pavement, which is 0.16 m up: at 0.05 his feet were inside it in the frame
+                        playerGo.transform.position = new Vector3(-6.4f, 0.17f, 20f);
                         var pcx = playerGo.GetComponent<PlayerController>();
                         if (pcx != null) pcx.mode = "foot";
                         int pyr = 9;
@@ -1727,6 +1728,8 @@ namespace Elosta
                         hud.st.stars = 0;
                         // the taxi frame came out black: the boot fade was still drawn over it
                         hud.st.menu_black = 0f;
+                        if (hud.st.m_fade != 0f) Debug.Log("MTEST frame " + n + ": a scene-cut fade " + hud.st.m_fade.ToString("F2") + " was still over the screen");
+                        hud.st.m_fade = 0f;
                         hud.st.title_on = false;
                         rigT.position = cp;
                         rigT.LookAt(lk);
