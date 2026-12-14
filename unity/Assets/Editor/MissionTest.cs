@@ -304,6 +304,9 @@ namespace Elosta
             }
             bool sawCp = fromCp;
             bool sawCones = false;
+            bool sawChase = false;
+            M.testChaserWallFrames = 0;
+            M.testChaserFrames = 0;
             int guard = 0;
             string last = "";
             int sameCount = 0;
@@ -321,6 +324,12 @@ namespace Elosta
                     Log("n=4 view cones drawn: " + M.TestCones + " of " + M.GuardCount + " guards");
                     Snap("unity_m4_cones", new Vector3(181f, 13f, 258f), new Vector3(164f, 0f, 268f));
                 }
+                if (i == 4 && !sawChase && ph == "drive" && M.hasTarget && Vector3.Distance(M.target, new Vector3(3f, 0f, 87f)) < 1f)
+                {
+                    sawChase = true;
+                    Vector3 pp = R.player.transform.position;
+                    Snap("unity_m5_chase", pp + new Vector3(-6f, 26f, -4f), pp + new Vector3(4f, 0f, -2f));
+                }
                 if (M.state == "choice") { M.Choose(1); break; }
                 Act(i, ph);
                 // a frame after every move, so the mission sees where he got to
@@ -328,6 +337,11 @@ namespace Elosta
             }
             if (i >= 2 && !sawCp && M.state == "success") Bug("n=" + (i + 1) + " finished without reaching its save point");
             if (i == 3 && !sawCones) Bug("n=4 no guard view cone was drawn");
+            if (i == 1 || i == 4)
+            {
+                Log("n=" + (i + 1) + " chasers inside a building " + M.testChaserWallFrames + " of " + M.testChaserFrames + " chaser frames, rejoined his trail " + M.TestRejoins + " times");
+                if (M.testChaserWallFrames > 0) Bug("n=" + (i + 1) + " a chaser drove inside a building for " + M.testChaserWallFrames + " frames");
+            }
             float car = M.MissionCar() != null ? M.MissionCar().hp : -1f;
             if (M.state == "success")
                 Log("n=" + (i + 1) + " PASS " + M.banner + " cash +" + (R.cash - cash0).ToString("F0") + (i == 3 ? " guard-sight frames " + M.testSeenTicks : "") + (M.endingText != "" ? " ending=[" + M.endingText + "]" : ""));
@@ -510,9 +524,20 @@ namespace Elosta
                 Vector3 at = R.player.transform.position;
                 float off = new Vector2(at.x - pin.x, at.z - pin.z).magnitude;
                 if (st != "leaving") Bug("taxi to " + R.hud.pins[i].name + ": ride did not end after " + t.ToString("F0") + " s, at " + at.ToString("F1"));
-                // a landmark's pin is on the monument; the pyramids stand on the sand plateau above
-                // the road, so the taxi sets him down on the road below it
+                // a landmark's pin is on the monument itself; the pyramids' pin is Khufu's middle,
+                // 26 m inside its foot, and the taxi now drives onto the sand to that foot
+                else if (R.hud.pins[i].name == "الأهرامات" && off > 40f) Bug("taxi to the pyramids: dropped " + off.ToString("F0") + " m from Khufu's middle at " + at.ToString("F1") + ", not at its foot");
                 else if (off > (System.Array.IndexOf(CityMapData.markNames, R.hud.pins[i].name) >= 0 ? 55f : 45f)) Bug("taxi to " + R.hud.pins[i].name + ": dropped " + off.ToString("F0") + " m from the pin at " + at.ToString("F1"));
+                if (R.hud.pins[i].name == "الأهرامات" && st == "leaving")
+                {
+                    Snap("unity_taxi_pyramids", at + new Vector3(3f, 2.6f, -7f), new Vector3(-150f, 10f, 256f));
+                    // the taxi goes back to the road, not on into Khufu
+                    float maxZ = -1e9f;
+                    for (int k = 0; k < 300 && R.taxiCar != null; k++) { R.TaxiStepForShot(DT); if (R.taxiCar != null) maxZ = Mathf.Max(maxZ, R.taxiCar.transform.position.z); }
+                    Log("taxi at the pyramids: he got out at " + at.ToString("F1") + ", the taxi went no further north than z " + maxZ.ToString("F0"));
+                    if (maxZ > 226f) Bug("taxi left the pyramids into Khufu, reached z " + maxZ.ToString("F0"));
+                }
+                if (st != "leaving" || off > 55f) { }
                 else Log("taxi to " + R.hud.pins[i].name + ": came in " + came.ToString("F0") + " s, ride " + t.ToString("F0") + " s, dropped " + off.ToString("F0") + " m from the pin, he is on foot=" + (R.player.mode == "foot"));
                 CleanTaxi();
             }

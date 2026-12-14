@@ -1104,6 +1104,11 @@ namespace Elosta
             if (taxiCar == null) return;
             Vector3 to = PinPos(taxiDest);
             taxiPath = TaxiNav.Route(taxiCar.transform.position, to, taxiCar.transform.position.y);
+            // the pyramids stand back from the link road: the driver turns off onto the sand and
+            // sets him down at the foot of Khufu, not on the road 40 m below it
+            Vector3 sand;
+            if (TaxiOffRoad(taxiDestName, out sand))
+                taxiPath.Add(new Vector3(sand.x, taxiCar.transform.position.y, sand.z));
             taxiPI = 1;
             taxiV = 0f;
             taxiFareM = 0f;
@@ -1113,6 +1118,14 @@ namespace Elosta
             int m = Mathf.RoundToInt(TaxiNav.Length(taxiPath));
             Toast("على " + taxiDestName + "، المشوار " + Hud.ArNum(m) + " متر. اضغط تفاعل لو عاوز تنزل قبلها");
             Debug.Log("TAXI ride to " + taxiDestName + " " + m + " m, " + taxiPath.Count + " pts");
+        }
+
+        // a landmark that stands off the road: where on the sand the taxi stops for it
+        public static bool TaxiOffRoad(string pin, out Vector3 at)
+        {
+            if (pin == "الأهرامات") { at = new Vector3(-150f, 0f, 222f); return true; }
+            at = Vector3.zero;
+            return false;
         }
 
         // the driver drives; the player only rides. The camera follows as it does when he drives.
@@ -1160,7 +1173,19 @@ namespace Elosta
                 taxiPath = new System.Collections.Generic.List<Vector3>();
                 Vector3 f = c.transform.forward; f.y = 0f; f.Normalize();
                 taxiPath.Add(c.transform.position);
-                taxiPath.Add(c.transform.position + f * 60f);
+                if (TaxiNav.DistToRoad(c.transform.position) > 6f)
+                {
+                    // set down on the sand: back to the road first, then away along it, not on
+                    // into the pyramid ahead
+                    int e; float tt; Vector2 ra;
+                    TaxiNav.Project(c.transform.position, out e, out tt, out ra);
+                    Vector2 along = (TaxiNav.N[TaxiNav.E[e, 1]] - TaxiNav.N[TaxiNav.E[e, 0]]).normalized;
+                    float y = c.transform.position.y;
+                    Vector3 rp = new Vector3(ra.x, y, ra.y);
+                    taxiPath.Add(rp);
+                    taxiPath.Add(rp + new Vector3(along.x, 0f, along.y) * 60f);
+                }
+                else taxiPath.Add(c.transform.position + f * 60f);
                 taxiPI = 1;
                 taxiLeaveT = 0f;
                 taxiState = "leaving";

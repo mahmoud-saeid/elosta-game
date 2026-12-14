@@ -928,6 +928,7 @@ namespace Elosta
                 bc.hp = 100f;
             }
             var h = go.AddComponent<Hostile>();
+            if (root != null && root.player != null) { TrailAdd(root.player.transform.position); h.trailI = trail.Count - 1; }
             h.role = role;
             h.spd = spd;
             h.missions = this;
@@ -935,18 +936,65 @@ namespace Elosta
             return h;
         }
 
-        // _hostile_step in missions.gd. His chasers follow the player's own trail to stay on
-        // the road; the streets here are straight, so they steer straight at the player with
-        // the same road clamps and the same ram timing.
+        // His chasers drive on the roads: they follow the trail his own car leaves (a point every
+        // 2.5 m), and only head straight at him once nothing stands between them. Steering
+        // straight at him took them through the houses at every corner of the corniche run.
+        readonly List<Vector3> trail = new List<Vector3>();
+        readonly RaycastHit[] chaseHits = new RaycastHit[16];
+        readonly Collider[] chaseOver = new Collider[16];
+        public int testChaserWallFrames;   // play-test: frames a chaser stood inside a building
+        public int testChaserFrames;
+        public int TestRejoins { get { int n = 0; foreach (var h in hostiles) if (h != null) n += h.rejoins; return n; } }
+
+        void TrailAdd(Vector3 pp)
+        {
+            pp.y = 0f;
+            if (trail.Count > 0 && (pp - trail[trail.Count - 1]).sqrMagnitude < 6.25f) return;
+            trail.Add(pp);
+            if (trail.Count > 800)
+            {
+                trail.RemoveAt(0);
+                foreach (var h in hostiles) if (h != null) h.trailI = Mathf.Max(0, h.trailI - 1);
+            }
+        }
+
+        static bool IsBuilding(Collider c)
+        {
+            if (c == null || !(c is BoxCollider || c is MeshCollider) || !c.name.StartsWith("col")) return false;
+            if (c.GetComponentInParent<Car>() != null || c.GetComponentInParent<Hostile>() != null) return false;
+            return true;
+        }
+
+        // no building between a and b (cars and people do not count)
+        bool RoadClear(Vector3 a, Vector3 b)
+        {
+            Vector3 d = b - a; d.y = 0f;
+            float len = d.magnitude;
+            if (len < 0.2f) return true;
+            Vector3 o = new Vector3(a.x, 1.2f, a.z);
+            int n = Physics.SphereCastNonAlloc(o, 0.9f, d / len, chaseHits, len, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (IsBuilding(chaseHits[i].collider)) return false;
+            return true;
+        }
+
+        bool InBuilding(Vector3 at)
+        {
+            int n = Physics.OverlapSphereNonAlloc(new Vector3(at.x, 1.5f, at.z), 0.8f, chaseOver, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (IsBuilding(chaseOver[i])) return true;
+            return false;
+        }
+
         void StepHostiles(float dt)
         {
             Vector3 pp = root.player.transform.position;
+            TrailAdd(pp);
             for (int i = hostiles.Count - 1; i >= 0; i--)
             {
                 var h = hostiles[i];
                 if (h == null) { hostiles.RemoveAt(i); continue; }
                 if (h.role != "chase") continue;
-                Vector3 toP = pp - h.transform.position; toP.y = 0f;
+                Vector3 hp0 = h.transform.position;
+                Vector3 toP = pp - hp0; toP.y = 0f;
                 float dl = toP.magnitude;
                 if (h.stunT > 0f) h.stunT -= dt;
                 else if (dl > 0.5f)
@@ -955,16 +1003,76 @@ namespace Elosta
                     // chaser that kept its own pace caught him every time once he was hit
                     float hs = h.spd;
                     if (root.driveCar != null) hs = Mathf.Min(hs, 0.85f * root.CarVmax(root.driveCar));
-                    h.transform.position += toP.normalized * hs * dt;
-                    Vector3 p = h.transform.position;
-                    float gz = -p.z;
-                    float gx = p.x;
-                    if (gz > -70f) gx = Mathf.Clamp(gx, -5.4f, 5.4f);
-                    else if (gz < -92f && gz > -140f) gx = Mathf.Clamp(gx, -7f, 7f);
-                    h.transform.position = new Vector3(gx, p.y, p.z);
-                    h.transform.rotation = Quaternion.Euler(0f,
-                        Mathf.LerpAngle(h.transform.eulerAngles.y, Mathf.Atan2(toP.x, toP.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 5f)), 0f);
+                    Vector3 goal = pp;
+                    bool onTrail = false;
+                    h.lookT -= dt;
+                    if (h.lookT <= 0f)
+                    {
+                        h.lookT = 0.15f;
+                        h.direct = dl < 30f && RoadClear(hp0, pp);
+                        if (!h.direct && trail.Count > 0)
+                        {
+                            h.trailI = Mathf.Clamp(h.trailI, 0, trail.Count - 1);
+                            // the furthest point of his trail it can see from here, a few ahead
+                            for (int k = Mathf.Min(trail.Count - 1, h.trailI + 10); k > h.trailI; k--)
+                            {
+                                Vector3 tk = trail[k] - hp0; tk.y = 0f;
+                                if (tk.sqrMagnitude < 900f && RoadClear(hp0, trail[k])) { h.trailI = k; break; }
+                            }
+                        }
+                    }
+                    if (!h.direct && trail.Count > 0)
+                    {
+                        h.trailI = Mathf.Clamp(h.trailI, 0, trail.Count - 1);
+                        Vector3 t0 = trail[h.trailI] - hp0; t0.y = 0f;
+                        if (t0.sqrMagnitude < 4f && h.trailI < trail.Count - 1) h.trailI++;
+                        goal = trail[h.trailI];
+                        onTrail = true;
+                    }
+                    else if (h.direct) h.trailI = trail.Count - 1;
+                    Vector3 dir = goal - hp0; dir.y = 0f;
+                    if (dir.sqrMagnitude > 0.0001f)
+                    {
+                        dir.Normalize();
+                        h.transform.position += dir * hs * dt;
+                        Vector3 p = h.transform.position;
+                        if (!onTrail)
+                        {
+                            float gz = -p.z;
+                            float gx = p.x;
+                            if (gz > -70f) gx = Mathf.Clamp(gx, -5.4f, 5.4f);
+                            else if (gz < -92f && gz > -140f) gx = Mathf.Clamp(gx, -7f, 7f);
+                            p = new Vector3(gx, p.y, p.z);
+                        }
+                        // never into a house: slide along the wall, or stay put
+                        if (InBuilding(p))
+                        {
+                            Vector3 px = new Vector3(p.x, p.y, hp0.z), pz = new Vector3(hp0.x, p.y, p.z);
+                            p = !InBuilding(px) ? px : (!InBuilding(pz) ? pz : hp0);
+                        }
+                        // boxed in with nothing of his trail in sight: it comes back onto his
+                        // trail some way behind him, out of the way, as a car turning in after him
+                        Vector3 moved = p - hp0; moved.y = 0f;
+                        if (moved.magnitude < 0.25f * hs * dt) h.stuckT += dt; else h.stuckT = 0f;
+                        if (h.stuckT > 1.5f && trail.Count > 1)
+                        {
+                            h.stuckT = 0f;
+                            int k = trail.Count - 1;
+                            float back = 0f;
+                            while (k > 0 && back < 32f) { back += Vector3.Distance(trail[k], trail[k - 1]); k--; }
+                            p = new Vector3(trail[k].x, hp0.y, trail[k].z);
+                            h.trailI = k;
+                            h.lookT = 0f;
+                            h.rejoins++;
+                            Debug.Log("MISSION chaser rejoined his trail " + back.ToString("F0") + " m behind him");
+                        }
+                        h.transform.position = p;
+                        h.transform.rotation = Quaternion.Euler(0f,
+                            Mathf.LerpAngle(h.transform.eulerAngles.y, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 5f)), 0f);
+                    }
                 }
+                testChaserFrames++;
+                if (InBuilding(h.transform.position)) testChaserWallFrames++;
                 if (root.driveCar != null && dl < 4.6f)
                 {
                     h.ramT -= dt;
@@ -2107,6 +2215,7 @@ namespace Elosta
             if (m2car != null) { Kill(m2car.gameObject); m2car = null; }
             foreach (var h in hostiles) if (h != null) Kill(h.gameObject);
             hostiles.Clear();
+            trail.Clear();
             shipments = 0;
             if (m3car != null) { Kill(m3car.gameObject); m3car = null; }
             if (thief != null) { Kill(thief); thief = null; }
@@ -2148,6 +2257,11 @@ namespace Elosta
         public float spd = 15f;
         public float ramT;
         public float stunT;   // after a ram it sits a moment before it comes on again
+        public int trailI;    // the point of the player's trail it drives to
+        public float lookT;
+        public bool direct;   // he is in clear view: straight at him
+        public float stuckT;
+        public int rejoins;
         public MissionSystem missions;
     }
 }
