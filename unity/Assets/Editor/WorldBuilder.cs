@@ -436,7 +436,7 @@ public static class WorldBuilder
             for (int k = 0; k < world.nodes.Length; k++)
             {
                 var r = world.nodes[k];
-                if (r.kind == "mesh" && r.mesh == "plane" && r.size != null && r.size.Length >= 2 && r.size[0] >= 10f && r.size[1] >= 10f
+                if (r.kind == "mesh" && r.mesh == "plane" && r.size != null && r.size.Length >= 2 && r.size[0] >= 6f && r.size[1] >= 6f
                     && r.mat != null && !string.IsNullOrEmpty(r.mat.tex) && r.mat.tex.Contains("gen_4019122037") && r.xf != null)
                     ids.Add(k);
             }
