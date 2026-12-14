@@ -329,8 +329,8 @@ namespace Elosta
                     // a chaser on the road behind him: from just behind and above it, looking at him
                     Vector3 ch;
                     float cd = M.TestNearestChaser(out ch);
-                    bool last = Vector3.Distance(M.target, new Vector3(0f, 0f, 116f)) < 1f;
-                    if (cd < 45f || last)
+                    bool lastPin = Vector3.Distance(M.target, new Vector3(0f, 0f, 116f)) < 1f;
+                    if (cd < 45f || lastPin)
                     {
                         sawChase = true;
                         Vector3 pp = R.player.transform.position;
