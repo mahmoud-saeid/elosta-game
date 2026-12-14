@@ -173,6 +173,12 @@ the project for fully cleared.
 
 ## Regenerating the icon
 
+Since 14 Dec 2026 the launcher icon is the owner's own picture, `tools/icon_src/cairo_sunset_hero.png`
+(it arrives with rounded corners and near-black outside them). `python3 tools/user_icon.py [preview_dir]`
+fills the corners for the adaptive layers, makes them see-through for the legacy icon, cuts the round
+icon, and writes the four files in `unity/Assets/Icons/`. To change the icon, replace that picture and
+run it again. The older generator below is kept only for history.
+
 The icon is generated, not hand-drawn. The generator is now inside the project at
 `tools/mkicon.py` (Python 3 with Pillow and raqm for Arabic shaping). Run it from anywhere; it
 writes `icon.png`, `icon_fg.png`, `icon_bg.png` and the preview PNGs. Keep the title on two lines:

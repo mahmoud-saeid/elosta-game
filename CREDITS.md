@@ -1,9 +1,10 @@
-# جاتا6 المصرية (Gata 6 Egyptian) - Credits and licences (prototype)
+# جاتا بالمصري (Gata bel Masry) - Credits and licences (prototype)
 
-The game was renamed by the project owner from "الأسطى / El Osta" to "جاتا6 المصرية". The new name is the one used in the app label, the launcher icon and the title screen.
+The game was renamed by the project owner from "الأسطى / El Osta" to "جاتا6 المصرية", and on 14 Dec 2026 to "جاتا بالمصري". The name is used in the app label under the launcher icon, the title screen and the phone's About screen.
 - Hero character "James" and animations (Idle, Walk, Run, Punch, Kick): Mixamo / Adobe. Free with an Adobe ID, royalty-free, commercial use allowed in games. The raw files must not be redistributed standalone.
 - Pedestrian characters: Mixamo (Remy, Kate, Megan, Alex) plus their animations. Same Mixamo terms as above.
-- Launcher icon (icon.png) and the title-screen wordmark: drawn for this project by a small Python/Pillow script (gradient sky, Cairo skyline silhouette, Cairo Tower, Arabic wordmark in Noto Kufi Bold). No third-party artwork. Released with the rest of the project under CC BY-SA 4.0.
+- Launcher icon picture (tools/icon_src/cairo_sunset_hero.png, a young man with a Cairo taxi, the Cairo Tower and the pyramids at sunset): made and supplied by the project owner, Mahmoud Saeid, on 14 Dec 2026, from an image prompt written for him in this project; the image tool he used is not recorded here. It contains no GTA artwork and no logos. Owner: Mahmoud Saeid. The Android icon files made from it by tools/user_icon.py (no other artwork added): unity/Assets/Icons/icon_1024.png, icon_round.png, adaptive_fg.png, adaptive_bg.png. They replace the earlier generated skyline icon (tools/mkicon.py, tools/icon.py), which is no longer used.
+- Title-screen wordmark: drawn for this project by a small Python/Pillow script (Arabic wordmark in Noto Kufi Bold). No third-party artwork. Released with the rest of the project under CC BY-SA 4.0.
 - Font: Noto Kufi Arabic (SIL Open Font Licence 1.1), Google / Noto Project.
 - Streets, buildings, signs and textures: generated in code for this project.
 - Engine: Godot 4.4 (MIT).
