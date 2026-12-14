@@ -102,9 +102,16 @@ namespace Elosta
         static AnimationClip Clip(Animator an, string want)
         {
             if (an == null || an.runtimeAnimatorController == null) return null;
+            AnimationClip loose = null;
             foreach (var c in an.runtimeAnimatorController.animationClips)
-                if (c != null && c.name.ToLowerInvariant().Contains(want)) return c;
-            return null;
+            {
+                if (c == null) continue;
+                string nm = c.name.ToLowerInvariant();
+                if (nm == want) return c;
+                // "Sit_Idle" is the seat in a car, not standing still
+                if (loose == null && nm.Contains(want) && !nm.Contains("sit")) loose = c;
+            }
+            return loose;
         }
         // the sole's height over the ground across a clip (lowest of four moments, then the
         // average of those): below zero means the feet are in the ground
@@ -139,6 +146,7 @@ namespace Elosta
                 string where = Mathf.Abs(spot.x) > 6f ? "pavement" : "road";
                 if (float.IsNaN(ground)) { Bug("feet: no ground under the player on the " + where); continue; }
                 Log("feet: player on the " + where + " stands at y " + at.y.ToString("F3") + ", ground " + ground.ToString("F3"));
+                if (where == "pavement" && ground < 0.1f) Bug("feet: the pavement has nothing to stand on at its own height (ground read " + ground.ToString("F2") + " m), so he stands inside the kerb");
                 if (at.y < ground - 0.03f) Bug("feet: the player stands " + (ground - at.y).ToString("F2") + " m inside the " + where);
                 if (model != null)
                 {
@@ -208,7 +216,7 @@ namespace Elosta
                 if (c != null) c.SampleAnimation(an.gameObject, c.length * 0.25f);
             }
             Physics.SyncTransforms();
-            Snap("unity_feet_pavement", new Vector3(-4.6f, 0.75f, 18.4f), new Vector3(-7.5f, 0.55f, 20.8f));
+            Snap("unity_feet_pavement", new Vector3(-3.9f, 1.25f, 17.2f), new Vector3(-7.5f, 0.45f, 20.8f));
             if (shown != null) shown.transform.position = shownWas;
             if (model != null) model.localPosition = keepModel;
             Reset();

@@ -363,7 +363,7 @@ public static class WorldBuilder
         var json = File.ReadAllText("Assets/world.json.txt");
         var world = JsonUtility.FromJson<World>(json);
         var root = new GameObject("Street");
-        int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0, nlskip = 0;
+        int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0, nlskip = 0; int nKerb = 0;
         // his street tree is a bark cylinder with three foliage spheres round it, and every tree
         // sits on a 2.6 m trunk at x = +/-6.6. The parts are dropped and a real tree is planted
         // on the same foot after the node loop.
@@ -507,6 +507,23 @@ public static class WorldBuilder
                 }
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GetMat(n.mat, hint);
                 nm++;
+                // The pavement was only a picture: the one ground box under the street has its top at
+                // the road, so the player and the walkers stood 16 cm down inside the kerb. A raised
+                // slab at ground level gets a collider of its own to stand on. It is named "kerb", not
+                // "col", so the car, camera and chaser wall tests (which only count "col") pass over it.
+                if (hint == "pave")
+                {
+                    float sy = n.size[1] * n.xf.s[1];
+                    float top = n.xf.p[1] + sy * 0.5f, bottom = n.xf.p[1] - sy * 0.5f;
+                    if (bottom < 0.12f && top > 0.05f && top < 0.45f)
+                    {
+                        var kg = new GameObject("kerb" + nKerb);
+                        kg.transform.SetParent(go.transform, false);
+                        var kb = kg.AddComponent<BoxCollider>();
+                        kb.center = mesh.bounds.center; kb.size = mesh.bounds.size;
+                        nKerb++;
+                    }
+                }
                 // His pyramids carry a square box collider 10 % wider than the base radius, which is
                 // well inside the real foot of a four-sided cone turned 45 degrees: you walked a few
                 // metres into every face. The pyramid's own shape is its collider now.
@@ -580,7 +597,7 @@ public static class WorldBuilder
         Debug.Log("WORLD facades=" + nFacade);
         Debug.Log("LANDMARK old nodes dropped=" + nOldLm);
         Landmarks(root.transform);
-        Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
+        Debug.Log("WORLD kerbs=" + nKerb); Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
             + " pedcaps skipped=" + ncaps);
 
         // ---- the city goes on: a ring of blocks round the edge of the map ----
