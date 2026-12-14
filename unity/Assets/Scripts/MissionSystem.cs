@@ -927,6 +927,13 @@ namespace Elosta
                 bc.parked = true;
                 bc.hp = 100f;
             }
+            // a car never starts inside a house: in toward the middle of the road until it is clear
+            if (role == "chase")
+            {
+                Vector3 q = go.transform.position;
+                for (int k = 0; k < 16 && InBuilding(q); k++) q.x = Mathf.MoveTowards(q.x, 0f, 1f);
+                go.transform.position = q;
+            }
             var h = go.AddComponent<Hostile>();
             if (root != null && root.player != null) { TrailAdd(root.player.transform.position); h.trailI = trail.Count - 1; }
             h.role = role;
@@ -944,6 +951,19 @@ namespace Elosta
         readonly Collider[] chaseOver = new Collider[16];
         public int testChaserWallFrames;   // play-test: frames a chaser stood inside a building
         public int testChaserFrames;
+        public float TestNearestChaser(out Vector3 at)
+        {
+            at = Vector3.zero;
+            float best = 1e9f;
+            if (root == null || root.player == null) return best;
+            foreach (var h in hostiles)
+            {
+                if (h == null || h.role != "chase") continue;
+                float d = Vector3.Distance(h.transform.position, root.player.transform.position);
+                if (d < best) { best = d; at = h.transform.position; }
+            }
+            return best;
+        }
         public int TestRejoins { get { int n = 0; foreach (var h in hostiles) if (h != null) n += h.rejoins; return n; } }
 
         void TrailAdd(Vector3 pp)
@@ -2050,8 +2070,9 @@ namespace Elosta
             root.EnterCar(m5car);
             timer = Mathf.Max(cpTimer, 45f);
             int nChase = 2 + missionIdx / 2;
+            // two lanes of the street, one behind the other: four abreast put the last car in a house
             for (int i = 0; i < nChase; i++)
-                HostileCar(new Vector3(-2f + i * 3.5f, 0f, 52f - i * 9f), 0f, "chase", DiffNow.chaserSpd);
+                HostileCar(new Vector3(i % 2 == 0 ? -2.2f : 2.2f, 0f, 52f - i * 8f), 0f, "chase", DiffNow.chaserSpd);
             root.heat = 2f;
             root.stars = 2;
             chaseI = 4;

@@ -324,11 +324,21 @@ namespace Elosta
                     Log("n=4 view cones drawn: " + M.TestCones + " of " + M.GuardCount + " guards");
                     Snap("unity_m4_cones", new Vector3(181f, 13f, 258f), new Vector3(164f, 0f, 268f));
                 }
-                if (i == 4 && !sawChase && ph == "drive" && M.hasTarget && Vector3.Distance(M.target, new Vector3(3f, 0f, 87f)) < 1f)
+                if (i == 4 && !sawChase && ph == "drive" && M.hasTarget && M.target.z > 75f)
                 {
-                    sawChase = true;
-                    Vector3 pp = R.player.transform.position;
-                    Snap("unity_m5_chase", pp + new Vector3(-6f, 26f, -4f), pp + new Vector3(4f, 0f, -2f));
+                    // a chaser on the road behind him: from just behind and above it, looking at him
+                    Vector3 ch;
+                    float cd = M.TestNearestChaser(out ch);
+                    bool last = Vector3.Distance(M.target, new Vector3(0f, 0f, 116f)) < 1f;
+                    if (cd < 45f || last)
+                    {
+                        sawChase = true;
+                        Vector3 pp = R.player.transform.position;
+                        Vector3 back = ch - pp; back.y = 0f;
+                        back = back.sqrMagnitude > 0.01f ? back.normalized : Vector3.back;
+                        Log("n=5 chase frame: nearest chaser " + cd.ToString("F0") + " m behind, at " + ch.ToString("F1"));
+                        Snap("unity_m5_chase", ch + back * 9f + new Vector3(0f, 5.5f, 0f), Vector3.Lerp(ch, pp, 0.5f) + new Vector3(0f, 1f, 0f));
+                    }
                 }
                 if (M.state == "choice") { M.Choose(1); break; }
                 Act(i, ph);

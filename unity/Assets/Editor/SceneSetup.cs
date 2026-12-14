@@ -1725,6 +1725,9 @@ namespace Elosta
                         // the earlier frames leave their own prompt and stars on the HUD
                         hud.st.prompt = "";
                         hud.st.stars = 0;
+                        // the taxi frame came out black: the boot fade was still drawn over it
+                        hud.st.menu_black = 0f;
+                        hud.st.title_on = false;
                         rigT.position = cp;
                         rigT.LookAt(lk);
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/" + n + ".png", 1280, 720);
