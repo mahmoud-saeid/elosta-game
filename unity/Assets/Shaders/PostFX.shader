@@ -107,25 +107,30 @@ Shader "Game/PostFX"
                 float3 c = tex2D(_MainTex, i.uv).rgb;
                 c += tex2D(_BloomTex, i.uv).rgb * _Bloom;
 
-                // ambient occlusion from the depth buffer: a neighbour that sits closer than this
-                // pixel is geometry in front of it, so this pixel is in a corner
+                // ambient occlusion from the depth buffer, a crease test on opposite pairs.
+                // The old test darkened a pixel whenever one neighbour was closer, so on the open
+                // road (where the pixel below is always nearer) and under every car and kerb it laid
+                // a shifted dark copy of the next object 1 m away, stepped row by row as the radius
+                // shrank with distance: the stripes across the asphalt. On a flat surface 1/depth is
+                // a straight line across the screen, so two opposite neighbours average to this
+                // pixel; only a real inside corner (both sides nearer) counts now, and a neighbour
+                // more than 1.5 m in front (a car over the road) counts for nothing.
                 if (_AoStrength > 0.0)
                 {
                     float d = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv));
                     float occ = 0.0;
                     float2 px = _AoRadius / max(d, 0.5) * float2(0.5625, 1.0);
-                    float2 offs[6] = {
-                        float2( 1.0,  0.0), float2(-1.0,  0.0),
-                        float2( 0.0,  1.0), float2( 0.0, -1.0),
-                        float2( 0.7,  0.7), float2(-0.7, -0.7)
-                    };
+                    float2 offs[3] = { float2(1.0, 0.0), float2(0.0, 1.0), float2(0.7, 0.7) };
                     [unroll]
-                    for (int k = 0; k < 6; k++)
+                    for (int k = 0; k < 3; k++)
                     {
-                        float dn = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv + offs[k] * px));
-                        occ += saturate((d - dn) / (0.25 * d));
+                        float d1 = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv + offs[k] * px));
+                        float d2 = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv - offs[k] * px));
+                        float crease = d * (1.0 / d1 + 1.0 / d2) - 2.0;
+                        float nearOk = step(d - min(d1, d2), 1.5);
+                        occ += saturate(crease * 6.0) * nearOk;
                     }
-                    c *= saturate(1.0 - (occ / 6.0) * _AoStrength);
+                    c *= saturate(1.0 - (occ / 3.0) * _AoStrength);
                 }
 
                 c *= _Exposure;
