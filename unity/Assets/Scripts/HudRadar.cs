@@ -23,7 +23,7 @@ public partial class Hud
     Vector3 routeGoal;
     bool routeOn;
     public int RouteCount { get { return routeOn ? route.Count : 0; } }
-    public float RouteLength { get { return routeOn ? TaxiNav.Length(route) : 0f; } }
+    public float RouteLength { get { return routeOn ? Elosta.TaxiNav.Length(route) : 0f; } }
 
     public void UpdateRoute(Vector3 from, bool force)
     {
@@ -37,7 +37,7 @@ public partial class Hud
         routeGoal = goal;
         route.Clear();
         route.Add(new Vector3(from.x, 0f, from.z));
-        var mid = TaxiNav.Route(from, goal, 0f);
+        var mid = Elosta.TaxiNav.Route(from, goal, 0f);
         // the road route starts at the road nearest him; skip its first point if it is behind him
         route.AddRange(mid);
         route.Add(new Vector3(goal.x, 0f, goal.z));
