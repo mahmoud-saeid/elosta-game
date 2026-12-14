@@ -94,8 +94,11 @@ public partial class Hud
         // the band: clear on the left where the street (or the key art) shows, dark behind the
         // menu on the right; a few wide steps of a smooth ramp, so the dark comes in along a curve
         bool art = MenuArtOn;
-        float bandX = s.x * (art ? 0.44f : 0.30f);
-        float bandMax = art ? 0.82f : 0.86f;
+        // on the key art the main page keeps his face clear; the mission list and the settings
+        // are wider, so their dark starts further left and goes deeper
+        bool subPage = m.menu_page == "missions" || m.menu_page == "settings";
+        float bandX = s.x * (art ? (subPage ? 0.24f : 0.44f) : 0.30f);
+        float bandMax = art ? (subPage ? 0.92f : 0.88f) : 0.86f;
         float[] at = { 0f, 0.25f, 0.5f, 0.75f, 1f };
         for (int i = 0; i < at.Length - 1; i++)
         {
