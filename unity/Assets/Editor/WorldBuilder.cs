@@ -425,6 +425,50 @@ public static class WorldBuilder
             Debug.Log("KIT blocks=" + kitBlocks + " old nodes dropped=" + kitSkip.Count);
         }
 
+        // His road strips and junction pads are all planes at the same height (3 cm), and they
+        // overlap at every junction: the corniche strip runs straight across the 48 x 30 pad at the
+        // foot of the avenue, the island roads cross each other, and so on. Two surfaces at the same
+        // depth fight row by row, which drew the stepped light and dark stripes across the road.
+        // Each overlapping plane gets its own level, 1.2 cm apart, biggest at the bottom.
+        var roadLift = new Dictionary<int, float>();
+        {
+            var ids = new List<int>();
+            for (int k = 0; k < world.nodes.Length; k++)
+            {
+                var r = world.nodes[k];
+                if (r.kind == "mesh" && r.mesh == "plane" && r.size != null && r.size.Length >= 2 && r.size[0] >= 10f && r.size[1] >= 10f
+                    && r.mat != null && !string.IsNullOrEmpty(r.mat.tex) && r.mat.tex.Contains("gen_4019122037") && r.xf != null)
+                    ids.Add(k);
+            }
+            System.Func<int, Rect> foot = k =>
+            {
+                var r = world.nodes[k];
+                float w = r.size[0] * r.xf.s[0], d = r.size[1] * r.xf.s[2];
+                if (r.xf.q != null && r.xf.q.Length >= 4 && Mathf.Abs(r.xf.q[1]) > 0.3f) { float t = w; w = d; d = t; }
+                return new Rect(r.xf.p[0] - w * 0.5f, -r.xf.p[2] - d * 0.5f, w, d);
+            };
+            ids.Sort((a, b) => (foot(b).width * foot(b).height).CompareTo(foot(a).width * foot(a).height));
+            var level = new Dictionary<int, int>();
+            int maxLv = 0;
+            foreach (int k in ids)
+            {
+                var fk = foot(k);
+                var used = new HashSet<int>();
+                foreach (var kv in level)
+                {
+                    if (Mathf.Abs(world.nodes[kv.Key].xf.p[1] - world.nodes[k].xf.p[1]) > 0.005f) continue;
+                    var fo = foot(kv.Key);
+                    float ox = Mathf.Min(fk.xMax, fo.xMax) - Mathf.Max(fk.xMin, fo.xMin);
+                    float oz = Mathf.Min(fk.yMax, fo.yMax) - Mathf.Max(fk.yMin, fo.yMin);
+                    if (ox > 0.05f && oz > 0.05f) used.Add(kv.Value);
+                }
+                int lv = 0; while (used.Contains(lv)) lv++;
+                level[k] = lv; maxLv = Mathf.Max(maxLv, lv);
+                if (lv > 0) roadLift[k] = lv * 0.012f;
+            }
+            Debug.Log("WORLD road planes=" + ids.Count + " lifted=" + roadLift.Count + " levels=" + (maxLv + 1));
+        }
+
         int ni = -1;
         int nOldLm = 0;
         foreach (var n in world.nodes)
@@ -465,6 +509,8 @@ public static class WorldBuilder
                 // top of it. This is a guess at the missing roads outside the street, not a measurement.
                 if (n.mesh == "plane" && n.size != null && n.size.Length >= 2 && n.size[0] * n.size[1] > 20000f)
                     go.transform.position += new Vector3(0f, -0.06f, 0f);
+                if (roadLift.TryGetValue(ni, out float lift))
+                    go.transform.position += new Vector3(0f, lift, 0f);
                 go.transform.rotation = Q(n.xf.q);
                 Vector3 s = new Vector3(n.xf.s[0], n.xf.s[1], n.xf.s[2]);
                 Mesh mesh = null; Vector3 extra = Vector3.one;
