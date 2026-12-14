@@ -173,6 +173,11 @@ the project for fully cleared.
 
 ## Regenerating the icon
 
+The front menu (14 Dec 2026) shows the owner's picture full screen behind it and a drawn logo at the
+top of the menu column (`HudMenuArt.cs`, two quads on the UI layer: the art before the glyph mesh,
+render queue 3999, the logo after it, 4001). Only the front menu shows the art; the pause menu keeps
+the game behind it. `python3 tools/menu_art.py` rebuilds both pictures in `Resources/Menu/`.
+
 Since 14 Dec 2026 the launcher icon is the owner's own picture, `tools/icon_src/cairo_sunset_hero.png`
 (it arrives with rounded corners and near-black outside them). `python3 tools/user_icon.py [preview_dir]`
 fills the corners for the adaptive layers, makes them see-through for the legacy icon, cuts the round

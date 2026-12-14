@@ -743,7 +743,8 @@ namespace Elosta
             ct.position = new Vector3(x, y, z);
             ct.LookAt(new Vector3(x * 0.35f - 1.2f * Mathf.Sin(flyT * 0.05f), 1.7f, z + 20f));
             float edge = Mathf.Min(u, 1f - u) * cyc;
-            st.menu_black = Mathf.Max(bootBlack, 1f - Mathf.Clamp01(edge / 0.9f));
+            // the street's loop dips to black; behind the key art it is not seen, so only the boot fade
+            st.menu_black = hud.MenuArtOn ? bootBlack : Mathf.Max(bootBlack, 1f - Mathf.Clamp01(edge / 0.9f));
         }
 
         // _map_pins in main.gd: the six hub pins, then his four landmarks

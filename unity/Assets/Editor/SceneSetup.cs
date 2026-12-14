@@ -1559,6 +1559,15 @@ namespace Elosta
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_m.png", 1280, 720);
                         hs.menu_page = "settings";
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_s.png", 1280, 720);
+                        hs.menu_page = "main";
+                        // the same front page on a long phone (20:9) and on a tablet (4:3)
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_w.png", 1600, 720);
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_t.png", 960, 720);
+                        // paused over the game: no key art, the street shows
+                        hs.menu_paused = true;
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_p.png", 1280, 720);
+                        hs.menu_paused = false;
+                        Debug.Log("SETUP menu art " + hud.MenuArtOn);
                         hs.menu_page = "main"; hs.title_on = tOn;
                         Debug.Log("SETUP menu frames");
                     }

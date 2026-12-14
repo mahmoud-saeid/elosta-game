@@ -3,3 +3,4 @@
 *.aab
 export/
 build/
+__pycache__/

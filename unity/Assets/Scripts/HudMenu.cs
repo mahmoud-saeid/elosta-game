@@ -62,7 +62,7 @@ public partial class Hud
         }
         // main page
         {
-            float w = 420f, x = right - w, y = 262f, h = 72f, gap = 14f;
+            float w = 420f, x = right - w, y = 276f, h = 72f, gap = 14f;
             string cont = m.menu_paused ? "كمّل اللعب" : (m.menu_has_save ? "كمّل" : "ابدأ القصة");
             string csub = m.menu_paused ? "رجوع للعبة من مكانك" : (m.menu_has_save ? m.menu_save_line : "أول يوم في الحارة");
             L.Add(new MItem { key = "continue", label = cont, sub = csub, r = new Rect(x, y, w, h), style = 1, delay = 0f });
@@ -91,15 +91,24 @@ public partial class Hud
         float t = m.menu_t;
         float fadeIn = EaseOut(t / 0.9f);
 
-        // the band: clear on the left where the street shows, dark behind the menu on the right
-        // a few wide steps of a smooth ramp, so the dark comes in along a curve, not a line
-        float bandX = s.x * 0.30f;
+        // the band: clear on the left where the street (or the key art) shows, dark behind the
+        // menu on the right; a few wide steps of a smooth ramp, so the dark comes in along a curve
+        bool art = MenuArtOn;
+        float bandX = s.x * (art ? 0.44f : 0.30f);
+        float bandMax = art ? 0.82f : 0.86f;
         float[] at = { 0f, 0.25f, 0.5f, 0.75f, 1f };
         for (int i = 0; i < at.Length - 1; i++)
         {
             float x0 = bandX + (s.x - bandX) * at[i], x1 = bandX + (s.x - bandX) * at[i + 1];
-            float a0 = Mathf.SmoothStep(0f, 0.86f, at[i]) * fadeIn, a1 = Mathf.SmoothStep(0f, 0.86f, at[i + 1]) * fadeIn;
+            float a0 = Mathf.SmoothStep(0f, bandMax, at[i]) * fadeIn, a1 = Mathf.SmoothStep(0f, bandMax, at[i + 1]) * fadeIn;
             m2.RectH(x0, 0, x1 - x0, s.y, C(0.03f, 0.02f, 0.01f, a0), C(0.03f, 0.02f, 0.01f, a1));
+        }
+        if (art)
+        {
+            // the picture is bright; shade its top and bottom so the bars and the small text sit
+            // on dark, and the eye goes to his face
+            m2.RectV(0, 0, s.x, 150f, C(0f, 0f, 0f, 0.5f * fadeIn), C(0f, 0f, 0f, 0f));
+            m2.RectV(0, s.y * 0.58f, s.x, s.y * 0.42f, C(0f, 0f, 0f, 0f), C(0.02f, 0.01f, 0f, 0.7f * fadeIn));
         }
         // letterbox bars, the film look
         float bar = 38f * fadeIn;
@@ -109,14 +118,24 @@ public partial class Hud
         float right = s.x - MenuMargin;
         float slide = (1f - EaseOut((t - 0.15f) / 0.7f)) * 50f;
         float ta = Mathf.Clamp01((t - 0.15f) / 0.6f);
-        // title
-        string title = "جاتا بالمصري";
-        m2.Text(right - 640f + 3f + slide, 150f + 3f, title, 78, C(0.1f, 0.03f, 0f, 0.7f * ta), 2, 640f);
-        m2.Text(right - 640f + slide, 150f, title, 78, C(1f, 0.82f, 0.32f, ta), 2, 640f);
-        float lw = 320f * EaseOut((t - 0.35f) / 0.6f);
-        m2.Rect(right - lw + slide, 170f, lw, 3f, C(1f, 0.8f, 0.4f, ta));
+        // title: the drawn logo (its own quad, HudMenuArt.cs); the plain text only if it is missing
         string sub = m.menu_page == "missions" ? "المهمات" : (m.menu_page == "settings" ? "الإعدادات" : "حي الباشوات — الجيزة");
-        m2.Text(right - 640f + slide, 212f, sub, 28, C(1f, 1f, 1f, 0.85f * ta), 2, 640f);
+        if (MenuLogoOn)
+        {
+            Rect lr = MenuLogoRect(s);
+            float subY = lr.yMax + 32f;
+            m2.Text(right - 640f + slide + 2f, subY + 2f, sub, 28, C(0f, 0f, 0f, 0.6f * ta), 2, 640f);
+            m2.Text(right - 640f + slide, subY, sub, 28, C(1f, 1f, 1f, 0.9f * ta), 2, 640f);
+        }
+        else
+        {
+            string title = "جاتا بالمصري";
+            m2.Text(right - 640f + 3f + slide, 150f + 3f, title, 78, C(0.1f, 0.03f, 0f, 0.7f * ta), 2, 640f);
+            m2.Text(right - 640f + slide, 150f, title, 78, C(1f, 0.82f, 0.32f, ta), 2, 640f);
+            float lw = 320f * EaseOut((t - 0.35f) / 0.6f);
+            m2.Rect(right - lw + slide, 170f, lw, 3f, C(1f, 0.8f, 0.4f, ta));
+            m2.Text(right - 640f + slide, 212f, sub, 28, C(1f, 1f, 1f, 0.85f * ta), 2, 640f);
+        }
 
         if (m.menu_page == "settings")
         {

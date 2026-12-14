@@ -128,6 +128,7 @@ public partial class Hud : MonoBehaviour
         }
         if (mf != null) mf.sharedMesh = mesh;
         PlacePhoto(uiScale, w, h, s);
+        PlaceMenuArt(uiScale, w, h, s);
     }
 
     static Camera UiCamera()
@@ -178,6 +179,7 @@ public partial class Hud : MonoBehaviour
     {
         if (mr != null) mr.enabled = on;
         if (photoMr != null) photoMr.enabled = on && st.phone_open && st.phone_page == "photo";
+        if (!on) { if (artMr != null) artMr.enabled = false; if (logoMr != null) logoMr.enabled = false; }
     }
 
     void Update() { Rebuild(Screen.width, Screen.height); }
