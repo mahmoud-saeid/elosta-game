@@ -536,7 +536,11 @@ namespace Elosta
             // A 5 cm near plane spends most of the depth buffer on the first metre, and the outer roads
             // lie only 3 to 9 cm over the ground plane, 50 to 200 m away. 15 cm gives three times the
             // depth resolution out there; the follow camera stays 5 m from anything it looks at.
-            if (gameCam != null && gameCam.nearClipPlane < 0.15f) gameCam.nearClipPlane = 0.15f;
+            // 15 cm still striped the road inside every shadow: the shadow pass finds each pixel's
+            // ground point again from the depth buffer, and at 15 to 40 m that was off by more than
+            // the shadow bias, row by row. 25 cm gives it 1.7 times the depth precision and still fits
+            // inside the 25 cm sphere that keeps the follow camera off the walls.
+            if (gameCam != null && gameCam.nearClipPlane < 0.25f) gameCam.nearClipPlane = 0.25f;
             LoadSettings();
         }
 
