@@ -1,0 +1,58 @@
+name: Publish APK release
+
+# Takes the APK that a finished "Build Android APK" run already made and puts it on a
+# GitHub Release as gata-bel-masry.apk, so the game's website can link straight to
+#   https://github.com/mahmoud-saeid/elosta-game/releases/latest/download/gata-bel-masry.apk
+# Nothing is rebuilt here. To publish a newer build, change RUN_ID (and TAG for a new
+# version) and push this branch again.
+
+on:
+  push:
+    branches: [apk-release]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  RUN_ID: "49290860242"          # Build Android APK run for 306188b (new front menu, icon, asphalt fix)
+  SOURCE_SHA: 306188bf81c9a8bc891f51482e97201c2f5aaaeb
+  TAG: v1.0
+  TITLE: "جاتا بالمصري 1.0"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the APK from the build run
+        uses: actions/download-artifact@v4
+        with:
+          name: elosta-apk
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dl
+
+      - name: Check the APK
+        run: |
+          set -euo pipefail
+          ls -l dl
+          APK=$(ls dl/*.apk | head -1)
+          unzip -t "$APK" | tail -1
+          cp "$APK" gata-bel-masry.apk
+          sha256sum gata-bel-masry.apk | tee sha256.txt
+          ls -l gata-bel-masry.apk
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "لعبة «جاتا بالمصري» لأندرويد، نسخة تجريبية." "" "نزّل الملف gata-bel-masry.apk وثبّته على الموبايل." "" "SHA-256: $(cut -d' ' -f1 sha256.txt)" > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" gata-bel-masry.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md --latest
+          else
+            gh release create "$TAG" gata-bel-masry.apk --target "$SOURCE_SHA" --title "$TITLE" --notes-file notes.md --latest
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
