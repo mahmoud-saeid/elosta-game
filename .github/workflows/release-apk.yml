@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           ls -l dl
-          APK=$(ls dl/*.apk | head -1)
+          APK=$(find dl -name "*.apk" | head -1); test -n "$APK"
           unzip -t "$APK" | tail -1
           cp "$APK" gata-bel-masry.apk
           sha256sum gata-bel-masry.apk | tee sha256.txt
