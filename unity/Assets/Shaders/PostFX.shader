@@ -94,6 +94,7 @@ Shader "Game/PostFX"
             float _Saturation;
             float _Contrast;
             float _Warmth;
+            float _Tonemap;
 
             float3 Aces(float3 x)
             {
@@ -134,14 +135,23 @@ Shader "Game/PostFX"
                 }
 
                 c *= _Exposure;
-                c = Aces(c);
+                // the film curve only where there is HDR light to compress; on a 0..1 picture it
+                // lifts the shade into haze
+                if (_Tonemap > 0.5) c = Aces(c);
+                c = saturate(c);
 
-                // warm, slightly filmic: lift the reds, pull the blues, a touch more contrast
+                // the grade, in gamma (as the eye sees it) so contrast pivots on the real middle grey
+                #ifndef UNITY_COLORSPACE_GAMMA
+                c = LinearToGammaSpace(c);
+                #endif
                 c.r += _Warmth * (1.0 - c.r);
                 c.b *= 1.0 - _Warmth * 0.5;
                 float l = dot(c, float3(0.2126, 0.7152, 0.0722));
                 c = lerp(float3(l, l, l), c, _Saturation);
                 c = saturate((c - 0.5) * _Contrast + 0.5);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                c = GammaToLinearSpace(c);
+                #endif
 
                 float2 q = i.uv - 0.5;
                 float v = saturate(1.0 - dot(q, q) * _Vignette * 2.4);

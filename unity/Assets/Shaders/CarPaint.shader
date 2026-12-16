@@ -9,6 +9,12 @@
 // varnish whatever colour lies under it, so now it reflects the street a little face on and
 // strongly at grazing angles on every panel, and the edges catch a soft rim of the sky light,
 // so a dark car keeps its shape at night.
+//
+// 1.1: the street's reflection probe can come up empty (it is rendered once, and never in the
+// editor frames), and then the metallic paint has nothing to reflect and reads as flat grey by day
+// and black by night. So the paint carries its own simple surroundings as a floor under the probe:
+// the sky colour above, the street's colour below, a bright horizon line between them (by night a
+// warm line, the street lamps), the way a car advert's studio strip lights the body.
 Shader "Game/CarPaint"
 {
     Properties
@@ -21,6 +27,7 @@ Shader "Game/CarPaint"
         _TrimGloss ("Trim Gloss", Range(0,1)) = 0.32
         _Coat ("Clear Coat", Range(0,1)) = 0.75
         _Rim ("Night Rim", Range(0,2)) = 0.8
+        _Studio ("Built-in Surroundings", Range(0,2)) = 1.0
     }
     SubShader
     {
@@ -32,7 +39,24 @@ Shader "Game/CarPaint"
         sampler2D _MainTex;
         sampler2D _BumpMap;
         fixed4 _Color;
-        half _PaintMetal, _PaintGloss, _TrimGloss, _Coat, _Rim;
+        half _PaintMetal, _PaintGloss, _TrimGloss, _Coat, _Rim, _Studio;
+        float _GameNight;
+
+        // the simple surroundings: sky above, street below, a bright horizon line between
+        half3 Studio(float3 r)
+        {
+            half up = r.y;
+            half3 sky = lerp(unity_AmbientEquator.rgb, unity_AmbientSky.rgb, saturate(up * 1.6)) * 1.25;
+            half3 gnd = lerp(unity_AmbientEquator.rgb * 0.55, unity_AmbientGround.rgb * 0.35, saturate(-up * 4.0));
+            half3 c = up > 0.0 ? sky : gnd;
+            half line = exp(-((up - 0.10) * (up - 0.10)) * 900.0);
+            half soft = exp(-((up - 0.16) * (up - 0.16)) * 60.0);
+            half3 dayLine = unity_AmbientSky.rgb * 2.2 + 0.25;
+            half3 nightLine = half3(1.0, 0.70, 0.40) * 0.85;
+            half n = saturate(_GameNight);
+            c += line * lerp(dayLine, nightLine, n) + soft * lerp(unity_AmbientSky.rgb * 0.6, nightLine * 0.35, n);
+            return c;
+        }
 
         struct Input
         {
@@ -54,10 +78,19 @@ Shader "Game/CarPaint"
             o.Smoothness = lerp(_TrimGloss, _PaintGloss, paint);
             // a clear coat catches the light at grazing angles whatever the paint underneath
             half fres = pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), 5.0);
-            half3 env = DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0, WorldReflectionVector(IN, o.Normal)), unity_SpecCube0_HDR);
+            float3 rv = WorldReflectionVector(IN, o.Normal);
+            half3 probe = DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0, rv), unity_SpecCube0_HDR);
+            half3 studio = Studio(rv) * _Studio;
+            // what the probe misses, the built-in surroundings fill; where the probe has the street,
+            // it wins and this adds next to nothing
+            half3 missing = max(studio - probe, 0.0);
+            half3 env = probe + missing;
             // dielectric varnish: about 5 % face on, nearly all of it at the edge
-            half coat = (0.05 + 0.95 * fres) * _Coat * paint;
+            half coat = (0.06 + 0.94 * fres) * _Coat * paint;
             o.Emission = env * coat
+                       // the metal flake under the varnish reflects in the paint's own colour; the
+                       // standard lighting already does this from the probe, so only what it misses
+                       + missing * o.Albedo * o.Metallic * 0.85
                        + unity_AmbientSky.rgb * fres * _Rim * paint * 0.6;
             o.Alpha = 1;
         }

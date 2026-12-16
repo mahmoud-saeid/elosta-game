@@ -879,7 +879,9 @@ public static class WorldBuilder
         // The CI frames never ran this chain (an editor frame has no OnRenderImage), so the street
         // he approved is the street without it; on the phone it ran and turned the sky white and
         // the whole frame warm. Off until a frame that includes it has been seen and approved.
-        pf.enabled = false;
+        // 1.1: the chain is fixed (no film curve without HDR, grade in gamma) and the frames now run
+        // it too (RenderShot below), so it is on, pending his approval of those frames.
+        pf.enabled = true;
         camGo.transform.position = P(new float[] { 0, 8, 45 });
         camGo.transform.LookAt(P(new float[] { 0, 2, -20 }));
         // ---- HUD ----
@@ -954,7 +956,18 @@ public static class WorldBuilder
                 + " aa=" + QualitySettings.antiAliasing + " rt=" + w + "x" + h);
         }
         var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+        var post = cam.GetComponent<PostFX>();
+        bool usePost = post != null && post.enabled && post.mat != null;
+        if (usePost) cam.depthTextureMode |= DepthTextureMode.Depth;
         cam.targetTexture = rt; cam.Render();
+        // an editor frame never calls OnRenderImage, so run the post chain here as the phone does
+        if (usePost)
+        {
+            var rt2 = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+            post.Process(rt, rt2);
+            Graphics.Blit(rt2, rt);
+            RenderTexture.ReleaseTemporary(rt2);
+        }
         if (uiCam != null && hud != null)
         {
             hud.Rebuild(w, h);
