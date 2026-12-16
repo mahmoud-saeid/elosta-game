@@ -136,6 +136,38 @@ namespace Elosta
             { "microbus", "modern-microbus" },
             { "tuktuk", "modern-tuktuk" },
         };
+        // 1.1: the hero's body and clothes on Game/Hero (no metal, skin sheen, rim light, solid
+        // so he casts a shadow). The eyelashes stay as they are: his export has them see-through.
+        static void HeroLook(GameObject model)
+        {
+            var sh = Shader.Find("Game/Hero");
+            if (sh == null) { Debug.LogWarning("SETUP hero shader missing"); return; }
+            int n = 0;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var src = mats[i];
+                    if (src == null || src.name.ToLowerInvariant().Contains("eyelash")) continue;
+                    var dst = new Material(sh);
+                    dst.name = src.name + "_hero";
+                    Texture t = null, nt = null;
+                    foreach (var p in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                        if (t == null && src.HasProperty(p)) t = src.GetTexture(p);
+                    foreach (var p in new[] { "normalTexture", "_BumpMap" })
+                        if (nt == null && src.HasProperty(p)) nt = src.GetTexture(p);
+                    dst.SetTexture("_MainTex", t);
+                    if (nt != null) dst.SetTexture("_BumpMap", nt);
+                    mats[i] = dst; n++;
+                }
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                r.receiveShadows = true;
+            }
+            Debug.Log("SETUP hero look mats=" + n);
+        }
+
         public static string CarModel(string kind)
         {
             string f;
@@ -501,6 +533,7 @@ namespace Elosta
                 Debug.Log("SETUP animator " + (animator.runtimeAnimatorController != null ? "ok" : "MISSING"));
 
                 var rends = model.GetComponentsInChildren<Renderer>();
+                HeroLook(model);
                 if (rends.Length > 0)
                 {
                     Bounds b = rends[0].bounds;
@@ -1166,6 +1199,18 @@ namespace Elosta
             }
             DumpShadowMaterials();
             WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
+            // 1.1: the hero up close from the front, to judge his skin, clothes and rim light
+            {
+                var heroT = playerGo.transform;
+                var camT0 = cam.transform.parent != null ? cam.transform.parent : cam.transform;
+                Vector3 keepP = camT0.position; Quaternion keepR = camT0.rotation;
+                Vector3 chest = heroT.position + Vector3.up * 1.25f;
+                camT0.position = chest + heroT.forward * 2.3f + heroT.right * 0.7f + Vector3.up * 0.15f;
+                camT0.LookAt(chest);
+                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_hero.png", 960, 720);
+                camT0.position = keepP; camT0.rotation = keepR;
+                Debug.Log("SETUP hero close frame");
+            }
             ProbeBand(cam);
 
             // One plain cube on the road, casting. If this casts nothing the fault is global, and
