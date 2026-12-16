@@ -13,8 +13,10 @@ namespace Elosta
         // his cycle numbers are Godot numbers, tuned in gamma space. Linear colour plus the ACES
         // tonemap turns the same 0.88 sun into a dark street, so the gain lifts his curve without
         // touching its shape: the arc, the dusk colour and the lamp threshold all still his.
-        public float sunGain = 1.6f;
-        public float ambientGain = 1.35f;
+        // 1.1: more sun and less fill, so the day has real light and shade (his reference shots from
+        // a phone game read as a low sun with clear shadows, ours as an even grey haze).
+        public float sunGain = 1.9f;
+        public float ambientGain = 1.15f;
         // his arc runs nearly along the street, so every shadow fell along the facades and the road
         // got none. Turning the whole arc this far off the axis puts building shadow across the road
         // without changing its shape.
@@ -103,7 +105,8 @@ namespace Elosta
                 var gq = Quaternion.Euler(0f, sy, 0f) * Quaternion.Euler(sx, 0f, 0f);
                 Vector3 gdir = gq * new Vector3(0f, 0f, -1f);
                 sun.transform.rotation = Quaternion.LookRotation(new Vector3(gdir.x, gdir.y, -gdir.z));
-                var cDay = new Color(1f, 0.92f, 0.78f);
+                // a low sun is golden and a high one near white
+                var cDay = Color.Lerp(new Color(1f, 0.80f, 0.58f), new Color(1f, 0.93f, 0.82f), Mathf.Clamp01(elev * 1.6f));
                 var cDusk = new Color(1f, 0.55f, 0.26f);
                 var cNight = new Color(0.55f, 0.66f, 0.92f);
                 sun.color = Color.Lerp(Color.Lerp(cDay, cDusk, dusk), cNight, night);
@@ -135,7 +138,8 @@ namespace Elosta
             // his main.gd 552: lerpf(0.0035, 0.0050, night). The port had less than half of it, and
             // with thin fog the end of the street and the edge of the world were visible where his
             // build hides them in haze.
-            RenderSettings.fogDensity = Mathf.Lerp(0.0035f, 0.0050f, night);
+            // 1.1: the day haze a little thinner, so the street keeps its colour and contrast
+            RenderSettings.fogDensity = Mathf.Lerp(0.0028f, 0.0050f, night);
 
             if (!logged)
             {

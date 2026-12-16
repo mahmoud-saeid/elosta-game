@@ -69,6 +69,11 @@ public static class WorldBuilder
                 rm.SetColor("_MidGrey", new Color(0.55f, 0.55f, 0.57f));
                 rm.SetFloat("_TexKeep", 0.65f);
                 rm.SetFloat("_Glossiness", 0.12f);
+                // the close-up asphalt (tools/asphalt_detail.py): grain, cracks, patches and sheen
+                var det = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/tex/asphalt_detail_orm.png");
+                if (det != null) rm.SetTexture("_DetailTex", det);
+                else rm.SetFloat("_DetailAmt", 0f);
+                Debug.Log("ROAD detail " + (det != null));
                 matCache[key] = rm;
                 return rm;
             }
