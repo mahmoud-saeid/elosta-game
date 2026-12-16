@@ -9,7 +9,8 @@ namespace Elosta
     public class Lightbar : MonoBehaviour
     {
         readonly List<Material> blue = new List<Material>(), red = new List<Material>();
-        Color blueOn = new Color(0.1f, 0.35f, 3.2f), redOn = new Color(3.2f, 0.12f, 0.12f);
+        Color blueOn = new Color(0.1f, 0.35f, 3.2f);
+        Color redOn = new Color(3.2f, 0.12f, 0.12f);
         float t;
 
         void Start()
