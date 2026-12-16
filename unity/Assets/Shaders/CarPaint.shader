@@ -49,12 +49,12 @@ Shader "Game/CarPaint"
             half3 sky = lerp(unity_AmbientEquator.rgb, unity_AmbientSky.rgb, saturate(up * 1.6)) * 0.7;
             half3 gnd = lerp(unity_AmbientEquator.rgb * 0.55, unity_AmbientGround.rgb * 0.35, saturate(-up * 4.0));
             half3 c = up > 0.0 ? sky : gnd;
-            half line = exp(-((up - 0.10) * (up - 0.10)) * 900.0);
+            half hz = exp(-((up - 0.10) * (up - 0.10)) * 900.0);
             half soft = exp(-((up - 0.16) * (up - 0.16)) * 60.0);
             half3 dayLine = unity_AmbientSky.rgb * 0.9 + 0.1;
             half3 nightLine = half3(1.0, 0.70, 0.40) * 0.55;
             half n = saturate(_GameNight);
-            c += line * lerp(dayLine, nightLine, n) + soft * lerp(unity_AmbientSky.rgb * 0.25, nightLine * 0.25, n);
+            c += hz * lerp(dayLine, nightLine, n) + soft * lerp(unity_AmbientSky.rgb * 0.25, nightLine * 0.25, n);
             return c;
         }
 
