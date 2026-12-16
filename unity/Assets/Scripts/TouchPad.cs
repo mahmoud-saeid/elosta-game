@@ -117,6 +117,7 @@ namespace Elosta
                 }
                 if (Input.GetKeyDown(KeyCode.J) && root != null) root.Button("punch");
                 if (Input.GetKeyDown(KeyCode.K) && root != null) root.Button("kick");
+                if (Input.GetKeyDown(KeyCode.H) && root != null) root.Button("horn");
                 if (root != null && root.player != null) root.player.runToggle = Input.GetKey(KeyCode.R);
                 if (Input.GetKeyDown(KeyCode.Space) && hud != null && hud.st.title_on && root != null) root.MenuAction("continue");
                 if (Input.GetKeyDown(KeyCode.Escape) && root != null) root.OpenMenu();

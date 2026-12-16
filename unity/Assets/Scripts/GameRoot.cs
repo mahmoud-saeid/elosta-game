@@ -864,6 +864,7 @@ namespace Elosta
             JobUpdate(Time.deltaTime);
             CombatUpdate(Time.deltaTime);
             float dt = Time.deltaTime;
+            if (hornT > 0f) hornT -= dt;
             // _taxi_ride_talk in main.gd: a second line 25 s into a taxi ride
             if (taxiRide && !taxiLine2 && player != null && player.mode == "car" && driveCar == taxiCar)
             {
@@ -914,6 +915,18 @@ namespace Elosta
             if (st.title_on) MenuUpdate();
         }
 
+        // 1.1: his horn, from any car or the tuk-tuk; the traffic ahead pulls over for it
+        float hornT;
+        public void Honk()
+        {
+            if (player == null || player.mode != "car" || driveCar == null || hornT > 0f) return;
+            hornT = 0.5f;
+            Sfx.Horn(driveCar.transform.position);
+            if (Haptics.On) Haptics.Pulse(30);
+            int n = Car.HornFrom(driveCar.transform.position, driveCar.transform.forward, driveCar);
+            Debug.Log("HORN cars=" + n);
+        }
+
         public void Button(string key)
         {
             if (hud != null && hud.st.title_on) return;
@@ -934,6 +947,7 @@ namespace Elosta
                 case "shisha": if (player != null && player.mode == "seated") Order("shisha"); break;
                 case "stand": StandUp(); break;
                 case "phone": phoneOpen = !phoneOpen; break;
+                case "horn": Honk(); break;
                 case "act":
                     if (player == null) break;
                     if (player.mode == "seated") { StandUp(); break; }

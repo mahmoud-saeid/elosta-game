@@ -1259,6 +1259,24 @@ namespace Elosta
                     rigT.LookAt(carNear.transform.position + new Vector3(0f, 1.0f, -6f));
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_drive.png", 1280, 720);
                     Debug.Log("SETUP drive frame: car " + carNear.name + " speed " + root.carSpeed.ToString("F1"));
+                    // 1.1: the horn. A traffic car put 12 m ahead in his lane has to hear it and pull over.
+                    {
+                        Car ahead = null;
+                        foreach (var oc in Car.All)
+                            if (oc != null && oc != carNear && !oc.parked && !oc.external && !oc.blown && oc.GetComponent<Cop>() == null) { ahead = oc; break; }
+                        if (ahead != null)
+                        {
+                            Vector3 keepP = ahead.transform.position;
+                            Quaternion keepR = ahead.transform.rotation;
+                            ahead.transform.position = carNear.transform.position + carNear.transform.forward * 12f;
+                            root.Honk();
+                            Debug.Log("SETUP horn test ahead=" + ahead.name + " yieldT=" + ahead.yieldT.ToString("F1") + (ahead.yieldT > 0f ? " ok" : " NO YIELD"));
+                            ahead.transform.position = keepP;
+                            ahead.transform.rotation = keepR;
+                            ahead.yieldT = 0f;
+                        }
+                        else Debug.Log("SETUP horn test: no traffic car to try");
+                    }
                     root.ExitCar();
                 }
             }

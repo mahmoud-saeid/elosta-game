@@ -13,6 +13,17 @@ namespace Elosta
         Car car;
         float cur;
         Transform[] wheels;
+        // 1.1: pulled aside by his horn, metres off the lane's middle
+        float off, offTarget, yieldT;
+
+        public void Yield(Vector3 away)
+        {
+            Vector3 dir = b - a; dir.y = 0f;
+            if (dir.sqrMagnitude < 1f) return;
+            Vector3 side = Vector3.Cross(Vector3.up, dir.normalized);
+            offTarget = Vector3.Dot(away, side) < 0f ? -2.4f : 2.4f;
+            yieldT = 4f;
+        }
 
         // the lanes, Godot roads mirrored (z = -gz): corniche along z 84, the desert road along
         // x -196, the pyramids link along z 212; two lanes each, 2.5 m either side of the middle
@@ -44,9 +55,12 @@ namespace Elosta
             float len = dir.magnitude;
             if (len < 1f) return;
             dir /= len;
-            Vector3 p = transform.position;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            if (yieldT > 0f) { yieldT -= dt; if (yieldT <= 0f) offTarget = 0f; }
+            Vector3 p = transform.position - side * off;
             float gap = car.GapAhead(p, dir, 0f, true);
             float want = gap > 18f ? speed : speed * Mathf.Clamp01((gap - 1.5f) / 14f);
+            if (yieldT > 0f) want *= 0.45f;
             cur = Mathf.MoveTowards(cur, want, (want < cur ? 18f : 4f) * dt);
             p += dir * cur * dt;
             // at the end of the lane it comes back in at the start, behind whatever is there
@@ -56,7 +70,8 @@ namespace Elosta
                 if (car.GapAhead(back - dir * 6f, dir, 0f, true) > 10f) p = back;
                 else cur = 0f;
             }
-            transform.position = p;
+            off = Mathf.MoveTowards(off, offTarget, 3f * dt);
+            transform.position = p + side * off;
             transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
             if (wheels != null)
                 foreach (var w in wheels) if (w != null) w.Rotate(cur * dt / 0.33f * Mathf.Rad2Deg, 0f, 0f, Space.Self);

@@ -259,6 +259,7 @@ public partial class Hud : MonoBehaviour
         if (m.mode == "car")
         {
             if (!string.IsNullOrEmpty(m.prompt)) d.Add(new Btn { key = "act", c = new Vector2(s.x - 140, s.y - 150), r = 72 });
+            d.Add(new Btn { key = "horn", c = new Vector2(s.x - 130, s.y - 330), r = 58 });
             return d;
         }
         d.Add(new Btn { key = "punch", c = new Vector2(s.x - 140, s.y - 150), r = 72 });
@@ -408,7 +409,7 @@ public partial class Hud : MonoBehaviour
 
         var labels = new Dictionary<string, string>();
         labels["punch"] = "ضرب"; labels["kick"] = "ركل"; labels["run"] = "جري"; labels["act"] = "تفاعل";
-        labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل"; labels["menu"] = "قايمة";
+        labels["tea"] = "شاي"; labels["shisha"] = "شيشة"; labels["stand"] = "قوم"; labels["phone"] = "موبايل"; labels["menu"] = "قايمة"; labels["horn"] = "كلاكس";
         // at the workshop the same button repairs the car instead of getting out
         if (m.weapon_gun) labels["punch"] = "نار";
         if (m.mode == "car") labels["act"] = (m.prompt != null && m.prompt.StartsWith("صلّح")) ? "صلّح" : "انزل";
@@ -422,6 +423,7 @@ public partial class Hud : MonoBehaviour
             else if (b.key == "act") col = new Color(0.15f, 0.65f, 0.3f, 0.7f);
             else if (b.key == "tea" || b.key == "shisha" || b.key == "stand") col = new Color(0.5f, 0.3f, 0.1f, 0.75f);
             else if (b.key == "menu") col = new Color(0f, 0f, 0f, 0.5f);
+            else if (b.key == "horn") col = new Color(0.95f, 0.68f, 0.08f, 0.65f);
             if (b.key == "run" && m.run_toggle) col = new Color(0.2f, 0.8f, 0.4f, 0.8f);
             m2.Circle(b.c.x, b.c.y, b.r, col);
             m2.Arc(b.c.x, b.c.y, b.r, 3f, C(1, 1, 1, 0.6f), 40);

@@ -75,6 +75,56 @@ namespace Elosta
             }
         }
 
+        // 1.1: his horn. A car ahead of him that hears it pulls over to the side away from his
+        // line and slows for a few seconds, then goes back to its lane.
+        [System.NonSerialized] public float yieldT;
+        float yieldX;
+
+        public static int HornFrom(Vector3 at, Vector3 fwd, Car self)
+        {
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 0.001f) return 0;
+            fwd.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, fwd);
+            int n = 0;
+            for (int i = 0; i < All.Count; i++)
+            {
+                var c = All[i];
+                if (c == null || c == self || c.blown || c.parked || !c.enabled) continue;
+                if (c.GetComponent<Cop>() != null) continue;
+                Vector3 d = c.transform.position - at; d.y = 0f;
+                float ahead = Vector3.Dot(d, fwd);
+                if (ahead < 1f || ahead > 32f) continue;
+                float lat = Vector3.Dot(d, side);
+                if (Mathf.Abs(lat) > 5f) continue;
+                c.Yield(lat, side);
+                n++;
+            }
+            return n;
+        }
+
+        void Yield(float lat, Vector3 side)
+        {
+            float push = lat >= 0f ? 1f : -1f;
+            // dead in his line: to its own kerb
+            if (Mathf.Abs(lat) < 0.4f)
+            {
+                float own = Vector3.Dot(new Vector3(float.IsNaN(laneX) ? transform.position.x : laneX, 0f, 0f), side);
+                push = own < 0f ? -1f : 1f;
+            }
+            yieldT = 4f;
+            if (external)
+            {
+                var rf = GetComponent<RoadFollower>();
+                if (rf != null) rf.Yield(side * push);
+                return;
+            }
+            Vector3 p = transform.position;
+            yieldX = Mathf.Clamp(p.x + side.x * push * 2.6f, -4.6f, 4.6f);
+            passing = false;
+            blockedT = 0f;
+        }
+
         BoxCollider body;
         float laneX = float.NaN, cur, blockedT;
         bool pendingLights;
@@ -140,12 +190,14 @@ namespace Elosta
             Vector3 fwd = new Vector3(0f, 0f, -dir);
             float gap = WalkerAhead() ? 0f : GapAhead(p, fwd, p.x);
             float want = gap > 16f ? speed : speed * Mathf.Clamp01((gap - 1.2f) / 12f);
+            bool yielding = yieldT > 0f;
+            if (yielding) { yieldT -= dt; want *= 0.45f; }
             cur = Mathf.MoveTowards(cur, want, (want < cur ? 16f : 4f) * dt);
             if (cur < 0.4f && gap < 5f) blockedT += dt; else if (!passing) blockedT = 0f;
             float passX = laneX * -0.22f;
             if (!passing && blockedT > 3f && GapAhead(p, fwd, passX) > 9f) passing = true;
             if (passing && Mathf.Abs(p.x - passX) < 0.2f && GapAhead(p - fwd * 8f, fwd, laneX) > 16f) { passing = false; blockedT = 0f; }
-            float nx = Mathf.MoveTowards(p.x, passing ? passX : laneX, 2.2f * dt);
+            float nx = Mathf.MoveTowards(p.x, yielding ? yieldX : (passing ? passX : laneX), (yielding ? 3f : 2.2f) * dt);
             float gz = -p.z + dir * cur * dt;
             if (gz > halfLen - 2f) gz = -halfLen + 2f;
             if (gz < -halfLen + 2f) gz = halfLen - 2f;
