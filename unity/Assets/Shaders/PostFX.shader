@@ -95,6 +95,8 @@ Shader "Game/PostFX"
             float _Contrast;
             float _Warmth;
             float _Tonemap;
+            float4 _SunPos;
+            float4 _SunCol;
 
             float3 Aces(float3 x)
             {
@@ -111,6 +113,24 @@ Shader "Game/PostFX"
                 c = (c >= 0.0 && c < 64.0) ? c : 0.0;
                 bl = (bl >= 0.0 && bl < 64.0) ? bl : 0.0;
                 c += bl * _Bloom;
+
+                // 1.1: glare round the sun, only where the sky is open at its spot
+                if (_SunPos.z > 0.001)
+                {
+                    float2 sp = saturate(_SunPos.xy);
+                    float2 o = float2(0.012, 0.02);
+                    float sky = 0.0;
+                    sky += step(0.985, Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sp)));
+                    sky += step(0.985, Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sp + float2(o.x, 0))));
+                    sky += step(0.985, Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sp - float2(o.x, 0))));
+                    sky += step(0.985, Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sp + float2(0, o.y))));
+                    sky += step(0.985, Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sp - float2(0, o.y))));
+                    sky = 0.25 + 0.75 * (sky / 5.0);
+                    float2 sd = (i.uv - _SunPos.xy) * float2(_ScreenParams.x / _ScreenParams.y, 1.0);
+                    float r = length(sd);
+                    float g = exp(-r * 2.5) * 0.30 + exp(-r * 12.0) * 0.55 + exp(-r * 55.0) * 0.9;
+                    c += _SunCol.rgb * g * _SunPos.z * sky;
+                }
 
                 // ambient occlusion from the depth buffer, a crease test on opposite pairs.
                 // The old test darkened a pixel whenever one neighbour was closer, so on the open

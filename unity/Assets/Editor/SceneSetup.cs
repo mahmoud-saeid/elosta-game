@@ -1341,6 +1341,20 @@ namespace Elosta
                     rigT.position = new Vector3(-0.2f, 1.4f, 9.5f);
                     rigT.LookAt(new Vector3(2.6f, 0.9f, 6.2f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_car_b.png", 640, 360);
+                    // 1.1: the same car with the sun behind it, the way his reference video is lit
+                    {
+                        var tdx = Object.FindFirstObjectByType<Tod>();
+                        if (tdx != null && tdx.sun != null)
+                        {
+                            Vector3 toSun = -tdx.sun.transform.forward;
+                            Vector3 flat = new Vector3(toSun.x, 0f, toSun.z).normalized;
+                            Vector3 carAt = new Vector3(2.6f, 0.75f, 38.4f);
+                            rigT.position = carAt - flat * 7f + Vector3.up * 1.2f + Vector3.Cross(Vector3.up, flat) * 2f;
+                            rigT.rotation = Quaternion.LookRotation(Vector3.Slerp(flat, toSun, 0.55f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_sun.png", 640, 360);
+                            Debug.Log("SETUP sun frame toSun=" + toSun);
+                        }
+                    }
                     // every modern car side by side on a plain floor away from the town, painted as
                     // traffic paints them: one frame from the front corner, one from the back corner
                     {

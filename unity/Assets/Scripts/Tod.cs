@@ -139,7 +139,7 @@ namespace Elosta
             // with thin fog the end of the street and the edge of the world were visible where his
             // build hides them in haze.
             // 1.1: the day haze a little thinner, so the street keeps its colour and contrast
-            RenderSettings.fogDensity = Mathf.Lerp(0.0018f, 0.0050f, night);
+            RenderSettings.fogDensity = Mathf.Lerp(0.0012f, 0.0050f, night);
 
             if (!logged)
             {
