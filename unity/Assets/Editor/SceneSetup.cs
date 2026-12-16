@@ -23,6 +23,16 @@ namespace Elosta
 
         public static void Shot() { Build(false); }
 
+        // The street's reflection probe is rendered by Tod.Start on the phone, which never runs in an
+        // editor frame, so the cars reflected an empty probe there. Render it for the frames too.
+        static void RenderProbeForShot(string when)
+        {
+            var rp = Object.FindFirstObjectByType<ReflectionProbe>();
+            if (rp == null) { Debug.Log("SETUP probe none (" + when + ")"); return; }
+            int id = rp.RenderProbe();
+            Debug.Log("SETUP probe " + when + " id=" + id + " done=" + rp.IsFinishedRendering(id) + " tex=" + (rp.texture != null) + " rt=" + (rp.realtimeTexture != null));
+        }
+
         // glTFast brings animations in as generic clips, which a legacy Animation
         // component cannot play, so the five clips go into a real AnimatorController.
         static AnimatorController BuildController()
@@ -983,6 +993,7 @@ namespace Elosta
             }
             todC.Apply();
             ms.tod = todC;
+            RenderProbeForShot("day");
             // the shot renders in one Unity session and the world in another, so the shadow quality
             // set during the world build does not survive into the frame: set it here as well
             QualitySettings.shadows = ShadowQuality.All;
@@ -1621,6 +1632,7 @@ namespace Elosta
                     if (todC != null)
                     {
                         todC.tod = 0.0f; todC.fixedTod = true; todC.Apply();
+                        RenderProbeForShot("night");
                         rigT.position = new Vector3(1.5f, 2.8f, -34f);
                         rigT.LookAt(new Vector3(-0.5f, 1.6f, -10f));
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_street.png", 640, 360);
@@ -1672,7 +1684,7 @@ namespace Elosta
                         Debug.Log("SETUP hud frames");
                     }
                     ms.BuildZoneForShot(4);
-                    if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); }
+                    if (todC != null) { todC.tod = 0.93f; todC.fixedTod = true; todC.Apply(); RenderProbeForShot("late"); }
                     ms.SpawnWeddingForShot();
                     foreach (var wa in Object.FindObjectsOfType<Animator>())
                     {

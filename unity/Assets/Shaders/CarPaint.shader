@@ -80,6 +80,10 @@ Shader "Game/CarPaint"
             half fres = pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), 5.0);
             float3 rv = WorldReflectionVector(IN, o.Normal);
             half3 probe = DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0, rv), unity_SpecCube0_HDR);
+            // a probe that was never rendered holds garbage (it came out as minus-infinity in the
+            // frames: black cars before, white ones once the surroundings were added), so keep it
+            // to real light values
+            probe = min(max(probe, 0.0), 6.0);
             half3 studio = Studio(rv) * _Studio;
             // what the probe misses, the built-in surroundings fill; where the probe has the street,
             // it wins and this adds next to nothing
