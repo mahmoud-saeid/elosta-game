@@ -21,12 +21,15 @@ namespace Elosta
         [MenuItem("Elosta/Setup Player")]
         public static void Setup() { Build(true); }
 
-        public static void Shot() { Build(false); }
+        public static void Shot() { shotMode = true; Build(false); }
+        static bool shotMode;
 
         // The street's reflection probe is rendered by Tod.Start on the phone, which never runs in an
         // editor frame, so the cars reflected an empty probe there. Render it for the frames too.
         static void RenderProbeForShot(string when)
         {
+            // only for the frames: the saved game keeps its live probe, which Tod renders on the phone
+            if (!shotMode) return;
             var rp = Object.FindFirstObjectByType<ReflectionProbe>();
             if (rp == null) { Debug.Log("SETUP probe none (" + when + ")"); return; }
             // RenderProbe does nothing in the editor (it returned -1), so capture the street into a
