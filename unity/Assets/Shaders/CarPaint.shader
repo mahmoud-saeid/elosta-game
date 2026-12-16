@@ -15,6 +15,9 @@
 // and black by night. So the paint carries its own simple surroundings as a floor under the probe:
 // the sky colour above, the street's colour below, a bright horizon line between them (by night a
 // warm line, the street lamps), the way a car advert's studio strip lights the body.
+// 1.1 round 3: with a real street in the probe the 0.55 metal turned a white taxi into grey
+// chrome from above. Car paint is mostly its own colour under the varnish, so the metal is 0.22
+// and the varnish (the coat term) carries the reflections.
 Shader "Game/CarPaint"
 {
     Properties
@@ -22,8 +25,8 @@ Shader "Game/CarPaint"
         _Color ("Paint", Color) = (1,1,1,1)
         _MainTex ("Albedo", 2D) = "white" {}
         _BumpMap ("Normal", 2D) = "bump" {}
-        _PaintMetal ("Paint Metallic", Range(0,1)) = 0.55
-        _PaintGloss ("Paint Gloss", Range(0,1)) = 0.93
+        _PaintMetal ("Paint Metallic", Range(0,1)) = 0.22
+        _PaintGloss ("Paint Gloss", Range(0,1)) = 0.90
         _TrimGloss ("Trim Gloss", Range(0,1)) = 0.32
         _Coat ("Clear Coat", Range(0,1)) = 0.75
         _Rim ("Night Rim", Range(0,2)) = 0.8
