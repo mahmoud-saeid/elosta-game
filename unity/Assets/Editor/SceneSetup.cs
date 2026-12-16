@@ -1202,13 +1202,13 @@ namespace Elosta
             // 1.1: the hero up close from the front, to judge his skin, clothes and rim light
             {
                 var heroT = playerGo.transform;
-                var camT0 = cam.transform.parent != null ? cam.transform.parent : cam.transform;
-                Vector3 keepP = camT0.position; Quaternion keepR = camT0.rotation;
-                Vector3 chest = heroT.position + Vector3.up * 1.25f;
-                camT0.position = chest + heroT.forward * 2.3f + heroT.right * 0.7f + Vector3.up * 0.15f;
-                camT0.LookAt(chest);
+                var heroCamT = cam.transform.parent != null ? cam.transform.parent : cam.transform;
+                Vector3 heroKeepP = heroCamT.position; Quaternion heroKeepR = heroCamT.rotation;
+                Vector3 heroChest = heroT.position + Vector3.up * 1.25f;
+                heroCamT.position = heroChest + heroT.forward * 2.3f + heroT.right * 0.7f + Vector3.up * 0.15f;
+                heroCamT.LookAt(heroChest);
                 WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_hero.png", 960, 720);
-                camT0.position = keepP; camT0.rotation = keepR;
+                heroCamT.position = heroKeepP; heroCamT.rotation = heroKeepR;
                 Debug.Log("SETUP hero close frame");
             }
             ProbeBand(cam);
@@ -1468,12 +1468,12 @@ namespace Elosta
                             {
                                 foreach (var other in line.GetComponentsInChildren<Transform>())
                                     if (other.parent == line.transform && other != polL && other.name.StartsWith("lineup_")) other.gameObject.SetActive(false);
-                                Vector3 pc = polL.position + Vector3.up * 0.8f;
-                                rigT.position = pc + new Vector3(3.4f, 0.75f, 4.6f);
-                                rigT.LookAt(pc);
+                                Vector3 polC = polL.position + Vector3.up * 0.8f;
+                                rigT.position = polC + new Vector3(3.4f, 0.75f, 4.6f);
+                                rigT.LookAt(polC);
                                 WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_police.png", 1280, 720);
-                                rigT.position = pc + new Vector3(-3.6f, 1.1f, -4.4f);
-                                rigT.LookAt(pc);
+                                rigT.position = polC + new Vector3(-3.6f, 1.1f, -4.4f);
+                                rigT.LookAt(polC);
                                 WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_police_b.png", 1280, 720);
                                 Debug.Log("SETUP police frames at " + polL.position);
                             }
