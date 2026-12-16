@@ -1204,11 +1204,22 @@ namespace Elosta
                 var heroT = playerGo.transform;
                 var heroCamT = cam.transform.parent != null ? cam.transform.parent : cam.transform;
                 Vector3 heroKeepP = heroCamT.position; Quaternion heroKeepR = heroCamT.rotation;
+                // the pedestrian put in front of him for the combat frame steps aside, and he stands
+                // in his idle take (an animator not yet stepped would leave him in the T pose)
+                Vector3 npcKeep = root.npcs.Count > 0 ? root.npcs[0].transform.position : Vector3.zero;
+                if (root.npcs.Count > 0) root.npcs[0].transform.position = npcKeep + new Vector3(30f, 0f, 0f);
+                var heroIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim");
+                var heroAn = playerGo.GetComponentInChildren<Animator>();
+                bool heroAnOn = heroAn != null && heroAn.enabled;
+                if (heroIdle != null && heroAn != null) { heroAn.enabled = false; heroIdle.SampleAnimation(heroAn.gameObject, 0.5f); }
+                Transform heroFace = heroAn != null ? heroAn.transform : heroT;
                 Vector3 heroChest = heroT.position + Vector3.up * 1.25f;
-                heroCamT.position = heroChest + heroT.forward * 2.3f + heroT.right * 0.7f + Vector3.up * 0.15f;
+                heroCamT.position = heroChest + heroFace.forward * 2.3f + heroFace.right * 0.7f + Vector3.up * 0.15f;
                 heroCamT.LookAt(heroChest);
                 WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_hero.png", 960, 720);
                 heroCamT.position = heroKeepP; heroCamT.rotation = heroKeepR;
+                if (heroAn != null) heroAn.enabled = heroAnOn;
+                if (root.npcs.Count > 0) root.npcs[0].transform.position = npcKeep;
                 Debug.Log("SETUP hero close frame");
             }
             ProbeBand(cam);

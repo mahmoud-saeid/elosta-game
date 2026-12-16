@@ -132,9 +132,11 @@ namespace Elosta
                 RenderSettings.ambientEquatorColor = ambEq * (ai * nm) * nt;
                 RenderSettings.ambientGroundColor = ambGround * (ai * nm) * nt;
             }
+            // 1.1: the dusk haze was a strong orange that, mixed toward the night blue, made a
+            // brown wall at the end of the street; it is a soft rose now and the night a bluer grey
             RenderSettings.fogColor = Color.Lerp(
-                Color.Lerp(new Color(0.84f, 0.82f, 0.76f), new Color(0.9f, 0.5f, 0.3f), dusk),
-                new Color(0.09f, 0.11f, 0.17f), night);
+                Color.Lerp(new Color(0.84f, 0.82f, 0.76f), new Color(0.82f, 0.62f, 0.56f), dusk),
+                new Color(0.10f, 0.12f, 0.20f), night);
             // his main.gd 552: lerpf(0.0035, 0.0050, night). The port had less than half of it, and
             // with thin fog the end of the street and the edge of the world were visible where his
             // build hides them in haze.

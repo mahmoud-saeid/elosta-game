@@ -10,9 +10,9 @@ Shader "Game/Hero"
         _MainTex ("Albedo", 2D) = "white" {}
         _BumpMap ("Normal", 2D) = "bump" {}
         _Color ("Tint", Color) = (1,1,1,1)
-        _SkinGloss ("Skin smoothness", Range(0,1)) = 0.42
-        _ClothGloss ("Cloth smoothness", Range(0,1)) = 0.18
-        _SkinGlow ("Skin glow", Range(0,0.3)) = 0.07
+        _SkinGloss ("Skin smoothness", Range(0,1)) = 0.32
+        _ClothGloss ("Cloth smoothness", Range(0,1)) = 0.08
+        _SkinGlow ("Skin glow", Range(0,0.3)) = 0.04
         _RimCol ("Rim", Color) = (0.55,0.62,0.75,1)
         _RimPow ("Rim power", Range(1,8)) = 3.5
     }
@@ -38,7 +38,7 @@ Shader "Game/Hero"
             o.Metallic = 0;
             o.Smoothness = lerp(_ClothGloss, _SkinGloss, skin);
             half rim = pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), _RimPow);
-            o.Emission = c * float3(1.0, 0.55, 0.45) * _SkinGlow * skin + _RimCol.rgb * rim * 0.22;
+            o.Emission = c * float3(1.0, 0.55, 0.45) * _SkinGlow * skin + _RimCol.rgb * rim * 0.10;
             o.Alpha = 1;
         }
         ENDCG
