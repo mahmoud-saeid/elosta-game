@@ -1199,29 +1199,6 @@ namespace Elosta
             }
             DumpShadowMaterials();
             WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_player.png", 1280, 720);
-            // 1.1: the hero up close from the front, to judge his skin, clothes and rim light
-            {
-                var heroT = playerGo.transform;
-                var heroCamT = cam.transform.parent != null ? cam.transform.parent : cam.transform;
-                Vector3 heroKeepP = heroCamT.position; Quaternion heroKeepR = heroCamT.rotation;
-                // the pedestrian put in front of him for the combat frame steps aside, and he stands
-                // in his idle take (an animator not yet stepped would leave him in the T pose)
-                Vector3 npcKeep = root.npcs.Count > 0 ? root.npcs[0].transform.position : Vector3.zero;
-                if (root.npcs.Count > 0) root.npcs[0].transform.position = npcKeep + new Vector3(30f, 0f, 0f);
-                var heroIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim");
-                var heroAn = playerGo.GetComponentInChildren<Animator>();
-                bool heroAnOn = heroAn != null && heroAn.enabled;
-                if (heroIdle != null && heroAn != null) { heroAn.enabled = false; heroIdle.SampleAnimation(heroAn.gameObject, 0.5f); }
-                Transform heroFace = heroAn != null ? heroAn.transform : heroT;
-                Vector3 heroChest = heroT.position + Vector3.up * 1.25f;
-                heroCamT.position = heroChest + heroFace.forward * 2.3f + heroFace.right * 0.7f + Vector3.up * 0.15f;
-                heroCamT.LookAt(heroChest);
-                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_hero.png", 960, 720);
-                heroCamT.position = heroKeepP; heroCamT.rotation = heroKeepR;
-                if (heroAn != null) heroAn.enabled = heroAnOn;
-                if (root.npcs.Count > 0) root.npcs[0].transform.position = npcKeep;
-                Debug.Log("SETUP hero close frame");
-            }
             ProbeBand(cam);
 
             // One plain cube on the road, casting. If this casts nothing the fault is global, and
@@ -1597,6 +1574,20 @@ namespace Elosta
                                 rigT.position = new Vector3(-8.5f, 2.4f, 13f);
                                 rigT.LookAt(tp + new Vector3(0f, 0.9f, 0f));
                                 WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_taxi_arrive.png", 1280, 720);
+                                // 1.1: the hero up close from the front while he waves the taxi down (his
+                                // animator has been stepped here, so he is posed), to judge skin, clothes, rim
+                                {
+                                    var heroAn = playerGo.GetComponentInChildren<Animator>();
+                                    Transform heroFace = heroAn != null ? heroAn.transform : playerGo.transform;
+                                    Vector3 heroFwd = heroFace.forward; heroFwd.y = 0f; heroFwd.Normalize();
+                                    Vector3 heroChest = playerGo.transform.position + Vector3.up * 1.3f;
+                                    Vector3 heroKeepP = rigT.position; Quaternion heroKeepR = rigT.rotation;
+                                    rigT.position = heroChest + heroFwd * 2.2f + Vector3.Cross(Vector3.up, heroFwd) * 0.8f + Vector3.up * 0.1f;
+                                    rigT.LookAt(heroChest);
+                                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_hero.png", 960, 720);
+                                    rigT.position = heroKeepP; rigT.rotation = heroKeepR;
+                                    Debug.Log("SETUP hero close frame at " + playerGo.transform.position);
+                                }
                                 root.TaxiBoardForShot();
                                 tst = root.taxiState;
                                 steps = 0;
