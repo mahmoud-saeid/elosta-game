@@ -130,7 +130,7 @@ namespace Elosta
         {
             { "sedan", "modern-sedan" },
             { "taxi", "modern-taxi" },
-            { "police", "modern-police" },
+            { "police", "egy-police" },   // 1.1: his own Egyptian police car (tools/models)
             { "hatch", "modern-hatch" },
             { "compact", "modern-compact" },
             { "microbus", "modern-microbus" },
@@ -1092,6 +1092,7 @@ namespace Elosta
                 tpl.transform.position = new Vector3(0f, y0, 0f);
                 CarLook.Apply(tpl);
                 DriverSeat.Seat(tpl, "police", 1);
+                tpl.AddComponent<Lightbar>();
                 tpl.SetActive(false);
                 root.copTemplate = tpl;
                 Debug.Log("SETUP cop template ready at y " + y0.ToString("F2"));
@@ -1414,6 +1415,24 @@ namespace Elosta
                                 Debug.Log("SETUP sun frame toSun=" + toSun + " cam=" + rigT.position);
                             }
                             else Debug.LogWarning("SETUP sun frame skipped");
+                        }
+                        // 1.1: his own Egyptian police car up close, from the front corner and the back corner
+                        {
+                            var polL = line.transform.Find("lineup_police");
+                            if (polL != null)
+                            {
+                                foreach (var other in line.GetComponentsInChildren<Transform>())
+                                    if (other.parent == line.transform && other != polL && other.name.StartsWith("lineup_")) other.gameObject.SetActive(false);
+                                Vector3 pc = polL.position + Vector3.up * 0.8f;
+                                rigT.position = pc + new Vector3(3.4f, 0.75f, 4.6f);
+                                rigT.LookAt(pc);
+                                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_police.png", 1280, 720);
+                                rigT.position = pc + new Vector3(-3.6f, 1.1f, -4.4f);
+                                rigT.LookAt(pc);
+                                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_police_b.png", 1280, 720);
+                                Debug.Log("SETUP police frames at " + polL.position);
+                            }
+                            else Debug.LogWarning("SETUP police frames skipped");
                         }
                         Object.DestroyImmediate(line);
                         Debug.Log("SETUP lineup frames");

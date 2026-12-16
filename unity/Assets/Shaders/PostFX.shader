@@ -130,7 +130,11 @@ Shader "Game/PostFX"
                     // every pixel NaN, which the grade turned into a black frame
                     float2 sd = (i.uv - _SunPos.xy) * float2(max(_SunPos.w, 0.1), 1.0);
                     float r = length(sd);
-                    float g = exp(-r * 2.5) * 0.30 + exp(-r * 12.0) * 0.55 + exp(-r * 55.0) * 0.9;
+                    // the wide haze only over open sky and far away: on a near wall or the road it laid a
+                    // brown veil over the middle of the street when the sun sat low at its end
+                    float pd = Linear01Depth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv));
+                    float farK = saturate((pd - 0.02) * 12.0);
+                    float g = exp(-r * 2.5) * 0.14 * farK + exp(-r * 12.0) * 0.55 + exp(-r * 55.0) * 0.9;
                     float3 gl = _SunCol.rgb * g * _SunPos.z * sky;
                     c += (gl >= 0.0 && gl < 64.0) ? gl : 0.0;
                 }

@@ -31,6 +31,7 @@ namespace Elosta
         readonly List<Car> traffic = new List<Car>();
         float sirenSeen = -100f;
         int sirenFrame = -1;
+        float sirenD;
         readonly Dictionary<Npc, float> npcBark = new Dictionary<Npc, float>();
 
         public static bool MusicOn = true;
@@ -94,7 +95,10 @@ namespace Elosta
             // the cafe is at Godot (7.6, 0, 30), lifted 1.2 m
             crowd = Make("crowd", "crowd", true, -16f, true, 4f, 16f, new Vector3(7.6f, 1.2f, -30f));
             engine = Make("engine", "engine", true, -12f, true, 5f, 30f, Vector3.zero);
-            siren = Make("siren", "siren", true, -10f, true, 6f, 60f, Vector3.zero);
+            siren = Make("siren", "siren", true, -3f, true, 10f, 140f, Vector3.zero);
+            // 1.1: the player has to know he is being chased, so the siren is loud and partly
+            // non-spatial: it never fades below a clear level while a cop is after him
+            if (siren != null) siren.spatialBlend = 0.55f;
             if (street.clip != null) street.Play();
             if (calm.clip != null) { calm.volume = 0f; calm.Play(); }
             if (chase.clip != null) { chase.volume = 0f; chase.Play(); }
@@ -304,9 +308,13 @@ namespace Elosta
         {
             if (I == null || I.siren == null || I.siren.clip == null) return;
             I.sirenSeen = Time.time;
-            if (I.sirenFrame != Time.frameCount)
+            // the siren sits on the nearest chasing cop (the first call in a frame resets the pick)
+            Vector3 ear = Camera.main != null ? Camera.main.transform.position : pos;
+            float d = (pos - ear).sqrMagnitude;
+            if (I.sirenFrame != Time.frameCount || d < I.sirenD)
             {
                 I.sirenFrame = Time.frameCount;
+                I.sirenD = d;
                 I.siren.transform.position = pos + new Vector3(0f, 1.7f, 0f);
             }
             if (!I.siren.isPlaying) I.siren.Play();

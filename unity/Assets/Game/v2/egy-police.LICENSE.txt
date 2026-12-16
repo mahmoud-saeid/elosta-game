@@ -1,0 +1,6 @@
+egy-police: the Egyptian police car (white and navy sedan, roof bar, "شرطة" side decal with the
+Egyptian flag), made by Mahmoud Saeid himself in Blender (he confirmed on 16 Dec 2026 that he built it).
+Owner: Mahmoud Saeid. Distributed with this project under its licence, CC BY-SA 4.0.
+Source file: tools/models/Egyptian_Police_Car.glb. Converted for the game by tools/convert_egy_police.py
+(node and material renames, root rotation moved into the children; no geometry or texture changed).
+Files: egy-police.gltf, egy-police.bin (the side decal texture is embedded in the .bin).
