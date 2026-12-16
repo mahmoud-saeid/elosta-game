@@ -83,7 +83,8 @@ Shader "Game/CarPaint"
             // a probe that was never rendered holds garbage (it came out as minus-infinity in the
             // frames: black cars before, white ones once the surroundings were added), so keep it
             // to real light values
-            probe = min(max(probe, 0.0), 6.0);
+            // (a comparison is false for NaN, so this also drops it, which min and max may not)
+            probe = (probe >= 0.0 && probe < 6.0) ? probe : 0.0;
             half3 studio = Studio(rv) * _Studio;
             // what the probe misses, the built-in surroundings fill; where the probe has the street,
             // it wins and this adds next to nothing
@@ -96,6 +97,7 @@ Shader "Game/CarPaint"
                        // standard lighting already does this from the probe, so only what it misses
                        + missing * o.Albedo * o.Metallic * 0.85
                        + unity_AmbientSky.rgb * fres * _Rim * paint * 0.6;
+            o.Emission = (o.Emission >= 0.0 && o.Emission < 8.0) ? o.Emission : 0.0;
             o.Alpha = 1;
         }
         ENDCG

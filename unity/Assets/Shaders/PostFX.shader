@@ -106,7 +106,11 @@ Shader "Game/PostFX"
             float4 frag (v2f_img i) : SV_Target
             {
                 float3 c = tex2D(_MainTex, i.uv).rgb;
-                c += tex2D(_BloomTex, i.uv).rgb * _Bloom;
+                float3 bl = tex2D(_BloomTex, i.uv).rgb;
+                // a broken pixel (NaN) from any material must not turn white through the grade
+                c = (c >= 0.0 && c < 64.0) ? c : 0.0;
+                bl = (bl >= 0.0 && bl < 64.0) ? bl : 0.0;
+                c += bl * _Bloom;
 
                 // ambient occlusion from the depth buffer, a crease test on opposite pairs.
                 // The old test darkened a pixel whenever one neighbour was closer, so on the open

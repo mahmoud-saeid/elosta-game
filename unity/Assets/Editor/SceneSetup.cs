@@ -29,8 +29,21 @@ namespace Elosta
         {
             var rp = Object.FindFirstObjectByType<ReflectionProbe>();
             if (rp == null) { Debug.Log("SETUP probe none (" + when + ")"); return; }
-            int id = rp.RenderProbe();
-            Debug.Log("SETUP probe " + when + " id=" + id + " done=" + rp.IsFinishedRendering(id) + " tex=" + (rp.texture != null) + " rt=" + (rp.realtimeTexture != null));
+            // RenderProbe does nothing in the editor (it returned -1), so capture the street into a
+            // cube with a camera at the probe and hand it to the probe as its picture
+            var go = new GameObject("probe_cam");
+            var pc = go.AddComponent<Camera>();
+            go.transform.position = rp.transform.position + Vector3.up * 1.0f;
+            pc.nearClipPlane = 0.3f; pc.farClipPlane = 220f;
+            pc.cullingMask = ~(1 << 5);
+            pc.clearFlags = CameraClearFlags.Skybox;
+            pc.allowHDR = false;
+            var cube = new Cubemap(128, TextureFormat.RGBA32, false);
+            bool ok = pc.RenderToCubemap(cube);
+            Object.DestroyImmediate(go);
+            rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+            rp.customBakedTexture = cube;
+            Debug.Log("SETUP probe " + when + " cube=" + ok + " at=" + rp.transform.position + " tex=" + (rp.texture != null));
         }
 
         // glTFast brings animations in as generic clips, which a legacy Animation
