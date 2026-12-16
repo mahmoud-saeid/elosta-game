@@ -15,8 +15,8 @@ namespace Elosta
         // touching its shape: the arc, the dusk colour and the lamp threshold all still his.
         // 1.1: more sun and less fill, so the day has real light and shade (his reference shots from
         // a phone game read as a low sun with clear shadows, ours as an even grey haze).
-        public float sunGain = 1.9f;
-        public float ambientGain = 1.15f;
+        public float sunGain = 2.25f;
+        public float ambientGain = 1.0f;
         // his arc runs nearly along the street, so every shadow fell along the facades and the road
         // got none. Turning the whole arc this far off the axis puts building shadow across the road
         // without changing its shape.
@@ -133,13 +133,13 @@ namespace Elosta
                 RenderSettings.ambientGroundColor = ambGround * (ai * nm) * nt;
             }
             RenderSettings.fogColor = Color.Lerp(
-                Color.Lerp(new Color(0.88f, 0.8f, 0.66f), new Color(0.9f, 0.5f, 0.3f), dusk),
+                Color.Lerp(new Color(0.84f, 0.82f, 0.76f), new Color(0.9f, 0.5f, 0.3f), dusk),
                 new Color(0.09f, 0.11f, 0.17f), night);
             // his main.gd 552: lerpf(0.0035, 0.0050, night). The port had less than half of it, and
             // with thin fog the end of the street and the edge of the world were visible where his
             // build hides them in haze.
             // 1.1: the day haze a little thinner, so the street keeps its colour and contrast
-            RenderSettings.fogDensity = Mathf.Lerp(0.0028f, 0.0050f, night);
+            RenderSettings.fogDensity = Mathf.Lerp(0.0018f, 0.0050f, night);
 
             if (!logged)
             {

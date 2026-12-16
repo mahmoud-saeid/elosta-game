@@ -13,14 +13,14 @@ namespace Elosta
         // the curve lifted every dark into haze and squashed the whites. Now, without HDR, the
         // tonemap is skipped and the grade (warmth, saturation, contrast) works on the picture as
         // the eye sees it (gamma), so the contrast deepens shade without crushing the middle.
-        public float threshold = 0.78f;
-        public float bloom = 0.32f;
+        public float threshold = 0.72f;
+        public float bloom = 0.38f;
         public float exposure = 1.05f;
         public float ao = 0.35f;
         public float aoRadius = 0.9f;
         public float vignette = 0.18f;
-        public float saturation = 1.16f;
-        public float contrast = 1.12f;
+        public float saturation = 1.18f;
+        public float contrast = 1.15f;
         public float warmth = 0.035f;
         public bool tonemap = false;
 

@@ -8,6 +8,8 @@ Shader "Game/GodotSky"
         _HorizonCol ("Horizon Colour", Color) = (0.86, 0.79, 0.67, 1)
         _Soft ("Horizon Softness", Float) = 0.10
         _Exposure ("Exposure", Float) = 1.0
+        _Tint ("Tint", Color) = (1, 1, 1, 1)
+        _Glow ("Horizon glow", Color) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -24,6 +26,8 @@ Shader "Game/GodotSky"
             float4 _HorizonCol;
             float _Soft;
             float _Exposure;
+            float4 _Tint;
+            float4 _Glow;
 
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
 
@@ -42,7 +46,9 @@ Shader "Game/GodotSky"
                 float v = 1.0 - acos(clamp(d.y, -1.0, 1.0)) / 3.14159265;
                 float3 c = tex2D(_MainTex, float2(u, v)).rgb;
                 float k = smoothstep(-_Soft, _Soft * 1.6, d.y);
-                float3 col = lerp(_HorizonCol.rgb, c, k);
+                float3 col = lerp(_HorizonCol.rgb, c * _Tint.rgb, k);
+                // 1.1: the city's own light low on the night horizon, fading up into the sky
+                col += _Glow.rgb * exp(-max(d.y, 0.0) * 7.0) * k;
                 return float4(col * _Exposure, 1.0);
             }
             ENDCG

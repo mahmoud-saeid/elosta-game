@@ -995,7 +995,10 @@ namespace Elosta
                 var nightMat = new Material(Shader.Find("Game/GodotSky"));
                 var nightTex = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Game/sky/sky_night.hdr");
                 if (nightTex != null) nightMat.SetTexture("_MainTex", nightTex);
-                nightMat.SetColor("_HorizonCol", new Color(0.10f, 0.12f, 0.19f));
+                nightMat.SetColor("_HorizonCol", new Color(0.11f, 0.11f, 0.22f));
+                // 1.1: a blue night with a violet city glow on the skyline, not a brown-grey one
+                nightMat.SetColor("_Tint", new Color(0.62f, 0.74f, 1.35f));
+                nightMat.SetColor("_Glow", new Color(0.20f, 0.13f, 0.30f));
                 nightMat.SetFloat("_Soft", 0.14f);
                 nightMat.SetFloat("_Exposure", 0.85f);
                 AssetDatabase.CreateAsset(nightMat, "Assets/Scenes/SkyNight.mat");

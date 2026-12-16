@@ -203,6 +203,8 @@ namespace Elosta
         {
             night = n;
             Shader.SetGlobalFloat("_GameNight", n);
+            // 1.1: the night street is wet, so the lamps and shop signs shine back off the asphalt
+            Shader.SetGlobalFloat("_GameWet", 0.6f * Mathf.Clamp01(n * 1.6f));
             if (n > 0.02f && !built) Build();
             if (!built) return;
             // the lamps come up as the light goes, a touch before full dark

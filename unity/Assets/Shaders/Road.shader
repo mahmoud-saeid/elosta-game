@@ -61,7 +61,7 @@ Shader "Game/Road"
             float3 d = lerp(d1, d2, 0.35);
 
             float amt = _DetailAmt * (1.0 - mark * 0.7);
-            alb *= 1.0 + (d.r - 0.5) * 1.6 * amt;
+            alb *= 1.0 + (d.r - 0.5) * 1.1 * amt;
             alb = lerp(alb, alb * (1.0 + _LineBoost), mark);
 
             // a normal from the height channel, three taps on the near layer
@@ -71,13 +71,17 @@ Shader "Game/Road"
             // the bumps and the gloss grain fade out with distance: far off they are smaller than a
             // pixel and the sun caught them as glitter
             float dist = distance(_WorldSpaceCameraPos, IN.worldPos);
-            float near = saturate(1.0 - (dist - 6.0) / 18.0);
+            float near = saturate(1.0 - (dist - 4.0) / 12.0);
             float k = _Bump * amt * (1.0 - _GameWet * 0.6) * near;
-            o.Normal = normalize(float3(-hx * k * 6.0, -hy * k * 6.0, 1.0));
+            o.Normal = normalize(float3(-hx * k * 4.0, -hy * k * 4.0, 1.0));
 
-            float gloss = _Glossiness + (d.b - 0.5) * _Sheen * near + _Sheen * 0.35;
-            gloss = lerp(gloss, 0.88, _GameWet * (1.0 - mark * 0.3));
-            o.Albedo = alb * _Color.rgb * lerp(1.0, 0.62, _GameWet);
+            // 1.1 round 2: the grain's sheen halved, it read as glitter in the close shots
+            float gloss = _Glossiness + (d.b - 0.5) * _Sheen * near * 0.5 + _Sheen * 0.25;
+            // wet: the low spots of the height map hold water and go mirror smooth first
+            float puddle = smoothstep(0.50, 0.34, d2.g);
+            float wet = saturate(_GameWet * (0.75 + 0.6 * puddle));
+            gloss = lerp(gloss, 0.93, wet * (1.0 - mark * 0.3));
+            o.Albedo = alb * _Color.rgb * lerp(1.0, 0.55, wet);
             o.Metallic = 0;
             o.Smoothness = saturate(gloss);
             o.Alpha = 1;
