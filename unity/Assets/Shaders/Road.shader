@@ -68,10 +68,14 @@ Shader "Game/Road"
             float e = _DetailTex_TexelSize.x * 1.5;
             float hx = tex2D(_DetailTex, p + float2(e, 0)).g - d1.g;
             float hy = tex2D(_DetailTex, p + float2(0, e)).g - d1.g;
-            float k = _Bump * amt * (1.0 - _GameWet * 0.6);
+            // the bumps and the gloss grain fade out with distance: far off they are smaller than a
+            // pixel and the sun caught them as glitter
+            float dist = distance(_WorldSpaceCameraPos, IN.worldPos);
+            float near = saturate(1.0 - (dist - 6.0) / 18.0);
+            float k = _Bump * amt * (1.0 - _GameWet * 0.6) * near;
             o.Normal = normalize(float3(-hx * k * 6.0, -hy * k * 6.0, 1.0));
 
-            float gloss = _Glossiness + (d.b - 0.5) * _Sheen + _Sheen * 0.35;
+            float gloss = _Glossiness + (d.b - 0.5) * _Sheen * near + _Sheen * 0.35;
             gloss = lerp(gloss, 0.88, _GameWet * (1.0 - mark * 0.3));
             o.Albedo = alb * _Color.rgb * lerp(1.0, 0.62, _GameWet);
             o.Metallic = 0;
