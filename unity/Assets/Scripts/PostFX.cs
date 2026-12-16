@@ -75,14 +75,14 @@ namespace Elosta
             mat.SetFloat("_Contrast", contrast);
             mat.SetFloat("_Warmth", warmth);
             mat.SetFloat("_Tonemap", tonemap || cam.allowHDR ? 1f : 0f);
-            SetSun();
+            SetSun((float)src.width / Mathf.Max(1, src.height));
             Graphics.Blit(src, dst, mat, 3);
 
             RenderTexture.ReleaseTemporary(a);
             RenderTexture.ReleaseTemporary(b);
         }
 
-        void SetSun()
+        void SetSun(float aspect)
         {
             if (sunLight == null)
             {
@@ -100,7 +100,8 @@ namespace Elosta
             }
             // by day only: at night the same light is the moon
             vis *= Mathf.Clamp01(1f - Shader.GetGlobalFloat("_GameNight") * 2f) * Mathf.Clamp01(toSun.y * 5f);
-            mat.SetVector("_SunPos", new Vector4(vp.x, vp.y, vis, 0f));
+            if (float.IsNaN(vp.x) || float.IsNaN(vp.y) || float.IsInfinity(vp.x) || float.IsInfinity(vp.y)) vis = 0f;
+            mat.SetVector("_SunPos", new Vector4(vp.x, vp.y, vis, aspect));
             mat.SetColor("_SunCol", sunLight.color * sunGlare);
         }
     }
