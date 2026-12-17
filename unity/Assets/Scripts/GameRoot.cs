@@ -486,6 +486,7 @@ namespace Elosta
 
         // pursuit, straight from main.gd
         public GameObject copTemplate;
+        public Material blobMat;   // 1.2: the contact shadow under cars and people (Blob.cs)
         public System.Collections.Generic.List<Cop> cops = new System.Collections.Generic.List<Cop>();
         public float dCopSpd = 1f, dCopGap = 1f, dCopDist = 64f;
         public int dCopExtra;
@@ -500,6 +501,7 @@ namespace Elosta
             // the Diag line sat at 30 whatever the scene cost. 60 is his Godot build's rate.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
+            if (blobMat != null) Blob.Mat = blobMat;
             // The look was set up in the editor scripts (soft shadows, 2 cascades, 70 m), but those
             // write the editor's own quality level. A phone runs its platform default, Medium: hard
             // 512-pixel shadows that end 20 m away, no texture filtering at grazing angles. This is
@@ -568,10 +570,11 @@ namespace Elosta
             if (nativeW == 0) { nativeW = Screen.width; nativeH = Screen.height; }
             if (gfxLevel == 2)
             {
+                // 1.2: sharper and a little further: 2048 pixels (was 1024), 45 m (was 40)
                 QualitySettings.shadows = ShadowQuality.All;
-                QualitySettings.shadowResolution = ShadowResolution.Medium;
+                QualitySettings.shadowResolution = ShadowResolution.High;
                 QualitySettings.shadowCascades = 2;
-                QualitySettings.shadowDistance = 40f;
+                QualitySettings.shadowDistance = 45f;
             }
             else if (gfxLevel == 1)
             {

@@ -53,7 +53,7 @@ namespace Elosta
                 Vector3 mn = Vector3.one * 1e9f, mx = Vector3.one * -1e9f;
                 foreach (var r in rs)
                 {
-                    if (r is ParticleSystemRenderer) continue;
+                    if (r is ParticleSystemRenderer || r.name == "blob") continue;
                     var wb = r.bounds;
                     for (int c = 0; c < 8; c++)
                     {
@@ -73,6 +73,7 @@ namespace Elosta
                     body.size = mx - mn;
                 }
             }
+            Blob.ForCar(transform);   // 1.2: cars made while playing (police) get their shadow too
         }
 
         // 1.1: his horn. A car ahead of him that hears it pulls over to the side away from his

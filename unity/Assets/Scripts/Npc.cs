@@ -47,6 +47,7 @@ namespace Elosta
         void Start()
         {
             if (brave < 0f) brave = Random.value;
+            Blob.ForPerson(transform);   // 1.2: walkers made while playing get their shadow too
         }
 
         bool InStreet { get { return Mathf.Abs(transform.position.z) < 72f && Mathf.Abs(transform.position.x) < 12f; } }

@@ -1151,6 +1151,24 @@ namespace Elosta
             diag.gameCam = cam;
             diag.player = pc;
 
+            // 1.2: the soft contact shadow under cars and people. The material is an asset so its
+            // shader ships; GameRoot keeps it for the cars and people made while playing.
+            {
+                const string blobPath = "Assets/Game/blob_shadow.mat";
+                var blobMat = AssetDatabase.LoadAssetAtPath<Material>(blobPath);
+                var blobSh = Shader.Find("Game/BlobShadow");
+                if (blobMat == null && blobSh != null)
+                {
+                    blobMat = new Material(blobSh) { name = "blob_shadow", renderQueue = 2940 };
+                    AssetDatabase.CreateAsset(blobMat, blobPath);
+                    AssetDatabase.SaveAssets();
+                }
+                Blob.Mat = blobMat;
+                if (root != null) root.blobMat = blobMat;
+                Blob.AttachAll();
+                Debug.Log("SETUP blob shadows mat=" + (blobMat != null) + " shader=" + (blobSh != null));
+            }
+
             if (save)
             {
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -1316,6 +1334,27 @@ namespace Elosta
                     rigT.position = new Vector3(-4.2f, 2.0f, -28f);
                     rigT.LookAt(new Vector3(-0.5f, 5f, -110f));
                     WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_street_end.png", 1280, 720);
+                    // 1.2: shadows as the phone draws them at the top setting, before (1024 px, 40 m,
+                    // no contact shadows) and after (2048 px, 45 m, soft patch under cars and people)
+                    {
+                        var shKeepRes = QualitySettings.shadowResolution;
+                        float shKeepDist = QualitySettings.shadowDistance;
+                        rigT.position = carNear.transform.position + new Vector3(5.6f, 2.4f, -1.5f);
+                        rigT.LookAt(carNear.transform.position + new Vector3(-2.2f, 0.2f, -7f));
+                        var shBlobs = new System.Collections.Generic.List<Renderer>();
+                        foreach (var shR in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (shR.name == "blob") shBlobs.Add(shR);
+                        foreach (var shR in shBlobs) shR.enabled = false;
+                        QualitySettings.shadowResolution = ShadowResolution.Medium;
+                        QualitySettings.shadowDistance = 40f;
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_shadow_before.png", 1280, 720);
+                        foreach (var shR in shBlobs) shR.enabled = true;
+                        QualitySettings.shadowResolution = ShadowResolution.High;
+                        QualitySettings.shadowDistance = 45f;
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_shadow_after.png", 1280, 720);
+                        QualitySettings.shadowResolution = shKeepRes;
+                        QualitySettings.shadowDistance = shKeepDist;
+                        Debug.Log("SETUP shadow frames blobs=" + shBlobs.Count);
+                    }
                     // 1.1: the horn. A traffic car put 12 m ahead in his lane has to hear it and pull over.
                     {
                         Car ahead = null;
