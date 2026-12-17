@@ -721,6 +721,68 @@ public static class WorldBuilder
             Debug.Log("WORLD city edge blocks=" + nEdge);
         }
 
+        // ---- 1.2: the south end of the avenue goes on into the city ----
+        // The avenue ended at z -78 in one flat 60 m board, drawn in the plain city colour, that the
+        // haze turned into a brown wall at the end of every view down the street. The board is
+        // hidden, and behind a cross street rows of blocks with the drawn facades step back and up
+        // into the haze, with ground under them, so the street ends in more city.
+        {
+            int nHid = 0;
+            foreach (var eR in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                var eB = eR.bounds;
+                if (eB.center.z < -75f && eB.center.z > -82f && eB.size.x > 40f && eB.size.z < 8f && Mathf.Abs(eB.center.x) < 10f)
+                {
+                    eR.enabled = false;
+                    nHid++;
+                    Debug.Log("WORLD street end board hidden " + eR.name + " size " + eB.size.ToString("F0"));
+                }
+            }
+            var endRoot = new GameObject("StreetEndCity");
+            endRoot.transform.SetParent(root.transform, false);
+            var rndE = new System.Random(77);
+            var colsE = new[] { new float[] { 0.80f, 0.72f, 0.58f, 1f }, new float[] { 0.74f, 0.66f, 0.54f, 1f },
+                                new float[] { 0.70f, 0.64f, 0.58f, 1f }, new float[] { 0.82f, 0.76f, 0.64f, 1f },
+                                new float[] { 0.66f, 0.60f, 0.55f, 1f } };
+            int nEnd = 0;
+            float[] rowZ = { -92f, -114f, -138f, -164f, -194f, -226f };
+            for (int ri = 0; ri < rowZ.Length; ri++)
+            {
+                float span = 46f + ri * 22f;
+                for (float eX = -span; eX <= span; )
+                {
+                    float eW = 12f + (float)rndE.NextDouble() * 12f;
+                    float eH = 14f + ri * 6f + (float)rndE.NextDouble() * (14f + ri * 4f);
+                    float eD = 14f + (float)rndE.NextDouble() * 6f;
+                    var eG = new GameObject("endBlock" + nEnd);
+                    eG.transform.SetParent(endRoot.transform, false);
+                    eG.transform.position = new Vector3(eX + eW * 0.5f, eH * 0.5f, rowZ[ri] - (float)rndE.NextDouble() * 4f);
+                    eG.transform.localScale = new Vector3(eW, eH, eD);
+                    eG.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Cube);
+                    eG.AddComponent<MeshRenderer>().sharedMaterial = GetMat(new Mat { color = colsE[nEnd % colsE.Length], rough = 0.9f }, "facade");
+                    nEnd++;
+                    eX += eW + 1.5f + (float)rndE.NextDouble() * 2f;
+                }
+            }
+            // one taller tower a little off the axis, so the skyline has a point
+            {
+                var eT = new GameObject("endTower");
+                eT.transform.SetParent(endRoot.transform, false);
+                eT.transform.position = new Vector3(-18f, 34f, -176f);
+                eT.transform.localScale = new Vector3(16f, 68f, 16f);
+                eT.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Cube);
+                eT.AddComponent<MeshRenderer>().sharedMaterial = GetMat(new Mat { color = colsE[2], rough = 0.9f }, "facade");
+                nEnd++;
+            }
+            var gndE = new GameObject("endGround");
+            gndE.transform.SetParent(endRoot.transform, false);
+            gndE.transform.position = new Vector3(0f, -0.14f, -160f);
+            gndE.transform.localScale = new Vector3(40f, 1f, 18f);
+            gndE.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Plane);
+            gndE.AddComponent<MeshRenderer>().sharedMaterial = GetMat(new Mat { color = new float[] { 0.40f, 0.39f, 0.38f, 1f }, rough = 1f });
+            Debug.Log("WORLD street end city blocks=" + nEnd + " boards hidden=" + nHid);
+        }
+
         // ---- his trees, as a tree ----
         // Both ficus models carry their own LOD1, which stays off: thirteen trees at 712
         // triangles is under ten thousand triangles, well inside the phone's budget, and a

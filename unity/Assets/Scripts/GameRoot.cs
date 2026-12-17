@@ -1779,7 +1779,7 @@ namespace Elosta
         public string PursuitTestForShot(Car drive, float secs)
         {
             stars = 2;
-            roadblockNext = 0f;
+            roadblockNext = -1f;   // Time.time is 0 in the editor, so the timers start below it
             pursuitWas = true;
             Vector3 fwd = drive.transform.forward; fwd.y = 0f; fwd.Normalize();
             pursuitLastPos = player.transform.position;
@@ -1788,7 +1788,7 @@ namespace Elosta
             {
                 drive.transform.position += fwd * 11f * 0.05f;
                 player.transform.position = drive.transform.position;
-                copSpawnMs = 0f;
+                copSpawnMs = -1f;
                 Pursuit(0.05f);
             }
             int chase = 0;

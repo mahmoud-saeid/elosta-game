@@ -1312,6 +1312,10 @@ namespace Elosta
                         for (int seI = 0; seI < Mathf.Min(6, seHits.Count); seI++)
                             Debug.Log("SETUP streetend z" + (seZ > 0f ? "+" : "-") + " d=" + seHits[seI].Key.ToString("F0") + " " + seHits[seI].Value);
                     }
+                    // 1.2: the view down the avenue to its south end, from the pavement
+                    rigT.position = new Vector3(-4.2f, 2.0f, -28f);
+                    rigT.LookAt(new Vector3(-0.5f, 5f, -110f));
+                    WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_street_end.png", 1280, 720);
                     // 1.1: the horn. A traffic car put 12 m ahead in his lane has to hear it and pull over.
                     {
                         Car ahead = null;
