@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بورتفوليو محمود سعيد</title>
+<meta name="claude:search" content="بورتفوليو شخصي لصانع فيديوهات بالذكاء الاصطناعي ومونتير، بيعرض أفلام قصيرة بشخصيات ثري دي وإعلانات وفيديوهات وثائقية وتصميمات سوشيال ولعبة موبايل. صفحة داكنة بطابع سينمائي فيها فيديوهات بتشتغل جوه الصفحة وكروت بتفتح الأعمال على يوتيوب وفيسبوك ودرايف. Portfolio, showreel, video editor portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c16;--bg2:#13152a;--ink:#f3f2fb;--mute:#a9abc8;--line:#262a4a;--v:#3f43c9;--v2:#5257e0;--acc:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+a{color:inherit}
+img,video{max-width:100%;display:block}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+h2{font-size:clamp(28px,4vw,44px)}
+h3{font-size:18px;line-height:1.35}
+p{margin:0}
+.lead{color:var(--mute);max-width:62ch;margin-top:10px}
+nav{position:sticky;top:0;z-index:5;background:rgb(11 12 22/.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);max-width:none}
+nav b{font-size:18px}
+nav .scroll{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+nav .scroll a{padding:8px 12px;border-radius:99px;text-decoration:none;color:var(--mute);font-size:14px;white-space:nowrap}
+nav .scroll a:hover{color:var(--ink);background:var(--bg2)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:99px;background:var(--acc);color:#1a0b0b;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid rgb(255 255 255/.35)}
+.btn:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* hero */
+.hero{background:var(--v);padding-bottom:0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:end}
+.hero .txt{padding-bottom:clamp(40px,6vw,80px)}
+.tag{display:inline-block;font-size:14px;color:#dfe0ff;margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6.2vw,76px)}
+.hero h1 span{display:block;font-size:.42em;font-weight:400;color:#dfe0ff;margin-top:14px;line-height:1.3}
+.hero .lead{color:#e4e5ff;font-size:17px;margin-top:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{border:1px solid rgb(255 255 255/.3);border-radius:99px;padding:5px 12px;font-size:13px;direction:ltr}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:36px;border-top:1px solid rgb(255 255 255/.25);padding-top:20px}
+.stats b{display:block;font-size:clamp(26px,3.4vw,40px);line-height:1}
+.stats small{color:#dfe0ff;font-size:13px}
+.me{align-self:end;border-radius:24px 24px 0 0;overflow:hidden;aspect-ratio:521/700;background:#4a4fd8}
+.me img{width:100%;height:100%;object-fit:cover;object-position:top}
+/* sections */
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.count{color:var(--acc);font-weight:600}
+.alt{background:var(--bg2)}
+/* featured */
+.feat{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.phone{border-radius:22px;overflow:hidden;background:#000;aspect-ratio:9/16;box-shadow:0 20px 50px rgb(0 0 0/.5)}
+.phone video{width:100%;height:100%;object-fit:cover}
+.feat .sheet{border-radius:18px;overflow:hidden;background:#fff;margin-top:20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;color:var(--mute);font-size:14px;margin-top:12px}
+.meta i{font-style:normal;color:var(--acc)}
+/* vertical video row */
+.reels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.reel h3{margin-top:12px;font-size:16px}
+.reel p{color:var(--mute);font-size:14px;margin-top:4px}
+/* link cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;text-decoration:none;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);transition:transform .2s,border-color .2s}
+.alt .card{background:#0e1022}
+.card:hover{transform:translateY(-3px);border-color:var(--v2)}
+.cover{aspect-ratio:16/10;padding:16px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+.cover .top{display:flex;justify-content:space-between;font-size:13px}
+.cover .top span{background:rgb(0 0 0/.35);padding:3px 10px;border-radius:99px;direction:ltr}
+.cover strong{font-size:22px;line-height:1.25;font-weight:700}
+.card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card .body p{color:var(--mute);font-size:14px}
+.card .go{margin-top:auto;padding-top:8px;color:var(--acc);font-size:14px;font-weight:600}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.post{border-radius:18px;overflow:hidden}
+.sub{font-size:20px;margin:40px 0 16px}
+/* game */
+.game{background:#120d08}
+.game .wrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+.gallery img{border-radius:14px;width:100%;aspect-ratio:16/9;object-fit:cover}
+.gallery .tall{grid-row:span 2;aspect-ratio:auto;height:100%}
+.contact{background:var(--acc);color:#1a0b0b;text-align:center}
+.contact h2{font-size:clamp(30px,4.6vw,52px)}
+.contact p{margin-top:12px;font-size:17px}
+.contact .btn{background:#1a0b0b;color:#fff;margin-top:24px}
+footer{padding:24px 16px;text-align:center;color:var(--mute);font-size:13px}
+@media(max-width:900px){.reels{grid-template-columns:repeat(2,minmax(0,1fr))}.game .wrap,.feat{grid-template-columns:minmax(0,1fr)}.phone{max-width:340px}}
+@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.me{max-width:360px;justify-self:center;order:-1;margin-top:8px;border-radius:24px}.hero .txt{padding-bottom:48px}nav .btn{display:none}.split{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <b>محمود سعيد</b>
+  <div class="scroll">
+    <a href="#films">أفلام AI</a><a href="#ads">إعلانات</a><a href="#social">سوشيال</a><a href="#docs">وثائقي</a><a href="#game">لعبة</a><a href="#reel">شوريل</a>
+  </div>
+  <a class="btn" href="https://wa.me/201108133798" target="_blank" rel="noopener">تواصل واتساب</a>
+</div></nav>
+
+<header class="band hero"><div class="wrap">
+  <div class="txt">
+    <span class="tag">فكرة وإخراج · مونتاج · AI</span>
+    <h1>محمود سعيد<span>صانع فيديوهات بالذكاء الاصطناعي ومونتير، وبعمل مواقع وألعاب</span></h1>
+    <p class="lead">بحوّل الفكرة لفيلم قصير أو إعلان كامل: سيناريو، وشخصيات، وتوليد لقطات بأدوات الـAI، ومونتاج وصوت لحد النسخة النهائية.</p>
+    <div class="chips"><span>AI Video</span><span>3D Characters</span><span>Premiere Pro</span><span>CapCut</span><span>Motion Graphics</span><span>Web &amp; Games</span></div>
+    <div class="cta"><a class="btn" href="#films">شوف الأعمال</a><a class="btn ghost" href="#contact">اطلب فيديو</a></div>
+    <div class="stats">
+      <div><b id="n">25</b><small>عمل في الصفحة</small></div>
+      <div><b>48.9K</b><small>أعلى مشاهدات لفيديو</small></div>
+      <div><b>+1</b><small>سنة في فيديو الـAI</small></div>
+    </div>
+  </div>
+  <div class="me"><img src="img/me.jpg" alt="محمود سعيد"></div>
+</div></header>
+
+<section class="band" id="films"><div class="wrap">
+  <div class="head"><div><h2>أفلام وقصص بالذكاء الاصطناعي</h2><p class="lead">أفلام قصيرة بسيناريو وشخصيات من تصميمي، من الفكرة للمونتاج النهائي.</p></div></div>
+  <div class="feat">
+    <div class="phone"><video src="v/mody2.mp4" poster="v/mody2.jpg" controls playsinline preload="none"></video></div>
+    <div>
+      <span class="tag" style="color:var(--acc)">جديد</span>
+      <h2 style="font-size:clamp(26px,3.4vw,40px)">مودي: المكالمة، الجزء التاني</h2>
+      <p class="lead">فيلم أنيميشن ثري دي قصير عن مودي ومكالمة بتفتح جرح قديم، بحوار مصري مكتوب على الشاشة. شخصية مودي من تصميمي.</p>
+      <div class="meta"><span>49 ثانية</span><span>بورتريه 9:16</span><i>شخصيات 3D · ترجمة عربي</i></div>
+    </div>
+  </div>
+  <h3 class="sub">أفلام تانية</h3>
+  <div class="cards" id="c-films"></div>
+</div></section>
+
+<section class="band alt" id="ads"><div class="wrap">
+  <div class="head"><div><h2>إعلانات وحملات</h2><p class="lead">إعلانات لمنتجات وبراندات، من فيديو الـAI بالممثلين للموشن جرافيك والكتابة المتحركة.</p></div></div>
+  <div class="reels" id="reels"></div>
+  <h3 class="sub">إعلانات تانية</h3>
+  <div class="cards" id="c-ads"></div>
+</div></section>
+
+<section class="band" id="social"><div class="wrap">
+  <div class="head"><div><h2>تصميم وسوشيال ميديا</h2><p class="lead">بوستات لصفحة Melano Pharma بريفيوهات العملاء الحقيقية، وريلز وفيديوهات للسوشيال.</p></div></div>
+  <div class="split">
+    <img class="post" src="img/rev1.jpg" alt="بوست عملاؤنا بيتكلموا عننا بريفيوهات واتساب على موبايل" loading="lazy">
+    <img class="post" src="img/rev2.jpg" alt="بوست كلامكم أحلى تقييم بمنتجات بادي سبلاش وسيرم" loading="lazy">
+  </div>
+  <h3 class="sub">فيديوهات سوشيال</h3>
+  <div class="cards" id="c-social"></div>
+</div></section>
+
+<section class="band alt" id="docs"><div class="wrap">
+  <div class="head"><div><h2>وثائقي وتاريخي</h2><p class="lead">رحلات في زمن تاني بأسلوب وثائقي سينمائي، وقناة كاملة للقصص التاريخية.</p></div></div>
+  <div class="cards" id="c-docs"></div>
+</div></section>
+
+<section class="band game" id="game"><div class="wrap">
+  <div class="phone"><video src="v/gata.mp4" poster="v/gata.jpg" controls playsinline preload="none"></video></div>
+  <div>
+    <span class="tag" style="color:#ffb38a">لعبة موبايل · أندرويد</span>
+    <h2>جاتا بالمصري</h2>
+    <p class="lead">لعبة عالم مفتوح ثري دي في القاهرة: برج القاهرة والأهرامات، ومهمات بالتاكسي والميكروباص، ومطاردات مع البوليس بالليل. عملت اللعبة وإعلانها وموقعها.</p>
+    <div class="cta"><a class="btn" href="https://gata-bel-masry.vercel.app/" target="_blank" rel="noopener">موقع اللعبة ↗</a></div>
+    <div class="gallery">
+      <img class="tall" src="img/gata-ai-pyramids.jpg" alt="بوستر اللعبة ملزوق على حيطة قدام الأهرامات" loading="lazy">
+      <img src="img/gata-hero.jpg" alt="شاشة البداية للعبة جاتا بالمصري" loading="lazy">
+      <img src="img/gata-m5.jpg" alt="مطاردة بالليل في شوارع القاهرة" loading="lazy">
+      <img src="img/gata-g-pyr.jpg" alt="منطقة الأهرامات جوه اللعبة" loading="lazy">
+      <img src="img/gata-g-night.jpg" alt="برج القاهرة بالليل جوه اللعبة" loading="lazy">
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="reel"><div class="wrap">
+  <div class="head"><div><h2>شوريل ومونتاج</h2><p class="lead">مونتاج وإخراج وضبط ألوان ومؤثرات بصرية لمشاريع خاصة.</p></div></div>
+  <div class="cards" id="c-reel"></div>
+</div></section>
+
+<section class="band contact" id="contact"><div class="wrap">
+  <h2>عندك فكرة فيديو؟</h2>
+  <p>كلمني على واتساب ونبدأ: 01108133798</p>
+  <a class="btn" href="https://wa.me/201108133798?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%A3%D9%88%D8%AF%20%D8%B7%D9%84%D8%A8%20%D9%81%D9%8A%D8%AF%D9%8A%D9%88" target="_blank" rel="noopener">ابعت رسالة واتساب</a>
+</div></section>
+<footer>© 2026 محمود سعيد · فكرة وإخراج</footer>
+
+<script>
+{
+const C={fb:['Facebook','#1d3fa8','#5a7bf0'],yt:['YouTube','#8f1424','#e0404f'],dr:['Google Drive','#14523c','#2f9a6e'],ig:['Instagram','#8a1d5c','#e0517a']};
+const W={
+ films:[
+  ['THE LAST UPDATE','yt','2:30','أكتوبر 2026','','فيلم AI ملحمي عن مواجهة الإنسان للآلة في عالم ما بعد الذكاء الاصطناعي.','https://youtu.be/TZFoNi-1qHY'],
+  ['ماذا لو كنت آخر إنسان على الأرض؟','fb','2:10','أغسطس 2026','48.9K','فيديو تخيّلي عن اللي ممكن يحصل لو بقيت آخر إنسان عايش على الكوكب.','https://www.facebook.com/share/v/1Bfmod6zeJ/'],
+  ['متصدقش كل اللي بتشوفه','fb','1:30','أكتوبر 2026','','فكرة عن العالم الرقمي والذكاء الاصطناعي وإزاي بنشوف الحقيقة.','https://www.facebook.com/share/r/19eAHh9nkX/'],
+  ['الوحش في القاهرة، الجزء الأول','dr','2:40','أغسطس 2026','','فيلم سينمائي بإثارة وتشويق في شوارع القاهرة.','https://drive.google.com/file/d/1KKnMzIr4fzgSPWUPQTZWSMj-DHtS6kHR/view?usp=drive_link'],
+ ],
+ ads:[
+  ['إعلان شوكولاتة','dr','1:15','أغسطس 2026','','إعلان لمنتج شوكولاتة فاخر بإخراج سينمائي.','https://drive.google.com/file/d/16lb0Jf36AkhN_u41mTlA_HORpxg8UaiS/view?usp=sharing'],
+  ['إعلان فيوري، راعي نادي الزمالك','dr','1:45','أغسطس 2026','19.8K','إعلان ترويجي لشركة Fiuri بأسلوب سريع وديناميكي.','https://drive.google.com/file/d/1T00mAnzTmJibJX-8O0i62G0EEIiRiBo4/view'],
+  ['فيلم وثائقي لنادي الزمالك','dr','2:30','أغسطس 2026','25.4K','لقطات حماسية بمؤثرات صوتية وبصرية لنادي الزمالك.','https://drive.google.com/file/d/1eCG9X-RhSxcX4_bE4xTT9f6J3Qr_n60I/view'],
+ ],
+ social:[
+  ['كم مرة مررنا بجانب شخص؟','fb','1:45','أغسطس 2026','34.2K','فيديو مؤثر عن اللفتات البسيطة اللي ممكن تغيّر يوم حد.','https://www.facebook.com/share/v/1BFAbUUZnv/'],
+  ['ريل انستجرام','ig','0:30','سبتمبر 2026','','ريل بمونتاج سريع وديناميكي.','https://www.instagram.com/reel/Dcb9kKlNE0b/'],
+ ],
+ docs:[
+  ['مصر في التمانينات','fb','2:00','سبتمبر 2026','','رحلة لمصر في التمانينات وحياة الناس اليومية وقتها.','https://www.facebook.com/share/r/1E4RWkts4y/'],
+  ['جولة في التمانينات','fb','2:00','سبتمبر 2026','','جولة وثائقية في أجواء مصر في الثمانينات.','https://www.facebook.com/reel/1106651532032926'],
+  ['حين كانت القاهرة تتكلم','dr','2:20','أغسطس 2026','','تاريخ القاهرة وسحرها بأسلوب وثائقي سينمائي.','https://drive.google.com/file/d/1B9EZiVjc0REyzNVqe_h124RmPPT2xdDT/view?usp=drive_link'],
+  ['قناة The Best Story','yt','قناة كاملة','2026','50K','سلسلة قصص تاريخية بأسلوب روائي وتشويقي.','https://www.youtube.com/@thebeststory11'],
+ ],
+ reel:[
+  ['شوريل سينمائي 1','dr','2:15','يوليو 2026','14.2K','مونتاج مع ضبط ألوان سينمائي وتزامن مع الصوت.','https://drive.google.com/file/d/1QdZoNjFEApfSRS9-ANJyNPM_MeR7DA_R/view?usp=drive_link'],
+  ['شوريل مونتاج وإخراج 2','dr','3:10','يوليو 2026','11.5K','قص مشاهد وانتقالات سريعة ومؤثرات بصرية.','https://drive.google.com/file/d/1ijNoaDrFE3di5RiUYSc0F76JbjM3OIeF/view?usp=drive_link'],
+  ['مشروع وثائقي إبداعي 3','dr','2:50','يونيو 2026','8.9K','مونتاج سينمائي مع عناصر بصرية وحركة نيون.','https://drive.google.com/file/d/1GWEH8r7CvonudBE5AwiTDc7CntwRbcbs/view'],
+ ]};
+const R=[
+ ['كريسماس ميلانو','v/xmas','إعلان AI بممثلين لـMelano Pharma، 15 ثانية.'],
+ ['سنة جديدة بشعر أقوى','v/gondola','هير ستايل بامبو في تلفريك وسط التلج، 12 ثانية.'],
+ ['50% OFF','v/off-blue','منتج ورا منتج على إيقاع الكتابة، 10 ثواني.'],
+ ['Year End Sale','v/off-red','كتابة متحركة بتتكوّم لحد اللوجو، 10 ثواني.'],
+];
+const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const card=([t,k,d,m,v,p,u])=>{const[c,a,b]=C[k];return `<a class="card" href="${e(u)}" target="_blank" rel="noopener"><div class="cover" style="background:linear-gradient(135deg,${a},${b})"><div class="top"><span>${c}</span><span>${e(d)}</span></div><strong>${e(t)}</strong></div><div class="body"><div class="meta" style="margin:0"><span>${e(m)}</span>${v?`<i>${e(v)} مشاهدة</i>`:''}</div><p>${e(p)}</p><span class="go">اتفرّج ↗</span></div></a>`};
+for(const k in W)document.getElementById('c-'+k).innerHTML=W[k].map(card).join('');
+document.getElementById('reels').innerHTML=R.map(([t,s,p])=>`<div class="reel"><div class="phone"><video src="${s}.mp4" poster="${s}.jpg" controls playsinline preload="none"></video></div><h3>${e(t)}</h3><p>${e(p)}</p></div>`).join('');
+const n=Object.values(W).reduce((a,b)=>a+b.length,0)+R.length+1+2+1;
+document.getElementById('n').textContent=n;
+}
+</script>
+</body>
+</html>
