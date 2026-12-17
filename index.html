@@ -128,6 +128,15 @@ footer{padding:24px 16px;text-align:center;color:var(--mute);font-size:13px}
       <div class="meta"><span>49 ثانية</span><span>بورتريه 9:16</span><i>شخصيات 3D · ترجمة عربي</i></div>
     </div>
   </div>
+  <div class="feat" style="margin-top:clamp(40px,6vw,72px)">
+    <div class="phone"><video src="v/lasthuman.mp4" poster="v/lasthuman.jpg" controls playsinline preload="none"></video></div>
+    <div>
+      <span class="tag" style="color:var(--acc)">جديد</span>
+      <h2 style="font-size:clamp(26px,3.4vw,40px)">فيلم The Last Human</h2>
+      <p class="lead">فيلم AI عن الليلة اللي جيش من الروبوتات نزل فيها الشوارع، والجيش وقف يدافع، وفي الآخر بيفضل إنسان واحد بس. بحوار مصري مكتوب على الشاشة، وأنا ظاهر فيه كراوي.</p>
+      <div class="meta"><span>49 ثانية</span><span>بورتريه 9:16</span><i>AI Film · ترجمة عربي</i></div>
+    </div>
+  </div>
   <h3 class="sub">أفلام تانية</h3>
   <div class="cards" id="c-films"></div>
 </div></section>
@@ -223,7 +232,7 @@ const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const card=([t,k,d,m,v,p,u])=>{const[c,a,b]=C[k];return `<a class="card" href="${e(u)}" target="_blank" rel="noopener"><div class="cover" style="background:linear-gradient(135deg,${a},${b})"><div class="top"><span>${c}</span><span>${e(d)}</span></div><strong>${e(t)}</strong></div><div class="body"><div class="meta" style="margin:0"><span>${e(m)}</span>${v?`<i>${e(v)} مشاهدة</i>`:''}</div><p>${e(p)}</p><span class="go">اتفرّج ↗</span></div></a>`};
 for(const k in W)document.getElementById('c-'+k).innerHTML=W[k].map(card).join('');
 document.getElementById('reels').innerHTML=R.map(([t,s,p])=>`<div class="reel"><div class="phone"><video src="${s}.mp4" poster="${s}.jpg" controls playsinline preload="none"></video></div><h3>${e(t)}</h3><p>${e(p)}</p></div>`).join('');
-const n=Object.values(W).reduce((a,b)=>a+b.length,0)+R.length+1+2+1;
+const n=Object.values(W).reduce((a,b)=>a+b.length,0)+R.length+2+2+1;
 document.getElementById('n').textContent=n;
 }
 </script>
