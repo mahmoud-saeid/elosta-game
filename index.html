@@ -129,6 +129,21 @@ nav .btn{min-height:40px;padding:6px 16px;font-size:15px;box-shadow:0 4px 0 #a87
 .walls figcaption{text-align:center;color:var(--mut);font-size:14px;margin-top:6px}
 @media(max-width:760px){.walls{grid-template-columns:repeat(5,62%);overflow-x:auto;scroll-snap-type:x mandatory}.walls figure{scroll-snap-align:start}}
 
+/* updates */
+.upd{background:linear-gradient(180deg,#0e1838 0%,var(--bg) 100%)}
+.ver{margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 26px}
+.ver h3{color:#fff;font-size:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ver h3 .tagv{background:var(--red);color:#fff;font:700 14px Cairo,sans-serif;padding:3px 12px;border-radius:999px}
+.ver h3 .dt{color:var(--mut);font:600 15px Cairo,sans-serif}
+.ver ul{margin:14px 0 0;padding-inline-start:20px}
+.ver li{margin-bottom:6px}
+.ver li b{color:var(--gold)}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.shots figure{margin:0;border-radius:14px;overflow:hidden;background:#000;position:relative}
+.shots img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.shots figcaption{position:absolute;bottom:0;inset-inline:0;padding:18px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-weight:700;font-size:14px}
+@media(max-width:760px){.shots{grid-template-columns:repeat(3,78%);overflow-x:auto;scroll-snap-type:x mandatory}.shots figure{scroll-snap-align:start}}
+
 /* download */
 .dl{background:var(--gold);color:#1a1300}
 .dl h2{color:#1a1300}
@@ -163,7 +178,7 @@ footer{background:#070d22;padding:64px 0 30px}
   <div class="wrap">
     <a class="logo" href="#top">جاتا<b>بالمصري</b></a>
     <div class="links">
-      <a href="#story">الحكاية</a><a href="#missions">المهمات</a><a href="#world">العالم المفتوح</a><a href="#controls">طريقة اللعب</a><a href="#gallery">الصور</a><a href="#support">الدعم</a>
+      <a href="#story">الحكاية</a><a href="#missions">المهمات</a><a href="#world">العالم المفتوح</a><a href="#controls">طريقة اللعب</a><a href="#gallery">الصور</a><a href="#updates">الجديد</a><a href="#support">الدعم</a>
     </div>
     <a class="btn b-gold" href="#download">حمّل اللعبة</a>
   </div>
@@ -179,7 +194,7 @@ footer{background:#070d22;padding:64px 0 30px}
         <a class="btn b-gold" href="#download"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>حمّل اللعبة APK</a>
         <a class="btn b-ghost" href="#missions">شوف المهمات</a>
       </div>
-      <div class="facts"><span>أندرويد</span><span>نسخة ١.١ تجريبية</span><span>حوالي ١٠٠ ميجا</span></div>
+      <div class="facts"><span>أندرويد</span><span>نسخة ١.٢ تجريبية</span><span>حوالي ١٠٠ ميجا</span></div>
     </div>
   </div>
 </header>
@@ -254,6 +269,42 @@ footer{background:#070d22;padding:64px 0 30px}
   </div>
 </section>
 
+<section class="upd" id="updates">
+  <div class="wrap">
+    <h2>الجديد في اللعبة</h2>
+    <p class="lead">كل تحديث بيتثبت فوق اللي قبله، وتقدمك بيفضل زي ما هو.</p>
+
+    <article class="ver">
+      <h3>تحديث ١.٢ <span class="tagv">الأحدث</span> <span class="dt">١٧ ديسمبر ٢٠٢٦</span></h3>
+      <ul>
+        <li><b>بوليس أذكى:</b> بيتوقع انت رايح فين، وبيطاردك باتنين من الجنبين. ومن نجمتين بيقفل الطريق قدامك بعربيتين بالعرض.</li>
+        <li><b>آخر الشارع بقى مدينة:</b> عماير وبرج بيختفوا في الضباب بدل الحيطة البني اللي كانت قافلة الشارع.</li>
+        <li><b>ظلال أنضف:</b> ظل ناعم تحت كل عربية وكل واحد ماشي، وظلال الشمس بقت أحدّ وأبعد، وأطول شوية وقت المغرب.</li>
+      </ul>
+      <div class="shots">
+        <figure><img src="img/u12-police.jpg" alt="عربيتين بوليس قافلين الطريق قدام التاكسي" loading="lazy"><figcaption>البوليس قافل الطريق</figcaption></figure>
+        <figure><img src="img/u12-street.jpg" alt="آخر الشارع بعماير بتختفي في الضباب" loading="lazy"><figcaption>آخر الشارع</figcaption></figure>
+        <figure><img src="img/u12-shadow.jpg" alt="ظل ناعم تحت واحد ماشي في الشارع" loading="lazy"><figcaption>ظلال أنضف</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="ver">
+      <h3>تحديث ١.١ <span class="dt">١٦ ديسمبر ٢٠٢٦</span></h3>
+      <ul>
+        <li><b>جرافيك أحسن:</b> أسفلت بملمس حقيقي، وعربيات بتلمع وبتعكس الشارع، ونهار مشمس بوهج الشمس، وليل بأرض مبلولة وسما زرقا.</li>
+        <li><b>زرار الكلاكس:</b> وانت سايق، دوس «كلاكس» والعربيات اللي قدامك تبعد عن طريقك.</li>
+        <li><b>عربية الشرطة المصرية:</b> عربية جديدة بالأبيض والكحلي ونور بيفلش، وسارينة عالية وقت المطاردة.</li>
+        <li><b>الشخصية:</b> الجلد والهدوم والإضاءة بقوا أحسن.</li>
+      </ul>
+      <div class="shots">
+        <figure><img src="img/u11-police-car.jpg" alt="عربية الشرطة المصرية الجديدة" loading="lazy"><figcaption>عربية الشرطة</figcaption></figure>
+        <figure><img src="img/u11-horn.jpg" alt="زرار الكلاكس وانت سايق التاكسي" loading="lazy"><figcaption>زرار الكلاكس</figcaption></figure>
+        <figure><img src="img/u11-sun.jpg" alt="عربية والشمس وراها" loading="lazy"><figcaption>نهار مشمس</figcaption></figure>
+      </div>
+    </article>
+  </div>
+</section>
+
 <section class="dl" id="download">
   <div class="wrap grid">
     <div>
@@ -289,7 +340,7 @@ footer{background:#070d22;padding:64px 0 30px}
         <div class="guide" style="justify-content:flex-start"><img src="img/mody-look.png" alt="مودي" style="height:150px"><div class="bubble" style="margin-bottom:40px">اعمل فولو عشان أول ما ينزل تحديث جديد توصلك.</div></div>
       </div>
     </div>
-    <div class="copy"><span>جاتا بالمصري © ٢٠٢٦</span><span>نسخة ١.١ تجريبية لأندرويد</span></div>
+    <div class="copy"><span>جاتا بالمصري © ٢٠٢٦</span><span>نسخة ١.٢ تجريبية لأندرويد</span></div>
   </div>
 </footer>
 
@@ -324,7 +375,7 @@ const F=[
  ['cup','القهوة','اقعد على القهوة واطلب شاي أو شيشة.'],
  ['wrench','الميكانيكي','صلّح عربيتك وطوّر الموتور والكاوتش وغيّر لونها.'],
  ['fist','الخناقات والسلاح','ضرب وركل، ومحل سلاح فيه شومة وماسورة حديد ومضرب ومسدس.'],
- ['star','البوليس','لو عملت مشاكل النجوم بتزيد والبوليس بيجري وراك، ولو مسكك بيقبض عليك.'],
+ ['star','البوليس','لو عملت مشاكل النجوم بتزيد والبوليس بيطاردك وبيقفل الطرق قدامك، ولو مسكك بيقبض عليك.'],
  ['moon','ليل ونهار','الوقت بيتغير، والبرج والشوارع بتنوّر بالليل.']
 ];
 document.getElementById('feats').innerHTML=F.map(f=>`<div class="f"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[f[0]]}</svg></div><h3>${esc(f[1])}</h3><p>${esc(f[2])}</p></div>`).join('');
@@ -335,6 +386,7 @@ const K=[
  ['جري','#2a7fd4','جري','دوس عليه وانت ماشي عشان تجري.'],
  ['تفاعل','#1f9a52','تفاعل','تركب العربية وتبدأ المهمة وتقعد على القهوة وتشتري. وانت سايق بيبقى «انزل».'],
  ['موبايل','#c62a20','موبايل','الخريطة والتاكسي والكاميرا والرسايل.'],
+ ['كلاكس','#e0a312','كلاكس','وانت سايق، العربيات اللي قدامك تبعد عن طريقك.'],
  ['قايمة','#3b4672','قايمة','توقف اللعب وتختار المهمات والإعدادات.']
 ];
 document.getElementById('keys').innerHTML=K.map(k=>`<div class="k"><span class="dot" style="background:${k[1]}">${esc(k[0])}</span><span><b>${esc(k[2])}</b><span>${esc(k[3])}</span></span></div>`).join('')+
