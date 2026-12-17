@@ -15,10 +15,10 @@ permissions:
   actions: read
 
 env:
-  RUN_ID: "49825276748"          # Build Android APK run for 37bccd1 (update 1.1: graphics, horn, his police car)
-  SOURCE_SHA: 37bccd1bb98a5cb44f6fd16a48aa1662fa4174b2
-  TAG: v1.1
-  TITLE: "جاتا بالمصري 1.1"
+  RUN_ID: "50034821403"          # Build Android APK run for f14290f (update 1.2: smarter police, street end, shadows)
+  SOURCE_SHA: f14290f104ed77c398a02be3174551428b125950
+  TAG: v1.2
+  TITLE: "جاتا بالمصري 1.2"
 
 jobs:
   release:
