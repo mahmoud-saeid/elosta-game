@@ -1159,7 +1159,9 @@ namespace Elosta
                 var blobSh = Shader.Find("Game/BlobShadow");
                 if (blobMat == null && blobSh != null)
                 {
-                    blobMat = new Material(blobSh) { name = "blob_shadow", renderQueue = 2940 };
+                    blobMat = new Material(blobSh);
+                    blobMat.name = "blob_shadow";
+                    blobMat.renderQueue = 2940;
                     AssetDatabase.CreateAsset(blobMat, blobPath);
                     AssetDatabase.SaveAssets();
                 }
