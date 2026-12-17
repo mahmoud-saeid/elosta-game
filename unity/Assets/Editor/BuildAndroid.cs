@@ -93,8 +93,8 @@ namespace Elosta
             PlayerSettings.productName = "جاتا بالمصري";
             AppIcon.Apply();
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.elosta.game");
-            PlayerSettings.bundleVersion = "1.1";
-            PlayerSettings.Android.bundleVersionCode = 2;
+            PlayerSettings.bundleVersion = "1.2";
+            PlayerSettings.Android.bundleVersionCode = 3;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
