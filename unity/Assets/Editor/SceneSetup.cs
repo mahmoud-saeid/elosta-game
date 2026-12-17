@@ -1293,6 +1293,25 @@ namespace Elosta
                     rigT.LookAt(carNear.transform.position + new Vector3(0f, 1.0f, -6f));
                     WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_drive.png", 1280, 720);
                     Debug.Log("SETUP drive frame: car " + carNear.name + " speed " + root.carSpeed.ToString("F1"));
+                    // 1.2: what stands at the end of the street (the brown block in this frame)
+                    foreach (var seZ in new[] { -1f, 1f })
+                    {
+                        var seRay = new Ray(new Vector3(0f, 6f, carNear.transform.position.z), new Vector3(0f, 0.02f, seZ));
+                        var seHits = new System.Collections.Generic.List<KeyValuePair<float, string>>();
+                        foreach (var seR in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                        {
+                            if (!seR.enabled || !seR.gameObject.activeInHierarchy) continue;
+                            float seHd;
+                            if (seR.bounds.IntersectRay(seRay, out seHd) && seHd > 20f)
+                            {
+                                var seMt = seR.sharedMaterial;
+                                seHits.Add(new KeyValuePair<float, string>(seHd, seR.name + "<" + (seR.transform.parent != null ? seR.transform.parent.name : "-") + "> mat=" + (seMt != null ? seMt.name + "/" + seMt.shader.name : "none") + " size=" + seR.bounds.size.ToString("F0") + " at=" + seR.bounds.center.ToString("F0")));
+                            }
+                        }
+                        seHits.Sort((x1, x2) => x1.Key.CompareTo(x2.Key));
+                        for (int seI = 0; seI < Mathf.Min(6, seHits.Count); seI++)
+                            Debug.Log("SETUP streetend z" + (seZ > 0f ? "+" : "-") + " d=" + seHits[seI].Key.ToString("F0") + " " + seHits[seI].Value);
+                    }
                     // 1.1: the horn. A traffic car put 12 m ahead in his lane has to hear it and pull over.
                     {
                         Car ahead = null;
@@ -1310,6 +1329,26 @@ namespace Elosta
                             ahead.yieldT = 0f;
                         }
                         else Debug.Log("SETUP horn test: no traffic car to try");
+                    }
+                    // 1.2: the smarter police. Two stars, he drives up the street for 4 s: chasers come
+                    // from both sides and two cars close the road ahead of him.
+                    {
+                        Vector3 polKeepP = carNear.transform.position;
+                        carNear.transform.position = new Vector3(-1.2f, polKeepP.y, 40f);
+                        carNear.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                        string polRes = root.PursuitTestForShot(carNear, 4f);
+                        Debug.Log("SETUP police test " + polRes);
+                        hud.st.stars = 2;
+                        hud.st.mode = "car";
+                        rigT.position = carNear.transform.position + new Vector3(0f, 6.5f, 11f);
+                        rigT.LookAt(carNear.transform.position + new Vector3(0f, 0.5f, -26f));
+                        WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_police_chase.png", 1280, 720);
+                        rigT.position = carNear.transform.position + new Vector3(0f, 34f, -14f);
+                        rigT.LookAt(carNear.transform.position + new Vector3(0f, 0f, -16f));
+                        WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_police_top.png", 960, 720);
+                        root.PursuitClearForShot();
+                        hud.st.stars = 0;
+                        carNear.transform.position = polKeepP;
                     }
                     root.ExitCar();
                 }

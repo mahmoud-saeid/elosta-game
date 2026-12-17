@@ -1620,16 +1620,34 @@ namespace Elosta
         {
             Vector3 pp = player.transform.position;
             float pgz = -pp.z;
-            int want = Mathf.Min(stars, 3) + (stars > 0 ? dCopExtra : 0);
+            // 1.2: the police got smarter. They read where he is going (his speed over the last
+            // moments), come at him in pairs from both sides, keep apart instead of piling into one
+            // spot, and from two stars they close the road ahead with two cars across it.
+            if (dt > 0.0001f)
+            {
+                Vector3 v = (pp - pursuitLastPos) / dt; v.y = 0f;
+                if (v.magnitude > 40f) v = Vector3.zero;   // a teleport (mission start, respawn)
+                pursuitVel = Vector3.Lerp(pursuitVel, v, Mathf.Min(1f, dt * 3f));
+            }
+            pursuitLastPos = pp;
+            int want = Mathf.Min(stars + (stars >= 3 ? 1 : 0), 5) + (stars > 0 ? dCopExtra : 0);
             if (stars > 0 && !pursuitWas)
             {
                 pursuitWas = true;
                 Toast("الشرطة جاية!");
             }
-            if (cops.Count < want && Time.time * 1000f > copSpawnMs)
+            int chasers = 0;
+            int blockers = 0;
+            foreach (var c1 in cops) if (c1 != null) { if (c1.role == "block") blockers++; else if (c1.role != "leave") chasers++; }
+            if (chasers < want && Time.time * 1000f > copSpawnMs)
             {
                 copSpawnMs = Time.time * 1000f + 1500f * dCopGap;
                 SpawnCop(cops.Count);
+            }
+            if (stars >= 2 && blockers == 0 && Time.time > roadblockNext && pursuitVel.magnitude > 4f)
+            {
+                roadblockNext = Time.time + 22f;
+                SpawnRoadblock();
             }
             if (stars == 0 && cops.Count > 0 && pursuitWas)
             {
@@ -1671,7 +1689,7 @@ namespace Elosta
                         c.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(c.transform.eulerAngles.y, Mathf.Atan2(db.x, db.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 4f)), 0f);
                     }
                     else
-                        c.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(c.transform.eulerAngles.y, 90f, Mathf.Min(1f, dt * 3f)), 0f);
+                        c.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(c.transform.eulerAngles.y, c.bt.x < 0f ? 90f : -90f, Mathf.Min(1f, dt * 3f)), 0f);
                     c.bt_t += dt;
                     if (c.bt_t > 10f) c.role = "chase";
                 }
@@ -1681,13 +1699,30 @@ namespace Elosta
                 }
                 else
                 {
-                    if (dl > 4f)
+                    // aim where he will be, not where he is, and from his side: the cars of a pair
+                    // take the left and the right, so a turn away from one runs into the other
+                    float lead = Mathf.Clamp(dl / Mathf.Max(spd, 1f), 0f, 1.6f);
+                    Vector3 aim = pp + pursuitVel * lead;
+                    if (dl < 26f) aim.x += (i % 2 == 0 ? -1.9f : 1.9f);
+                    Vector3 da = aim - c.transform.position; da.y = 0f;
+                    // keep a car's length from the other police cars
+                    Vector3 sep = Vector3.zero;
+                    foreach (var o in cops)
+                    {
+                        if (o == null || o == c) continue;
+                        Vector3 od = c.transform.position - o.transform.position; od.y = 0f;
+                        float om = od.magnitude;
+                        if (om < 5.5f && om > 0.01f) sep += od / om * (5.5f - om);
+                    }
+                    if (dl > 4f || sep.sqrMagnitude > 0.01f)
                     {
                         float boost = dl < 24f ? 1.35f : 1f;
-                        c.transform.position += d.normalized * spd * boost * dt;
+                        Vector3 step = (dl > 4f ? da.normalized * spd * boost : Vector3.zero) + sep * 2.2f;
+                        c.transform.position += step * dt;
                         c.transform.position = ClampRoad(c.transform.position, 5.4f);
                     }
-                    c.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(c.transform.eulerAngles.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 5f)), 0f);
+                    Vector3 look = da.sqrMagnitude > 0.25f ? da : d;
+                    c.transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(c.transform.eulerAngles.y, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, Mathf.Min(1f, dt * 5f)), 0f);
                 }
 
                 if (stars > 0 && dl < 25f) Sfx.CopBark(c.transform.position);
@@ -1734,23 +1769,84 @@ namespace Elosta
             var copCar = go.AddComponent<Car>();
             copCar.parked = true;
             copCar.hp = 100f;
-            if (i == 1 && stars >= 2)
-            {
-                Vector3 fwd = player.transform.forward; fwd.y = 0f;
-                if (fwd.magnitude < 0.1f) fwd = Vector3.forward;
-                fwd = fwd.normalized;
-                Vector3 bp = player.transform.position + fwd * 48f;
-                bp.x = Mathf.Clamp(bp.x, -3.2f, 3.2f);
-                bp.z = -(Mathf.Clamp(-bp.z, -halfLen + 5f, halfLen - 5f));
-                cop.bt = bp;
-                cop.role = "block";
-                Vector3 back = bp - fwd * 30f;
-                back.x = Mathf.Clamp(back.x, -5.2f, 5.2f);
-                back.z = -(Mathf.Clamp(-back.z, -halfLen + 5f, halfLen - 5f));
-                go.transform.position = back;
-            }
             cops.Add(cop);
             Debug.Log("PURSUIT spawn i=" + i + " role=" + cop.role + " pos=" + go.transform.position.ToString("F1") + " stars=" + stars);
+        }
+
+        // Editor check for the frames: drives the given car forward at 11 m/s for the given time with
+        // two stars and runs the pursuit step by step (Time.time stands still in the editor, so the
+        // spawn timer is opened each step). Returns a line with what the police did.
+        public string PursuitTestForShot(Car drive, float secs)
+        {
+            stars = 2;
+            roadblockNext = 0f;
+            pursuitWas = true;
+            Vector3 fwd = drive.transform.forward; fwd.y = 0f; fwd.Normalize();
+            pursuitLastPos = player.transform.position;
+            int steps = Mathf.RoundToInt(secs / 0.05f);
+            for (int k = 0; k < steps; k++)
+            {
+                drive.transform.position += fwd * 11f * 0.05f;
+                player.transform.position = drive.transform.position;
+                copSpawnMs = 0f;
+                Pursuit(0.05f);
+            }
+            int chase = 0;
+            int block = 0;
+            float minGap = 999f;
+            float bxMin = 99f;
+            float bxMax = -99f;
+            for (int a = 0; a < cops.Count; a++)
+            {
+                if (cops[a] == null) continue;
+                if (cops[a].role == "block") { block++; bxMin = Mathf.Min(bxMin, cops[a].transform.position.x); bxMax = Mathf.Max(bxMax, cops[a].transform.position.x); }
+                else chase++;
+                for (int b = a + 1; b < cops.Count; b++)
+                    if (cops[b] != null) minGap = Mathf.Min(minGap, Vector3.Distance(cops[a].transform.position, cops[b].transform.position));
+            }
+            return "chase=" + chase + " block=" + block + " blockX=" + bxMin.ToString("F1") + ".." + bxMax.ToString("F1") + " minGap=" + minGap.ToString("F1") + " vel=" + pursuitVel.magnitude.ToString("F1");
+        }
+
+        public void PursuitClearForShot()
+        {
+            foreach (var c0 in cops) if (c0 != null) Object.DestroyImmediate(c0.gameObject);
+            cops.Clear();
+            stars = 0;
+            pursuitWas = false;
+        }
+
+        // 1.2: two cars close the road 45 m ahead of where he is driving, side by side across it,
+        // each from its own kerb. They hold it for 10 s and then join the chase.
+        float roadblockNext;
+        Vector3 pursuitLastPos;
+        Vector3 pursuitVel;
+        public void SpawnRoadblock()
+        {
+            if (copTemplate == null) return;
+            Vector3 dir = pursuitVel; dir.y = 0f; dir.x = 0f;
+            if (dir.magnitude < 0.5f) { dir = player.transform.forward; dir.y = 0f; dir.x = 0f; }
+            float sz = dir.z >= 0f ? 1f : -1f;
+            Vector3 pp = player.transform.position;
+            float bz = Mathf.Clamp(pp.z + sz * 45f, -halfLen + 6f, halfLen - 6f);
+            if (Mathf.Abs(bz - pp.z) < 20f) return;   // too near the end of the street to close it
+            for (int k = 0; k < 2; k++)
+            {
+                var go = Object.Instantiate(copTemplate);
+                go.name = "cop_block_" + k;
+                go.SetActive(true);
+                float side = k == 0 ? -1f : 1f;
+                var cop = go.AddComponent<Cop>();
+                cop.role = "block";
+                cop.bt = new Vector3(side * 2.45f, 0f, bz);
+                go.transform.position = new Vector3(side * 5.2f, 0f, bz + sz * 10f);
+                go.transform.rotation = Quaternion.Euler(0f, sz > 0f ? 180f : 0f, 0f);
+                var copCar = go.AddComponent<Car>();
+                copCar.parked = true;
+                copCar.hp = 100f;
+                cops.Add(cop);
+            }
+            Toast("البوليس قافل الطريق قدامك!");
+            Debug.Log("PURSUIT roadblock at z=" + bz.ToString("F1") + " stars=" + stars);
         }
 
         // do_hit in main.gd: one cone in front of the player, 2.1 m long, 0.2 dot.
