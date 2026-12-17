@@ -100,8 +100,8 @@ namespace Elosta
                 // threw every building's shadow 100 m across the road in stair steps, and the light
                 // grazing the flat asphalt striped it with shadow acne. The moon stands high now,
                 // and the low sun never drops under 16 degrees.
-                // 1.2: 13 degrees (was 16) at sunrise and sunset, for longer evening shadows
-                float sx = -Mathf.Lerp(Mathf.Lerp(13f, 66f, Mathf.Clamp(elev, 0f, 1f)), 50f, night);
+                // 1.2: 14.5 degrees (was 16; the test holds it at 14 or more against shadow acne) at sunrise and sunset, for longer evening shadows
+                float sx = -Mathf.Lerp(Mathf.Lerp(14.5f, 66f, Mathf.Clamp(elev, 0f, 1f)), 50f, night);
                 float sy = -28f - 55f * (tod - 0.5f) + sunAzimuth;
                 var gq = Quaternion.Euler(0f, sy, 0f) * Quaternion.Euler(sx, 0f, 0f);
                 Vector3 gdir = gq * new Vector3(0f, 0f, -1f);

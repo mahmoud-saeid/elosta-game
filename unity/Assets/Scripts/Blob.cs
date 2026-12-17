@@ -65,13 +65,13 @@ namespace Elosta
             if (!any) return;
             Vector3 ls = t.lossyScale;
             Attach(t, new Vector3((mn.x + mx.x) * 0.5f, mn.y + 0.04f / Mathf.Max(ls.y, 1e-3f), (mn.z + mx.z) * 0.5f),
-                new Vector2((mx.x - mn.x) * ls.x * 1.18f, (mx.z - mn.z) * ls.z * 1.1f), 0.62f);
+                new Vector2((mx.x - mn.x) * ls.x * 1.22f, (mx.z - mn.z) * ls.z * 1.12f), 0.78f);
         }
 
         public static void ForPerson(Transform t)
         {
             if (t == null) return;
-            Attach(t, new Vector3(0f, 0.035f / Mathf.Max(t.lossyScale.y, 1e-3f), 0f), new Vector2(0.95f, 0.95f), 0.5f);
+            Attach(t, new Vector3(0f, 0.035f / Mathf.Max(t.lossyScale.y, 1e-3f), 0f), new Vector2(1.15f, 1.15f), 0.72f);
         }
 
         public static void AttachAll()
