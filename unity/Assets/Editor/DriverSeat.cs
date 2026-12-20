@@ -284,6 +284,7 @@ namespace Elosta
                 case "compact": head = 1.10f; break;
                 case "microbus": head = 1.18f; break;
                 case "tuktuk": head = 1.24f; break;
+                case "sport": head = 1.02f; break;
             }
             head += mn.y;   // his heights are from the ground the car stands on
             int i = Mathf.Abs(idx) % 4;

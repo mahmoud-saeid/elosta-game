@@ -135,6 +135,7 @@ namespace Elosta
             { "compact", "modern-compact" },
             { "microbus", "modern-microbus" },
             { "tuktuk", "modern-tuktuk" },
+            { "sport", "nsx" },   // 2.0: Honda NSX 1990 by Lexyc16, CC BY 4.0 (tools/convert_nsx.py)
         };
         // 1.1: the hero's body and clothes on Game/Hero (no metal, skin sheen, rim light, solid
         // so he casts a shadow). The eyelashes stay as they are: his export has them see-through.
@@ -181,6 +182,7 @@ namespace Elosta
             if (kind == "microbus") return (i % 2 == 0) ? new Color(0.93f, 0.93f, 0.9f) : new Color(0.9f, 0.9f, 0.88f);
             if (kind == "tuktuk") return (i % 2 == 0) ? new Color(0.55f, 0.1f, 0.09f) : new Color(0.15f, 0.3f, 0.5f);
             if (kind == "police") return new Color(0.96f, 0.96f, 0.95f);
+            if (kind == "sport") return new Color(0.62f, 0.04f, 0.04f);
             Color[] pal = {
                 new Color(0.95f, 0.95f, 0.93f), new Color(0.62f, 0.64f, 0.66f), new Color(0.85f, 0.78f, 0.6f),
                 new Color(0.42f, 0.09f, 0.08f), new Color(0.13f, 0.13f, 0.14f), new Color(0.16f, 0.2f, 0.3f)
@@ -550,7 +552,7 @@ namespace Elosta
             }
 
             // ---- traffic ----
-            string[] kinds = { "taxi", "sedan", "microbus", "hatch", "compact", "tuktuk" };
+            string[] kinds = { "taxi", "sedan", "microbus", "hatch", "compact", "tuktuk", "sport" };
             Color[] pal = {
                 new Color(0.95f, 0.95f, 0.93f), new Color(0.62f, 0.64f, 0.66f), new Color(0.85f, 0.78f, 0.6f),
                 new Color(0.42f, 0.09f, 0.08f), new Color(0.13f, 0.13f, 0.14f), new Color(0.16f, 0.2f, 0.3f)
@@ -1480,7 +1482,7 @@ namespace Elosta
                     // every modern car side by side on a plain floor away from the town, painted as
                     // traffic paints them: one frame from the front corner, one from the back corner
                     {
-                        string[] lk = { "sedan", "taxi", "police", "hatch", "compact", "microbus", "tuktuk" };
+                        string[] lk = { "sedan", "taxi", "police", "hatch", "compact", "microbus", "tuktuk", "sport" };
                         var line = new GameObject("lineup");
                         var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
                         floor.transform.SetParent(line.transform, false);
@@ -1870,6 +1872,34 @@ namespace Elosta
                             Object.DestroyImmediate(mkGo);
                         }
                         else Debug.LogWarning("SETUP scan test skipped idle=" + (mkIdle != null) + " model=" + (mkSrc != null));
+                    }
+                    // 2.0: the sports car (Honda NSX 1990 by Lexyc16, CC BY 4.0) in the street, from the
+                    // front corner and the back corner, then put back where the traffic left it
+                    {
+                        var spGo = GameObject.Find("car_sport_6");
+                        if (spGo != null)
+                        {
+                            Vector3 spKeepP = spGo.transform.position;
+                            Quaternion spKeepR = spGo.transform.rotation;
+                            spGo.transform.position = new Vector3(2.4f, spKeepP.y, -16f);
+                            spGo.transform.rotation = Quaternion.Euler(0f, 205f, 0f);
+                            Vector3 spMid = spGo.transform.position + Vector3.up * 0.6f;
+                            Vector3 spFwd = spGo.transform.forward;
+                            Vector3 spSide = Vector3.Cross(Vector3.up, spFwd);
+                            rigT.position = spMid + spFwd * 5.2f + spSide * 2.6f + Vector3.up * 0.55f;
+                            rigT.LookAt(spMid);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_sport_front.png", 1280, 720);
+                            rigT.position = spMid - spFwd * 5.4f - spSide * 2.4f + Vector3.up * 0.7f;
+                            rigT.LookAt(spMid);
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_sport_back.png", 1280, 720);
+                            var spRends = spGo.GetComponentsInChildren<Renderer>();
+                            Bounds spB = spRends[0].bounds;
+                            foreach (var spR in spRends) spB.Encapsulate(spR.bounds);
+                            Debug.Log("SETUP sport car size " + spB.size.ToString("F2") + " renderers " + spRends.Length);
+                            spGo.transform.position = spKeepP;
+                            spGo.transform.rotation = spKeepR;
+                        }
+                        else Debug.LogWarning("SETUP sport car missing");
                     }
                     // the edge of the map from the pyramids road: the city should carry on
                     rigT.position = new Vector3(-120f, 3.2f, 205f);
