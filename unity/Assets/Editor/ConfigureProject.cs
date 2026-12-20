@@ -12,8 +12,8 @@ public static class ConfigureProject
         PlayerSettings.productName = "جاتا بالمصري";
         AppIcon.Apply();
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.elosta.game");
-        PlayerSettings.bundleVersion = "1.2";
-        PlayerSettings.Android.bundleVersionCode = 3;
+        PlayerSettings.bundleVersion = "1.3";
+        PlayerSettings.Android.bundleVersionCode = 4;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
