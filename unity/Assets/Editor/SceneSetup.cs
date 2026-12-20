@@ -1810,6 +1810,56 @@ namespace Elosta
                         }
                         else Debug.LogWarning("SETUP weapon frames skipped");
                     }
+                    // 2.0 test: the scanned man (Mike Alger, CC BY 4.0, tools/convert_mike_alger.py) beside
+                    // the hero, both in the hero's idle take, to judge whether a scan reads as more real
+                    {
+                        var mkIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim");
+                        var mkSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/mike/Mike.glb");
+                        var mkHeroAn = playerGo.GetComponentInChildren<Animator>();
+                        if (mkIdle != null && mkSrc != null && mkHeroAn != null)
+                        {
+                            var mkGo = (GameObject)Object.Instantiate(mkSrc);
+                            mkGo.name = "MikeTest";
+                            HeroLook(mkGo);
+                            var mkRends = mkGo.GetComponentsInChildren<Renderer>();
+                            Bounds mkB = mkRends[0].bounds;
+                            foreach (var mkR in mkRends) mkB.Encapsulate(mkR.bounds);
+                            float mkS = mkB.size.y > 0.01f ? 1.78f / mkB.size.y : 1f;
+                            mkGo.transform.localScale = Vector3.one * mkS;
+                            mkGo.transform.position = new Vector3(1.55f, 0.05f - mkB.min.y * mkS, -20f);
+                            mkGo.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
+                            int mkBound = CheckBindings(mkGo, mkIdle, "mike idle");
+                            mkIdle.SampleAnimation(mkGo, 0.5f);
+                            mkHeroAn.enabled = false;
+                            playerGo.transform.position = new Vector3(0.25f, 0.05f, -20f);
+                            mkHeroAn.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
+                            mkIdle.SampleAnimation(mkHeroAn.gameObject, 0.5f);
+                            rigT.position = new Vector3(0.45f, 1.35f, -24.2f);
+                            rigT.LookAt(new Vector3(0.9f, 1.0f, -20f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_pair.png", 1280, 720);
+                            // faces up close: the scan, then the hero
+                            rigT.position = new Vector3(1.75f, 1.62f, -21.05f);
+                            rigT.LookAt(new Vector3(1.55f, 1.6f, -20f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_face.png", 960, 720);
+                            rigT.position = new Vector3(0.45f, 1.62f, -21.05f);
+                            rigT.LookAt(new Vector3(0.25f, 1.6f, -20f));
+                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_hero_face.png", 960, 720);
+                            // the scan in his walk, from the side
+                            var mkWalk = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Walk.anim");
+                            if (mkWalk != null)
+                            {
+                                mkWalk.SampleAnimation(mkGo, 0.3f);
+                                rigT.position = new Vector3(4.6f, 1.3f, -21.2f);
+                                rigT.LookAt(new Vector3(1.4f, 0.95f, -20f));
+                                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_walk.png", 960, 720);
+                            }
+                            mkHeroAn.enabled = true;
+                            Debug.Log("SETUP scan test unresolved=" + mkBound + " scale=" + mkS.ToString("F3")
+                                + " height=" + mkB.size.y.ToString("F2") + " renderers=" + mkRends.Length);
+                            Object.DestroyImmediate(mkGo);
+                        }
+                        else Debug.LogWarning("SETUP scan test skipped idle=" + (mkIdle != null) + " model=" + (mkSrc != null));
+                    }
                     // the edge of the map from the pyramids road: the city should carry on
                     rigT.position = new Vector3(-120f, 3.2f, 205f);
                     rigT.LookAt(new Vector3(-175f, 12f, 292f));
