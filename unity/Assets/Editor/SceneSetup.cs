@@ -1829,11 +1829,23 @@ namespace Elosta
                             mkGo.transform.position = new Vector3(1.55f, 0.05f - mkB.min.y * mkS, -20f);
                             mkGo.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
                             int mkBound = CheckBindings(mkGo, mkIdle, "mike idle");
-                            mkIdle.SampleAnimation(mkGo, 0.5f);
+                            int mkLogged = 0;
+                            foreach (var mkBnd in AnimationUtility.GetCurveBindings(mkIdle))
+                            {
+                                if (mkLogged++ >= 2) break;
+                                Debug.Log("SETUP scan clip path " + mkBnd.path);
+                            }
+                            foreach (Transform mkKid in mkGo.transform) Debug.Log("SETUP scan child " + mkKid.name);
+                            // by bone name, rotations only, the way the street walkers get the hero's takes:
+                            // the converter gave every bone the hero's rest orientation, so this is exact
+                            var mkIdleR = RetargetWalk(mkGo, "MikeScan", "Idle", true);
+                            var mkWalkR = RetargetWalk(mkGo, "MikeScan", "Walk", true);
+                            if (mkIdleR != null) mkIdleR.SampleAnimation(mkGo, 0.5f);
                             mkHeroAn.enabled = false;
                             playerGo.transform.position = new Vector3(0.25f, 0.05f, -20f);
                             mkHeroAn.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
-                            mkIdle.SampleAnimation(mkHeroAn.gameObject, 0.5f);
+                            var mkHeroIdle = RetargetWalk(mkHeroAn.gameObject, "HeroScan", "Idle", true);
+                            if (mkHeroIdle != null) mkHeroIdle.SampleAnimation(mkHeroAn.gameObject, 0.5f);
                             rigT.position = new Vector3(0.45f, 1.35f, -24.2f);
                             rigT.LookAt(new Vector3(0.9f, 1.0f, -20f));
                             WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_pair.png", 1280, 720);
@@ -1845,10 +1857,9 @@ namespace Elosta
                             rigT.LookAt(new Vector3(0.25f, 1.6f, -20f));
                             WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_hero_face.png", 960, 720);
                             // the scan in his walk, from the side
-                            var mkWalk = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Walk.anim");
-                            if (mkWalk != null)
+                            if (mkWalkR != null)
                             {
-                                mkWalk.SampleAnimation(mkGo, 0.3f);
+                                mkWalkR.SampleAnimation(mkGo, 0.3f);
                                 rigT.position = new Vector3(4.6f, 1.3f, -21.2f);
                                 rigT.LookAt(new Vector3(1.4f, 0.95f, -20f));
                                 WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_walk.png", 960, 720);
