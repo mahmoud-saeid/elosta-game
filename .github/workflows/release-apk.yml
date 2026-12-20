@@ -15,10 +15,10 @@ permissions:
   actions: read
 
 env:
-  RUN_ID: "50034821403"          # Build Android APK run for f14290f (update 1.2: smarter police, street end, shadows)
-  SOURCE_SHA: f14290f104ed77c398a02be3174551428b125950
-  TAG: v1.2
-  TITLE: "جاتا بالمصري 1.2"
+  RUN_ID: "50632453094"          # Build Android APK run for 35a8783 (update 1.3: realistic hero, Honda NSX)
+  SOURCE_SHA: 35a87838b3b013cb3dcfd3109f873e24c502dabc
+  TAG: v1.3
+  TITLE: "جاتا بالمصري 1.3"
 
 jobs:
   release:
@@ -48,7 +48,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          printf '%s\n' "لعبة «جاتا بالمصري» لأندرويد، نسخة تجريبية." "" "نزّل الملف gata-bel-masry.apk وثبّته على الموبايل." "" "SHA-256: $(cut -d' ' -f1 sha256.txt)" > notes.md
+          printf '%s\n' "لعبة «جاتا بالمصري» لأندرويد، نسخة تجريبية." "" "نزّل الملف gata-bel-masry.apk وثبّته على الموبايل." "" "حقوق الموديلات والأصوات والخطوط في CREDITS.md داخل الكود." "" "SHA-256: $(cut -d' ' -f1 sha256.txt)" > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" gata-bel-masry.apk --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file notes.md --latest
