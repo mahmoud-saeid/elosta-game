@@ -14,7 +14,7 @@ namespace Elosta
     public static class SceneSetup
     {
         const string ScenePath = "Assets/Scenes/Street.unity";
-        const string ModelPath = "Assets/Game/james/Jg.glb";
+        const string ModelPath = "Assets/Game/mike/Mike.glb";   // 2.0: the scanned man (Mike Alger, CC BY 4.0); James was "Assets/Game/james/Jg.glb"
         const string CtrlPath = "Assets/Scenes/JgController.controller";
         static readonly string[] ClipNames = { "Idle", "Walk", "Run", "Punch", "Kick" };
 
@@ -167,6 +167,28 @@ namespace Elosta
                 r.receiveShadows = true;
             }
             Debug.Log("SETUP hero look mats=" + n);
+        }
+
+        // the first bone whose name ends in ":<bare>" (mixamorig9:Hips and the like)
+        static Transform SkinBoneByName(Transform root, string bare)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.EndsWith(":" + bare)) return t;
+            return null;
+        }
+
+        // the hips' height at the start of the idle take, in the take's own units
+        static float HipsHeightInTakes()
+        {
+            var src = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Game/c/c/A_Idle.glb");
+            if (src == null) return -1f;
+            foreach (var b in AnimationUtility.GetCurveBindings(src))
+            {
+                if (!b.path.EndsWith("Hips") || b.propertyName != "m_LocalPosition.y") continue;
+                var c = AnimationUtility.GetEditorCurve(src, b);
+                if (c != null && c.length > 0) return c.Evaluate(0f);
+            }
+            return -1f;
         }
 
         public static string CarModel(string kind)
@@ -527,12 +549,24 @@ namespace Elosta
                 model = (GameObject)Object.Instantiate(src);
                 model.name = "Jg";
                 model.transform.SetParent(playerGo.transform, false);
+                // the takes address the bones as "RootNode/mixamorig9:Hips/...", which is how James's
+                // file comes in; glTFast drops the scan's single root node, so put one back
+                if (model.transform.Find("RootNode") == null)
+                {
+                    var heroRootNode = new GameObject("RootNode").transform;
+                    heroRootNode.SetParent(model.transform, false);
+                    var heroKids = new List<Transform>();
+                    foreach (Transform heroKid in model.transform) if (heroKid != heroRootNode) heroKids.Add(heroKid);
+                    foreach (var heroKid in heroKids) heroKid.SetParent(heroRootNode, false);
+                    Debug.Log("SETUP hero wrapped " + heroKids.Count + " nodes in RootNode");
+                }
 
                 var animator = model.GetComponentInChildren<Animator>();
                 if (animator == null) animator = model.AddComponent<Animator>();
                 animator.applyRootMotion = false;
                 animator.runtimeAnimatorController = BuildController();
                 Debug.Log("SETUP animator " + (animator.runtimeAnimatorController != null ? "ok" : "MISSING"));
+                CheckBindings(model, AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim"), "hero idle");
 
                 var rends = model.GetComponentsInChildren<Renderer>();
                 HeroLook(model);
@@ -546,6 +580,16 @@ namespace Elosta
                         float s = 1.78f / h;
                         model.transform.localScale = Vector3.one * s;
                         model.transform.localPosition = new Vector3(0f, -b.min.y * s, 0f);
+                        // the takes put the hips at James's height; the scan's legs are a little longer,
+                        // so lift him by the difference or his shoes sink into the ground
+                        var heroHips = SkinBoneByName(model.transform, "Hips");
+                        float clipHipsY = HipsHeightInTakes();
+                        if (heroHips != null && clipHipsY > 0f)
+                        {
+                            float hipsLift = heroHips.localPosition.y - clipHipsY;
+                            if (hipsLift > 0.003f) model.transform.localPosition += new Vector3(0f, hipsLift * s, 0f);
+                            Debug.Log("SETUP hero hips rest " + heroHips.localPosition.y.ToString("F3") + " takes " + clipHipsY.ToString("F3") + " lift " + hipsLift.ToString("F3"));
+                        }
                     }
                     Debug.Log("SETUP model height " + h.ToString("F2") + " renderers " + rends.Length);
                 }
@@ -1811,67 +1855,6 @@ namespace Elosta
                             Debug.Log("SETUP weapon frames hand=" + handT.name + " scale=" + handT.lossyScale.ToString("F3"));
                         }
                         else Debug.LogWarning("SETUP weapon frames skipped");
-                    }
-                    // 2.0 test: the scanned man (Mike Alger, CC BY 4.0, tools/convert_mike_alger.py) beside
-                    // the hero, both in the hero's idle take, to judge whether a scan reads as more real
-                    {
-                        var mkIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Scenes/Clip_Jg_Idle.anim");
-                        var mkSrc = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/mike/Mike.glb");
-                        var mkHeroAn = playerGo.GetComponentInChildren<Animator>();
-                        if (mkIdle != null && mkSrc != null && mkHeroAn != null)
-                        {
-                            var mkGo = (GameObject)Object.Instantiate(mkSrc);
-                            mkGo.name = "MikeTest";
-                            HeroLook(mkGo);
-                            var mkRends = mkGo.GetComponentsInChildren<Renderer>();
-                            Bounds mkB = mkRends[0].bounds;
-                            foreach (var mkR in mkRends) mkB.Encapsulate(mkR.bounds);
-                            float mkS = mkB.size.y > 0.01f ? 1.78f / mkB.size.y : 1f;
-                            mkGo.transform.localScale = Vector3.one * mkS;
-                            mkGo.transform.position = new Vector3(1.55f, 0.05f - mkB.min.y * mkS, -20f);
-                            mkGo.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
-                            int mkBound = CheckBindings(mkGo, mkIdle, "mike idle");
-                            int mkLogged = 0;
-                            foreach (var mkBnd in AnimationUtility.GetCurveBindings(mkIdle))
-                            {
-                                if (mkLogged++ >= 2) break;
-                                Debug.Log("SETUP scan clip path " + mkBnd.path);
-                            }
-                            foreach (Transform mkKid in mkGo.transform) Debug.Log("SETUP scan child " + mkKid.name);
-                            // by bone name, rotations only, the way the street walkers get the hero's takes:
-                            // the converter gave every bone the hero's rest orientation, so this is exact
-                            var mkIdleR = RetargetWalk(mkGo, "MikeScan", "Idle", true);
-                            var mkWalkR = RetargetWalk(mkGo, "MikeScan", "Walk", true);
-                            if (mkIdleR != null) mkIdleR.SampleAnimation(mkGo, 0.5f);
-                            mkHeroAn.enabled = false;
-                            playerGo.transform.position = new Vector3(0.25f, 0.05f, -20f);
-                            mkHeroAn.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
-                            var mkHeroIdle = RetargetWalk(mkHeroAn.gameObject, "HeroScan", "Idle", true);
-                            if (mkHeroIdle != null) mkHeroIdle.SampleAnimation(mkHeroAn.gameObject, 0.5f);
-                            rigT.position = new Vector3(0.45f, 1.35f, -24.2f);
-                            rigT.LookAt(new Vector3(0.9f, 1.0f, -20f));
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_pair.png", 1280, 720);
-                            // faces up close: the scan, then the hero
-                            rigT.position = new Vector3(1.75f, 1.62f, -21.05f);
-                            rigT.LookAt(new Vector3(1.55f, 1.6f, -20f));
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_face.png", 960, 720);
-                            rigT.position = new Vector3(0.45f, 1.62f, -21.05f);
-                            rigT.LookAt(new Vector3(0.25f, 1.6f, -20f));
-                            WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_hero_face.png", 960, 720);
-                            // the scan in his walk, from the side
-                            if (mkWalkR != null)
-                            {
-                                mkWalkR.SampleAnimation(mkGo, 0.3f);
-                                rigT.position = new Vector3(4.6f, 1.3f, -21.2f);
-                                rigT.LookAt(new Vector3(1.4f, 0.95f, -20f));
-                                WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_scan_walk.png", 960, 720);
-                            }
-                            mkHeroAn.enabled = true;
-                            Debug.Log("SETUP scan test unresolved=" + mkBound + " scale=" + mkS.ToString("F3")
-                                + " height=" + mkB.size.y.ToString("F2") + " renderers=" + mkRends.Length);
-                            Object.DestroyImmediate(mkGo);
-                        }
-                        else Debug.LogWarning("SETUP scan test skipped idle=" + (mkIdle != null) + " model=" + (mkSrc != null));
                     }
                     // 2.0: the sports car (Honda NSX 1990 by Lexyc16, CC BY 4.0) in the street, from the
                     // front corner and the back corner, then put back where the traffic left it

@@ -10,7 +10,7 @@ into unity/Assets/Game/v2/nsx.gltf + .bin + textures, laid out the way the game'
   under them are named nsx_tyre_* so they are not spun twice;
 - the white paint is named nsx_body_pbr so the game paints it like its other cars, the windows
   are named as glass, the pop-up headlamp reflectors as a glow, the tyre rubber as rubber;
-- the ground planes of the showcase scene and the pop-up headlamp animation are left out.
+- the pop-up headlamp animation is left out.
 
 Run from the repo root: python3 tools/convert_nsx.py
 """
@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from convert_mike_alger import local_matrix, m2q  # noqa: E402
 
 WHEELS = {"Circle.001_9": "fl", "Circle.004_21": "fr", "Circle.002_19": "rl", "Circle.003_20": "rr"}
-DROP = {"Plane_11", "Plane.001_13"}
+DROP = set()   # Plane_11 and Plane.001_13 are the black roof shell and a grille, not ground planes
 MATS = {"Material.003": "nsx_body_pbr", "Material.004": "nsx_window_glass",
         "Material.007": "nsx_headlamp_glass", "Material.014": "nsx_indicator_glass",
         "Material.008": "nsx_lamps_glow", "Material.011": "nsx_rubber"}
