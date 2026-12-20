@@ -407,7 +407,7 @@ const K=[
 document.getElementById('keys').innerHTML=K.map(k=>`<div class="k"><span class="dot" style="background:${k[1]}">${esc(k[0])}</span><span><b>${esc(k[2])}</b><span>${esc(k[3])}</span></span></div>`).join('')+
  `<div class="guide" style="justify-content:flex-end"><div class="bubble" style="margin-bottom:40px">لو الوقت خلص أو العربية باظت، دوس «حاول تاني».</div><img src="img/mody-shock.png" alt="مودي مخضوض" style="height:170px"></div>`;
 
-const G=[['g-giza','الأهرامات وأبو الهول'],['g-night','برج القاهرة بالليل'],['m1','الميكروباص في الحارة'],['m5','مطاردة الكوبري'],['g-pyr','التاكسي وصّلك الأهرامات'],['g-tower','برج القاهرة'],['g-map','خريطة الموبايل'],['m4','ليلة الفرح والحراس'],['g-cp','نقطة الحفظ']];
+const G=[['u13-hero','البطل الجديد'],['u13-nsx','الهوندا NSX'],['g-giza','الأهرامات وأبو الهول'],['g-night','برج القاهرة بالليل'],['m1','الميكروباص في الحارة'],['m5','مطاردة الكوبري'],['g-pyr','التاكسي وصّلك الأهرامات'],['g-tower','برج القاهرة'],['g-map','خريطة الموبايل'],['m4','ليلة الفرح'],['g-cp','نقطة الحفظ']];
 const tr=document.getElementById('track');
 tr.innerHTML=G.map(g=>`<figure><img src="img/${g[0]}.jpg" alt="${esc(g[1])}" loading="lazy"><figcaption>${esc(g[1])}</figcaption></figure>`).join('');
 const go=d=>{const f=[...tr.children];const r=tr.getBoundingClientRect();let i=f.findIndex(x=>{const b=x.getBoundingClientRect();return Math.abs((b.left+b.right)/2-(r.left+r.right)/2)<b.width/2});if(i<0)i=0;const n=f[Math.max(0,Math.min(f.length-1,i+d))];n.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})};
