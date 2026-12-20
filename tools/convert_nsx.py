@@ -8,8 +8,8 @@ into unity/Assets/Game/v2/nsx.gltf + .bin + textures, laid out the way the game'
 - the four wheel pivots are nsx_wheel_fl/fr/rl/rr at the hub centres with no rotation (Car,
   RoadFollower and DriverSeat find them by "_wheel_" and spin them about local X); the meshes
   under them are named nsx_tyre_* so they are not spun twice;
-- the white paint is named nsx_body_pbr so the game paints it like its other cars, the windows
-  are named as glass, the pop-up headlamp reflectors as a glow, the tyre rubber as rubber;
+- the white paint is named nsx_body_pbr so the game paints it like its other cars, the dark canopy
+  (windows and roof in one) stays nearly opaque, the pop-up headlamp reflectors as a glow, the tyre rubber as rubber;
 - the pop-up headlamp animation is left out.
 
 Run from the repo root: python3 tools/convert_nsx.py
@@ -27,7 +27,7 @@ from convert_mike_alger import local_matrix, m2q  # noqa: E402
 
 WHEELS = {"Circle.001_9": "fl", "Circle.004_21": "fr", "Circle.002_19": "rl", "Circle.003_20": "rr"}
 DROP = set()   # Plane_11 and Plane.001_13 are the black roof shell and a grille, not ground planes
-MATS = {"Material.003": "nsx_body_pbr", "Material.004": "nsx_window_glass",
+MATS = {"Material.003": "nsx_body_pbr", "Material.004": "nsx_canopy_tint",
         "Material.007": "nsx_headlamp_glass", "Material.014": "nsx_indicator_glass",
         "Material.008": "nsx_lamps_glow", "Material.011": "nsx_rubber"}
 
@@ -100,6 +100,11 @@ def main():
     for m in g["materials"]:
         if m.get("name") in MATS:
             m["name"] = MATS[m["name"]]
+        # the windows and the roof over the seats are one dark canopy in this model, as on the real
+        # car; named as glass the game made it clear and the roof vanished, so it stays nearly opaque
+        if m["name"] == "nsx_canopy_tint":
+            m["pbrMetallicRoughness"]["baseColorFactor"] = [0.01, 0.012, 0.015, 0.93]
+            m["pbrMetallicRoughness"]["roughnessFactor"] = 0.05
     g["nodes"] = nodes
     g["scenes"] = [{"name": "nsx", "nodes": [0]}]
     g["scene"] = 0

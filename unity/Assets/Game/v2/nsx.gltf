@@ -2387,16 +2387,16 @@
      "transmissionFactor": 0.22002778639135645
     }
    },
-   "name": "nsx_window_glass",
+   "name": "nsx_canopy_tint",
    "pbrMetallicRoughness": {
     "baseColorFactor": [
-     0.0,
-     0.0,
-     0.0,
-     0.7799722136086435
+     0.01,
+     0.012,
+     0.015,
+     0.93
     ],
     "metallicFactor": 0.0,
-    "roughnessFactor": 0.0
+    "roughnessFactor": 0.05
    }
   },
   {
