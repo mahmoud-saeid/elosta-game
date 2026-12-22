@@ -153,7 +153,9 @@ namespace Elosta
         // The chasers were 21.4 m/s by mission five, as fast as his car flat out, and every ram threw
         // his car backwards: once they reached him they rammed him every 1.5 s until the car died.
         // They now top out a little under his car, and a ram costs both of them speed.
-        Diff DiffNow { get { return new Diff { chaserSpd = 15f + 1.1f * missionIdx, ram = 8f + 1f * missionIdx }; } }
+        // 1.4: the chasing cars are a little slower (was 15 + 1.1 a mission, 19.4 m/s on the bridge chase
+        // against his 22), so the softer throttle does not leave him caught
+        Diff DiffNow { get { return new Diff { chaserSpd = 13.5f + 1.0f * missionIdx, ram = 8f + 1f * missionIdx }; } }
 
         // hub in Unity space: Godot (7.4, 0, 48) with z negated
         public static readonly Vector3 Hub = new Vector3(7.4f, 0f, -48f);
