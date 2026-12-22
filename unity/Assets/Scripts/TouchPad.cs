@@ -76,7 +76,9 @@ namespace Elosta
                         if (t.fingerId == stickId)
                         {
                             stickPos = p;
-                            Vector2 v = (stickPos - stickOrigin) / 90f;
+                            // 1.4: full push at the drawn ring's edge on any screen (it was 90 px, a few mm on a sharp phone)
+                            float reach = Mathf.Max(90f, 80f * (hud != null ? hud.UiScale : 1f));
+                            Vector2 v = (stickPos - stickOrigin) / reach;
                             // main.gd reads Godot touch positions, y down; Unity's are y up. Every
                             // consumer of pad.move is written for the Godot sign, so flip it here.
                             v.y = -v.y;

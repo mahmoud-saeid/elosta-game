@@ -895,12 +895,12 @@ namespace Elosta
             if (hud != null) { hud.photoN = photoN; hud.taxiState = taxiState; }
             TaxiUpdate(Time.deltaTime);
 
-            // heat cools one star every fourteen seconds, as main.gd does
+            // heat cools one star every eleven seconds (1.4; main.gd had fourteen)
             if (player != null && !player.dead && !player.arrested && heat > 0f)
             {
                 // the heat holds while the police can see him: a car or a man on foot within 35 m
                 if (!PoliceNear(35f)) heatDecay += Time.deltaTime;
-                if (heatDecay > 14f)
+                if (heatDecay > 11f)   // 1.4: was 14 s a star
                 {
                     heatDecay = 0f;
                     heat = Mathf.Max(0f, heat - 1f);
@@ -1480,28 +1480,47 @@ namespace Elosta
             float vmax = CarVmax(c);
             float thr = -sv.y;
             if (player.dead || player.arrested) thr = 0f;
+            // 1.4: softer driving. The pull eases off as the car nears its top speed, so it no
+            // longer jumps forward and stays easy to hold; the brake bites less hard.
             if (thr > 0.2f)
             {
-                if (carSpeed < -0.5f) carSpeed += 30f * dt;
-                else carSpeed = Mathf.Min(vmax, carSpeed + (upEngine > 0f ? 17f : 12f) * dt * thr);
+                if (carSpeed < -0.5f) carSpeed += 22f * dt;
+                else
+                {
+                    float near = Mathf.Clamp01(carSpeed / Mathf.Max(1f, vmax));
+                    float pull = (upEngine > 0f ? 15f : 10.5f) * (1f - 0.55f * near * near);
+                    carSpeed = Mathf.Min(vmax, carSpeed + pull * dt * thr);
+                }
             }
             else if (thr < -0.2f)
             {
-                if (carSpeed > 0.5f) carSpeed -= 30f * dt;
-                else carSpeed = Mathf.Max(-6f, carSpeed - 7f * dt);
+                if (carSpeed > 0.5f) carSpeed -= 20f * dt;
+                else carSpeed = Mathf.Max(-6f, carSpeed - 6f * dt);
             }
-            else carSpeed = Mathf.Lerp(carSpeed, 0f, Mathf.Min(1f, 0.7f * dt));
+            else carSpeed = Mathf.Lerp(carSpeed, 0f, Mathf.Min(1f, 0.6f * dt));
 
-            float steerIn = (player.dead || player.arrested) ? 0f : sv.x;
-            // eased: in over ~0.3 s, back to centre faster, so the stick feels like a wheel
-            steerS = Mathf.MoveTowards(steerS, steerIn, dt * (Mathf.Abs(steerIn) > Mathf.Abs(steerS) ? 3.5f : 6f));
-            // and gentler at speed: full rate up to 8 m/s, 60 % of it at the 22 m/s top
-            float hiSpeed = Mathf.Lerp(1f, 0.6f, Mathf.Clamp01((Mathf.Abs(carSpeed) - 8f) / 14f));
+            // 1.4: the stick has a small dead middle and a curve, so a little push turns a little
+            // and only a full push turns hard. Before, a few millimetres of thumb meant a sharp turn.
+            float sx = (player.dead || player.arrested) ? 0f : sv.x;
+            float sa = Mathf.Clamp01((Mathf.Abs(sx) - 0.08f) / 0.92f);
+            float steerIn = Mathf.Sign(sx) * sa * (0.4f + 0.6f * sa);
+            // eased: in over ~0.45 s, back to centre a little faster, so the stick feels like a wheel
+            steerS = Mathf.MoveTowards(steerS, steerIn, dt * (Mathf.Abs(steerIn) > Mathf.Abs(steerS) ? 2.4f : 4.2f));
+            // and gentler at speed: full rate up to 7 m/s, half of it at the 22 m/s top
+            float hiSpeed = Mathf.Lerp(1f, 0.5f, Mathf.Clamp01((Mathf.Abs(carSpeed) - 7f) / 15f));
             float yaw = c.transform.eulerAngles.y;
             // Godot's "rotation.y -= steer" turns right in Godot's frame. The port mirrors z, which
             // flips the sense of every turn about Y: copied as it was, the stick steered the car the
             // wrong way. In Unity a right turn is a growing heading.
-            yaw += steerS * Mathf.Clamp(carSpeed / 6f, -1f, 1f) * (upTyres > 0f ? 1.9f : 1.5f) * hiSpeed * dt * Mathf.Rad2Deg;
+            yaw += steerS * Mathf.Clamp(carSpeed / 6f, -1f, 1f) * (upTyres > 0f ? 1.8f : 1.45f) * hiSpeed * dt * Mathf.Rad2Deg;
+            // 1.4: in the long street, with the stick let go, the car settles straight along the
+            // road when it is already nearly straight, so small wobbles fix themselves.
+            if (Mathf.Abs(steerIn) < 0.05f && Mathf.Abs(carSpeed) > 3f && -c.transform.position.z > -70f)
+            {
+                float axis = Mathf.Cos(yaw * Mathf.Deg2Rad) > 0f ? 0f : 180f;
+                if (Mathf.Abs(Mathf.DeltaAngle(yaw, axis)) < 12f)
+                    yaw = Mathf.LerpAngle(yaw, axis, Mathf.Min(1f, dt * 1.4f));
+            }
             float rad = yaw * Mathf.Deg2Rad;
             Vector3 fwd = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
             Vector3 old = c.transform.position;
@@ -1512,9 +1531,11 @@ namespace Elosta
                 if (Mathf.Abs(np.x) > 8.2f)
                 {
                     np.x = Mathf.Clamp(np.x, -8.2f, 8.2f);
-                    carSpeed *= 0.8f;
+                    // 1.4: scraping the kerb slows the car a little instead of nearly stopping it.
+                    // The old 20 % cut came every frame, so a touch of the kerb killed all speed.
+                    carSpeed *= Mathf.Max(0f, 1f - 1.6f * dt);
                     // his kerb nudge: scraping the kerb straightens the car along the street
-                    yaw = Mathf.LerpAngle(yaw, Mathf.Cos(rad) > 0f ? 0f : 180f, 0.1f);
+                    yaw = Mathf.LerpAngle(yaw, Mathf.Cos(rad) > 0f ? 0f : 180f, Mathf.Min(1f, dt * 6f));
                 }
                 // Only the far end is a wall (main.gd 3309-3311). The port clamped both ends to 69 m,
                 // so the near end stopped the car a metre before the street opens onto the outer
@@ -1644,12 +1665,12 @@ namespace Elosta
             foreach (var c1 in cops) if (c1 != null) { if (c1.role == "block") blockers++; else if (c1.role != "leave") chasers++; }
             if (chasers < want && Time.time * 1000f > copSpawnMs)
             {
-                copSpawnMs = Time.time * 1000f + 1500f * dCopGap;
+                copSpawnMs = Time.time * 1000f + 2400f * dCopGap;   // 1.4: was 1.5 s between cars
                 SpawnCop(cops.Count);
             }
             if (stars >= 2 && blockers == 0 && Time.time > roadblockNext && pursuitVel.magnitude > 4f)
             {
-                roadblockNext = Time.time + 22f;
+                roadblockNext = Time.time + 30f;   // 1.4: was 22 s
                 SpawnRoadblock();
             }
             if (stars == 0 && cops.Count > 0 && pursuitWas)
@@ -1665,7 +1686,8 @@ namespace Elosta
                 if (c == null) { cops.RemoveAt(i); continue; }
                 Vector3 d = pp - c.transform.position; d.y = 0f;
                 float dl = d.magnitude;
-                float spd = (7f + stars * 1.8f) * dCopSpd;
+                // 1.4: a little slower, so a good driver can get away (was 7 + 1.8 per star)
+                float spd = (6.3f + stars * 1.45f) * dCopSpd;
                 var cc = c.GetComponent<Car>();
                 if (cc != null) spd *= 0.5f + 0.5f * Mathf.Clamp01(cc.hp / 100f);
 
@@ -1719,7 +1741,7 @@ namespace Elosta
                     }
                     if (dl > 4f || sep.sqrMagnitude > 0.01f)
                     {
-                        float boost = dl < 24f ? 1.35f : 1f;
+                        float boost = dl < 24f ? 1.15f : 1f;   // 1.4: was 1.35
                         Vector3 step = (dl > 4f ? da.normalized * spd * boost : Vector3.zero) + sep * 2.2f;
                         c.transform.position += step * dt;
                         c.transform.position = ClampRoad(c.transform.position, 5.4f);
@@ -1739,10 +1761,10 @@ namespace Elosta
                 if (stars >= 3 && dl < 22f)
                 {
                     c.sh += dt;
-                    if (c.sh > 0.8f)
+                    if (c.sh > 1.1f)   // 1.4: was 0.8 s, 4 hp in the car
                     {
                         c.sh = 0f;
-                        if (Random.value < 0.6f) HurtPlayer(player.mode == "car" ? 4f : 7f);
+                        if (Random.value < 0.6f) HurtPlayer(player.mode == "car" ? 3f : 7f);
                     }
                 }
             }
