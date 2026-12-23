@@ -91,7 +91,8 @@ public static partial class WorldBuilder
         System.Func<float, float, float> R = (lo, hi) => lo + (hi - lo) * (float)rnd.NextDouble();
         var m = new NileMesh();
         const int rings = 6, sides = 7;
-        float leanX = R(-0.7f, 0.7f), leanZ = R(-0.7f, 0.7f);
+        float leanX = R(-0.7f, 0.7f);
+        float leanZ = R(-0.7f, 0.7f);
         System.Func<float, Vector3> spine = k => new Vector3(leanX * k * k, height * k, leanZ * k * k);
         for (int i = 0; i < rings; i++)
         {
@@ -185,7 +186,8 @@ public static partial class WorldBuilder
         System.Func<int, int, Vector3> at = (i, j) =>
         {
             float u = i / (float)g1, v2 = j / (float)g1;
-            Vector3 onYard = Vector3.Lerp(tack, peak, u), onFoot = Vector3.Lerp(tack, clew, u);
+            Vector3 onYard = Vector3.Lerp(tack, peak, u);
+            Vector3 onFoot = Vector3.Lerp(tack, clew, u);
             Vector3 p = Vector3.Lerp(onFoot, onYard, v2);
             float belly = Mathf.Sin(Mathf.PI * v2) * Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 1.02f)) * len * 0.085f;
             return p + new Vector3(belly, 0f, 0f);

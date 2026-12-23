@@ -5,7 +5,8 @@ using UnityEngine;
 public partial class Hud
 {
     [System.NonSerialized] public bool updOpen;
-    string updNew = "", updHere = "";
+    string updNew = "";
+    string updHere = "";
     float updT0;
 
     public void ShowUpdate(string newest, string here) { updNew = ArVer(newest); updHere = ArVer(here); updOpen = true; updT0 = -1f; }
