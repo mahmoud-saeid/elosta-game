@@ -13,9 +13,32 @@ public static partial class WorldBuilder
     const float WaterY = -1.9f;
     const float NorthZ = 92f, SouthZ = 190f, EastX = 70f, FarWestX = -480f;
 
+    // the junction pad at the foot of the avenue reached 6 m out over the water: it ends at the
+    // corniche now; and the island's lawn is a deeper green, it glowed beside the river
+    static void FitToRiver(World world)
+    {
+        int fitted = 0;
+        foreach (var n in world.nodes)
+        {
+            if (n.kind != "mesh" || n.mesh != "plane" || n.size == null || n.size.Length < 2 || n.xf == null) continue;
+            if (Mathf.Abs(n.size[0] - 48f) < 0.1f && Mathf.Abs(n.size[1] - 30f) < 0.1f && Mathf.Abs(n.xf.p[2] + 83f) < 0.1f)
+            {
+                n.size[1] = 23.8f; n.xf.p[2] = -79.9f; fitted++;
+            }
+            else if (Mathf.Abs(n.size[0] - 104f) < 0.1f && Mathf.Abs(n.size[1] - 54f) < 0.1f)
+            {
+                n.mat.color = new float[] { 0.25f, 0.33f, 0.17f, 1f }; fitted++;
+            }
+        }
+        Debug.Log("NILE fitted planes=" + fitted);
+    }
+
     // the district ground plane and the two painted slabs give way to the pieces built here
     static bool OldRiver(Node n)
     {
+        // the old piers' square heads stood up through the deck
+        if (n.kind == "mesh" && n.mesh == "box" && n.size != null && n.size.Length >= 3 && n.xf != null && Mathf.Abs(n.size[1] - 4f) < 0.01f
+            && Mathf.Abs(n.size[0] - 1.8f) < 0.01f && Mathf.Abs(Mathf.Abs(n.xf.p[0]) - 5.5f) < 0.01f && n.xf.p[2] < -92f && n.xf.p[2] > -136f) return true;
         if (n.kind != "mesh" || n.mesh != "plane" || n.size == null || n.size.Length < 2 || n.xf == null) return false;
         if (Mathf.Abs(n.size[0] - 470f) < 1f && Mathf.Abs(n.size[1] - 226f) < 1f) return true;
         return Mathf.Abs(n.size[0] - 220f) < 1f && Mathf.Abs(n.xf.p[0] + 40f) < 1f && (Mathf.Abs(n.size[1] - 44f) < 1f || Mathf.Abs(n.size[1] - 54f) < 1f);
@@ -64,7 +87,7 @@ public static partial class WorldBuilder
             if (two) { i = v.Count; v.Add(p); v.Add(r); v.Add(q); t.Add(i); t.Add(i + 1); t.Add(i + 2); }
         }
         public void Quad(List<int> t, Vector3 p, Vector3 q, Vector3 r, Vector3 s, bool two = false) { Tri(t, p, q, r, two); Tri(t, p, r, s, two); }
-        public Mesh Make(string name)
+        public Mesh Make(string name, bool smooth = false)
         {
             var m = new Mesh(); m.name = name;
             m.SetVertices(v);
@@ -72,6 +95,20 @@ public static partial class WorldBuilder
             m.SetTriangles(a, 0);
             if (b.Count > 0) m.SetTriangles(b, 1);
             m.RecalculateNormals(); m.RecalculateBounds();
+            if (smooth)
+            {
+                // corners that share a place and face roughly the same way share a normal
+                var ns = m.normals;
+                var res = new Vector3[ns.Length];
+                for (int i = 0; i < ns.Length; i++)
+                {
+                    Vector3 sum = Vector3.zero;
+                    for (int j = 0; j < ns.Length; j++)
+                        if ((v[i] - v[j]).sqrMagnitude < 1e-6f && Vector3.Dot(ns[i], ns[j]) > 0.6f) sum += ns[j];
+                    res[i] = sum.normalized;
+                }
+                m.normals = res;
+            }
             return m;
         }
     }
@@ -162,7 +199,7 @@ public static partial class WorldBuilder
             float z = (k - 0.5f) * len, w = beam(k) * 0.9f;
             m.Quad(m.b, new Vector3(-w, 0.5f, z - 0.16f), new Vector3(-w, 0.5f, z + 0.16f), new Vector3(w, 0.5f, z + 0.16f), new Vector3(w, 0.5f, z - 0.16f), true);
         }
-        g.AddComponent<MeshFilter>().sharedMesh = m.Make(name + "Hull");
+        g.AddComponent<MeshFilter>().sharedMesh = m.Make(name + "Hull", true);
         g.AddComponent<MeshRenderer>().sharedMaterials = new[] { hull, wood };
         if (!sail) return g;
 
@@ -197,7 +234,7 @@ public static partial class WorldBuilder
                 r.Quad(r.b, at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), true);
         var rig = new GameObject("rig");
         rig.transform.SetParent(g.transform, false);
-        rig.AddComponent<MeshFilter>().sharedMesh = r.Make(name + "Rig");
+        rig.AddComponent<MeshFilter>().sharedMesh = r.Make(name + "Rig", true);
         rig.AddComponent<MeshRenderer>().sharedMaterials = new[] { wood, cloth };
         return g;
     }

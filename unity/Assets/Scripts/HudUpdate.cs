@@ -46,7 +46,7 @@ public partial class Hud
 
         m2.Text(b.x, b.y + 82f, "نزل تحديث جديد!", 44, C(1f, 0.82f, 0.32f, k), 1, b.width);
         m2.Text(b.x, b.y + 146f, "نسخة " + updNew + " من جاتا بالمصري جاهزة", 29, C(1f, 1f, 1f, k), 1, b.width);
-        m2.Text(b.x, b.y + 194f, "انت بتلعب بنسخة " + updHere + "، والتحميل من موقع اللعبة", 22, C(1f, 1f, 1f, 0.7f * k), 1, b.width);
+        m2.Text(b.x, b.y + 194f, "نسختك " + updHere + " — والتحميل من موقع اللعبة", 22, C(1f, 1f, 1f, 0.7f * k), 1, b.width);
 
         Rect go = UpdGo(s), no = UpdStay(s);
         go.y += (1f - k) * 30f; no.y += (1f - k) * 30f;

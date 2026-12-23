@@ -367,6 +367,7 @@ public static partial class WorldBuilder
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var json = File.ReadAllText("Assets/world.json.txt");
         var world = JsonUtility.FromJson<World>(json);
+        FitToRiver(world);
         var root = new GameObject("Street");
         int nm = 0, nl = 0, nc = 0, ns = 0, nlab = 0, nlskip = 0; int nKerb = 0;
         // his street tree is a bark cylinder with three foliage spheres round it, and every tree
