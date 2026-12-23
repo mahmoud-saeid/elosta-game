@@ -5,6 +5,7 @@ public static class CityMapData
     public static readonly float[][] water = {
         new[] { -150.00f, -136.00f, 220.00f, 44.00f },
         new[] { -150.00f, -190.00f, 220.00f, 54.00f },
+        new[] { -236.00f, -190.00f, 86.00f, 98.00f },   // 1.5: on west, under the desert road
     };
 
     public static readonly float[][] blocks = {

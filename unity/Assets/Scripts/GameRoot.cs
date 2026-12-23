@@ -640,6 +640,12 @@ namespace Elosta
         {
             if (hud == null || string.IsNullOrEmpty(a)) return;
             var st = hud.st;
+            if (a == "upd:x" || a == "upd:go")
+            {
+                hud.updOpen = false;
+                if (a == "upd:go") Application.OpenURL(UpdateCheck.PageUrl);
+                return;
+            }
             if (a != "reset") st.menu_confirm_reset = false;
             if (a == "continue")
             {
@@ -851,6 +857,8 @@ namespace Elosta
             LoadGame();
             RefreshMenu();
             if (hud != null) { hud.st.menu_t = 0f; hud.st.menu_page_t = -0.35f; hud.st.menu_page = "main"; }
+            // 1.5: is there a newer version on the website?
+            if (hud != null && !Application.isEditor) gameObject.AddComponent<UpdateCheck>().hud = hud;
         }
 
         void OnApplicationPause(bool paused) { if (paused) SaveGame(); }

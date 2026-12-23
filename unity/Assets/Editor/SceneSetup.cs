@@ -1818,6 +1818,20 @@ namespace Elosta
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu.png", 1280, 720);
                         hs.menu_page = "missions";
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_m.png", 1280, 720);
+                        // 1.5: the update notice over the main page, and the rules behind it
+                        {
+                            hs.menu_page = "main";
+                            hud.ShowUpdate("1.6", "1.5");
+                            hud.Rebuild(1280, 720);
+                            hs.menu_t = 5f;
+                            WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_update.png", 1280, 720);
+                            WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_update_t.png", 960, 720);
+                            hud.updOpen = false; hs.menu_t = 3f;
+                            bool okV = UpdateCheck.Newer("1.6", "1.5") && UpdateCheck.Newer("1.10", "1.9") && UpdateCheck.Newer("2", "1.9")
+                                && !UpdateCheck.Newer("1.5", "1.5") && !UpdateCheck.Newer("1.4", "1.5") && !UpdateCheck.Newer("", "1.5")
+                                && !UpdateCheck.Newer("<html>", "1.5") && UpdateCheck.Parse("{\"version\":\"1.6\"}") == "1.6" && UpdateCheck.Parse("<html>") == "";
+                            Debug.Log("SETUP update rules " + (okV ? "PASS" : "FAIL"));
+                        }
                         hs.menu_page = "settings";
                         WorldBuilder.RenderShot(cam, ui, hud, "/tmp/unity_menu_s.png", 1280, 720);
                         hs.menu_page = "main";
@@ -1921,6 +1935,29 @@ namespace Elosta
                         rigT.LookAt(new Vector3(0f, 36f, 160f));
                         WorldBuilder.RenderShot(cam, null, null, "/tmp/unity_night_tower.png", 1280, 720);
                         Debug.Log("SETUP night frames");
+                        // 1.5: the Nile by night, at sunset and by day
+                        {
+                            float nileFar = cam.farClipPlane;
+                            cam.farClipPlane = 480f;
+                            var nileShots = new[] {
+                                new object[] { "/tmp/unity_nile_night.png", 0.0f, new Vector3(-30f, 3.2f, 88.6f), new Vector3(4f, 13f, 160f) },
+                                new object[] { "/tmp/unity_nile_dusk.png", 0.735f, new Vector3(-6.5f, 3.4f, 118f), new Vector3(-90f, 1.5f, 128f) },
+                                new object[] { "/tmp/unity_nile_dusk_b.png", 0.735f, new Vector3(36f, 4.2f, 89.4f), new Vector3(-20f, -0.5f, 126f) },
+                                new object[] { "/tmp/unity_nile_bridge.png", 0.4f, new Vector3(27f, 3.6f, 89.4f), new Vector3(0f, -0.4f, 114f) },
+                                new object[] { "/tmp/unity_nile_day.png", 0.4f, new Vector3(-22f, 3.4f, 88.8f), new Vector3(-90f, 0.5f, 135f) },
+                                new object[] { "/tmp/unity_nile_deck.png", 0.4f, new Vector3(-3f, 4.6f, 96f), new Vector3(-34f, 0f, 122f) },
+                                new object[] { "/tmp/unity_nile_desert.png", 0.4f, new Vector3(-196f, 3.2f, 100f), new Vector3(-150f, 0.5f, 140f) },
+                                new object[] { "/tmp/unity_nile_top.png", 0.4f, new Vector3(70f, 60f, 60f), new Vector3(-40f, 0f, 140f) } };
+                            foreach (var sh in nileShots)
+                            {
+                                todC.tod = (float)sh[1]; todC.Apply();
+                                rigT.position = (Vector3)sh[2];
+                                rigT.LookAt((Vector3)sh[3]);
+                                WorldBuilder.RenderShot(cam, null, null, (string)sh[0], 1280, 720);
+                            }
+                            cam.farClipPlane = nileFar;
+                            Debug.Log("SETUP nile frames");
+                        }
                         todC.tod = 0.4f; todC.Apply();
                     }
                     // the HUD by day: the radar, the gun shop counter, the arrested screen

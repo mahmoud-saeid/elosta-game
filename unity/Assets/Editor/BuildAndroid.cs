@@ -93,8 +93,8 @@ namespace Elosta
             PlayerSettings.productName = "جاتا بالمصري";
             AppIcon.Apply();
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.elosta.game");
-            PlayerSettings.bundleVersion = "1.4";
-            PlayerSettings.Android.bundleVersionCode = 5;
+            PlayerSettings.bundleVersion = "1.5";
+            PlayerSettings.Android.bundleVersionCode = 6;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
@@ -105,7 +105,7 @@ namespace Elosta
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
 
             ConfigureSigning();
-            PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.forceInternetPermission = true;   // 1.5: the update check
             EditorUserBuildSettings.buildAppBundle = false;
             AssetDatabase.SaveAssets();
         }

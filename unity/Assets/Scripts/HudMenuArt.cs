@@ -83,7 +83,7 @@ public partial class Hud
     void PlaceMenuArt(float uiScale, int w, int h, Vector2 s)
     {
         bool visible = mr == null || mr.enabled;
-        bool art = visible && MenuArtOn, logo = visible && MenuLogoOn;
+        bool art = visible && MenuArtOn, logo = visible && MenuLogoOn && !UpdShown;
         if (!art) { if (artMr != null && artMr.enabled) artMr.enabled = false; }
         else
         {

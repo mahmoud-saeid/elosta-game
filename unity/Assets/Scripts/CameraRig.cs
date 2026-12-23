@@ -42,7 +42,7 @@ namespace Elosta
             for (int i = 0; i < nh; i++)
             {
                 var hc = hits[i].collider;
-                if (hc == null || !(hc is BoxCollider || hc is MeshCollider) || !hc.name.StartsWith("col")) continue;
+                if (hc == null || !(hc is BoxCollider || hc is MeshCollider) || !hc.name.StartsWith("col") || hc.name.StartsWith("colRiver")) continue;
                 if (hits[i].distance <= 0f) continue;   // started inside it: let the next one decide
                 want = Mathf.Min(want, Mathf.Max(0.35f, hits[i].distance - 0.1f));
             }

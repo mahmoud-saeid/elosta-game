@@ -164,6 +164,7 @@ namespace Elosta
             var nl = GetComponent<NightLights>();
             if (nl == null) nl = gameObject.AddComponent<NightLights>();
             nl.Set(night);
+            NileLife.SetLight(sun, day, dusk, night);
 
             for (int i = 0; i < lamps.Count && i < lampBase.Count; i++)
             {

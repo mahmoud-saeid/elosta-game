@@ -76,8 +76,9 @@ public partial class Hud
     // a tap on the menu: the key of the item under it, or ""
     public string MenuTap(Vector2 screen)
     {
-        if (st.menu_page_t < 0.2f) return "";
         Vector2 p = ToCanvas(screen);
+        if (UpdShown) return UpdTap(p, CanvasSize);
+        if (st.menu_page_t < 0.2f) return "";
         foreach (var it in MenuLayout(CanvasSize))
             if (!string.IsNullOrEmpty(it.key) && it.r.Contains(p)) return it.key;
         return "";
@@ -211,6 +212,8 @@ public partial class Hud
             m2.Text(right - tw, s.y - 93f, m.menu_note, 22, C(1f, 0.9f, 0.6f, Mathf.Clamp01(m.menu_note_t)), 1, tw);
         }
         if (m.menu_page == "main") m2.Text(right - 400f, s.y - bar - 14f, "نسخة تجريبية — ٢٠٢٦", 17, C(1, 1, 1, 0.45f * ta), 2, 400f);
+
+        if (UpdShown) DrawUpdate(m2, s);
 
         // the opening: up out of black
         float black = m.menu_black;

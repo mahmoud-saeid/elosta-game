@@ -95,6 +95,16 @@ namespace Elosta
                 h.transform.localScale = Vector3.one * 1.6f;
                 halos.Add(h.transform);
             }
+            // the bridge's rail lamps over the Nile, and their light on its deck
+            for (int bi = 0; bi < 5; bi++)
+                foreach (float bx in new[] { -7.8f, 7.8f })
+                {
+                    var bh = Quad("halo", root, haloMat);
+                    bh.transform.position = new Vector3(bx, 4.8f, 94f + bi * 10f);
+                    bh.transform.localScale = Vector3.one * 1.5f;
+                    halos.Add(bh.transform);
+                    Pool(root, new Vector3(bx * 0.6f, 0.40f, 94f + bi * 10f), 7f, 8f, poolMat);
+                }
             // the avenue's road lit end to end, the way a lamp-lined Cairo street reads at night
             for (float z = -68f; z <= 68f; z += 9f)
                 foreach (float lx in new[] { -2.6f, 2.6f })

@@ -10,7 +10,7 @@ using Elosta;
 // Builds the street scene from world.json (dumped from the Godot game after its own boot).
 // Handedness: Godot is right-handed (-Z forward), Unity left-handed (+Z forward).
 // Convert once, here: position (x,y,z)->(x,y,-z); quaternion (x,y,z,w)->(-x,-y,z,w).
-public static class WorldBuilder
+public static partial class WorldBuilder
 {
     [Serializable] class XF { public float[] p; public float[] q; public float[] s; }
     [Serializable] class Mat { public float[] color; public float rough; public string tex; public float[] uvs; public float[] uvo; public float[] emis; public float alpha; public int detail; }
@@ -483,6 +483,8 @@ public static class WorldBuilder
             if (kitSkip.Contains(ni)) continue;
             // the dump's cone pyramids and box-and-ring tower give way to the modelled ones
             if (OldLandmark(n)) { nOldLm++; continue; }
+            // 1.5: the painted river and the ground over it give way to a real channel (NileBuilder.cs)
+            if (OldRiver(n)) continue;
             // his job marker: a translucent yellow beacon and its disc, captured in the dump at
             // the taxi stand. The game draws its own marker at the job target every time a job
             // starts, so a baked one would stand there permanently.
@@ -612,7 +614,9 @@ public static class WorldBuilder
                 // and moves them, so a static copy of a dumped capsule would be an invisible wall
                 // standing in the road where a walker happened to be when the dump was taken.
                 if (n.shape == "capsule") { ncaps++; continue; }
-                var cgo = new GameObject("col" + nc);
+                // the invisible walls round the water: "colRiver", so the camera can look past them
+                bool riverCol = ni >= 686 && ni <= 689;
+                var cgo = new GameObject((riverCol ? "colRiver" : "col") + nc);
                 cgo.transform.SetParent(root.transform, false);
                 cgo.transform.position = P(n.xf.p);
                 cgo.transform.rotation = Q(n.xf.q);
@@ -648,6 +652,7 @@ public static class WorldBuilder
         Debug.Log("WORLD facades=" + nFacade);
         Debug.Log("LANDMARK old nodes dropped=" + nOldLm);
         Landmarks(root.transform);
+        BuildNile(root.transform);
         Debug.Log("WORLD kerbs=" + nKerb); Debug.Log("WORLD built meshes=" + nm + " lights=" + nl + " lightsSkipped=" + nlskip + " cols=" + nc + " scenes=" + ns + " labels=" + nlab
             + " pedcaps skipped=" + ncaps);
 
@@ -702,7 +707,8 @@ public static class WorldBuilder
                 for (float z = 64f; z <= 300f; )
                 {
                     float d = 14f + (float)rnd.NextDouble() * 10f;
-                    blockAt(sx * (242f + (float)rnd.NextDouble() * 4f), z + d * 0.5f, 16f, d, 12f + (float)rnd.NextDouble() * 24f);
+                    float ex = sx * (242f + (float)rnd.NextDouble() * 4f), eh = 12f + (float)rnd.NextDouble() * 24f;
+                    if (!InRiverGap(sx, z, z + d)) blockAt(ex, z + d * 0.5f, 16f, d, eh);
                     z += d + 1.5f;
                 }
             // a second, taller row behind, so gaps in the first never show sky at street level
@@ -710,14 +716,11 @@ public static class WorldBuilder
                 blockAt(x, 324f, 26f, 18f, 30f + (float)rnd.NextDouble() * 30f);
             foreach (float sx in new[] { -1f, 1f })
                 for (float z = 70f; z <= 330f; z += 30f)
-                    blockAt(sx * 268f, z, 18f, 26f, 26f + (float)rnd.NextDouble() * 30f);
-            // the ground under them and beyond, a little below his district floor
-            var gnd = new GameObject("edgeGround");
-            gnd.transform.SetParent(ringRoot.transform, false);
-            gnd.transform.position = new Vector3(0f, -0.14f, 180f);
-            gnd.transform.localScale = new Vector3(80f, 1f, 50f);
-            gnd.AddComponent<MeshFilter>().sharedMesh = Prim(PrimitiveType.Plane);
-            gnd.AddComponent<MeshRenderer>().sharedMaterial = GetMat(new Mat { color = new float[] { 0.62f, 0.57f, 0.47f, 1f }, rough = 1f });
+                {
+                    float eh2 = 26f + (float)rnd.NextDouble() * 30f;
+                    if (!InRiverGap(sx, z - 13f, z + 13f)) blockAt(sx * 268f, z, 18f, 26f, eh2);
+                }
+            // the ground under them is laid with the river (NileBuilder.cs), which cuts through it
             Debug.Log("WORLD city edge blocks=" + nEdge);
         }
 
@@ -979,6 +982,7 @@ public static class WorldBuilder
             if (mr == null) continue;
             var g = mr.gameObject;
             if (g.GetComponent<Rigidbody>() != null) continue;
+            if (g.GetComponentInParent<NileBoat>() != null) continue;   // the boats sail
             GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic);
             batched++;
         }
