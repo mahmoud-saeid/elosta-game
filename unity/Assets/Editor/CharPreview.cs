@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Elosta;
 
 // Character preview: realistic candidates for the cast (Microsoft Rocketbox avatars, MIT licence)
 // stood on the street's pavement and photographed from three sides, so the user can pick who joins
