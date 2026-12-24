@@ -1,0 +1,67 @@
+name: Character preview
+
+# Renders the candidate cast (Rocketbox avatars in unity/Assets/Preview/RB) on the street's
+# pavement for the user to pick from. Runs only on the char-preview branch; nothing ships.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [char-preview]
+
+jobs:
+  preview:
+    name: Preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          large-packages: true
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Render the cast
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          docker pull unityci/editor:ubuntu-6000.3.10f1-android-4
+          docker run --rm \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -v "$PWD":/project -w /project \
+            unityci/editor:ubuntu-6000.3.10f1-android-4 \
+            bash -lc '
+              set -uo pipefail
+              red() { sed -E "s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[email-redacted]/g"; }
+              LC=$(find / -name "Unity.Licensing.Client" -type f 2>/dev/null | head -1)
+              if [ -n "$LC" ]; then
+                "$LC" --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" --activate-all --include-personal 2>&1 | red | tail -3 || true
+              fi
+              mkdir -p build
+              timeout 900 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project/unity \
+                -executeMethod WorldBuilder.Build \
+                -quit -logFile /project/build/world.log || echo "world build exited with $?"
+              grep -aE "WORLD |error CS|Exception" /project/build/world.log | red | tail -15 || true
+              timeout 1200 xvfb-run -a /opt/unity/Editor/Unity -batchmode \
+                -projectPath /project/unity \
+                -executeMethod CharPreview.Shot \
+                -quit -logFile /project/build/cp.log || echo "preview exited with $?"
+              grep -aE "CP |error CS|Exception|Shader error" /project/build/cp.log | red | tail -200 || true
+              cp -f /tmp/cp_*.jpg /project/build/ 2>/dev/null || true
+              ls -l /project/build/*.jpg || true
+            '
+
+      - name: Print the frames into the log
+        run: |
+          for f in build/cp_*.jpg; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .jpg)
+            echo "=== B64 $n begin ==="; base64 -w 100 "$f"; echo "=== B64 $n end ==="
+          done
