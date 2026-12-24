@@ -175,9 +175,10 @@ namespace Elosta
             Transform index = null, pinky = null, middle = null;
             foreach (var t in hand.GetComponentsInChildren<Transform>(true))
             {
-                if (index == null && t.name.EndsWith("Index1")) index = t;
-                else if (pinky == null && t.name.EndsWith("Pinky1")) pinky = t;
-                else if (middle == null && t.name.EndsWith("Middle1")) middle = t;
+                // mixamo names, and the 1.6 cast's Biped ones (Finger1 index, Finger2 middle, Finger4 little)
+                if (index == null && (t.name.EndsWith("Index1") || t.name.EndsWith(" Finger1"))) index = t;
+                else if (pinky == null && (t.name.EndsWith("Pinky1") || t.name.EndsWith(" Finger4"))) pinky = t;
+                else if (middle == null && (t.name.EndsWith("Middle1") || t.name.EndsWith(" Finger2"))) middle = t;
             }
             w.transform.SetParent(hand, false);
             Vector3 ls = hand.lossyScale;
@@ -229,6 +230,20 @@ namespace Elosta
         // a bone the visible mesh is actually skinned to. The hero's file carries a second,
         // unanimated copy of the skeleton, and the first "RightHand" in the hierarchy belongs to
         // it: a club put there hung at his hip while his fists were up.
+        static string BipedName(string mixamo)
+        {
+            bool left = mixamo.StartsWith("Left");
+            bool right = mixamo.StartsWith("Right");
+            if (!left && !right) return null;
+            string part = mixamo.Substring(left ? 4 : 5);
+            string side = left ? " L " : " R ";
+            if (part == "Hand") return side + "Hand";
+            if (part == "ForeArm") return side + "Forearm";
+            if (part == "Arm") return side + "UpperArm";
+            if (part == "Shoulder") return side + "Clavicle";
+            return null;
+        }
+
         public static Transform SkinBone(Transform model, string suffix)
         {
             Transform best = null;
@@ -242,6 +257,11 @@ namespace Elosta
             if (best != null) return best;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
                 if (t.name.EndsWith(suffix)) return t;
+            // 1.6: the realistic cast has Biped bone names (Bip01 R Hand and the like)
+            string biped = BipedName(suffix);
+            if (biped != null)
+                foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                    if (t.name.EndsWith(biped)) return t;
             return null;
         }
 
@@ -325,7 +345,8 @@ namespace Elosta
             {
                 Vector3 at = c.transform.position + side * (k == 0 ? -1.6f : 1.6f) + c.transform.forward * 0.6f;
                 at.y = 0.05f;
-                var go = missions.Person("suit", at);
+                // 1.6: uniformed police get out at one and two stars, the detectives from three
+                var go = missions.Person(stars >= 3 ? "suit" : "police", at);
                 if (go == null) continue;
                 go.name = "officer_" + k;
                 var n = go.GetComponent<Npc>();
@@ -345,7 +366,7 @@ namespace Elosta
                 ArmOfficer(n, stars >= 3 ? "pistol" : "club");
                 if (stars >= 3) n.shooter = true;
             }
-            Toast(stars >= 3 ? "المباحث نزلت ومعاها سلاح!" : "المباحث نزلت وراك بالعصيان!");
+            Toast(stars >= 3 ? "المباحث نزلت ومعاها سلاح!" : "الشرطة نزلت وراك بالعصيان!");
         }
 
         public void OfficerGrab(Npc n)
@@ -464,7 +485,7 @@ namespace Elosta
             StopCar(c);
             ShowDrivers(c, false);
             if (missions == null) return;
-            string[] who = { "Remy", "Alex", "casual_2", "worker", "punk" };
+            string[] who = { "Remy", "Alex", "casual_2", "worker", "Kate" };
             Vector3 at = c.transform.position - c.transform.right * 1.5f;
             at.y = Mathf.Abs(at.z) < 72f && Mathf.Abs(at.x) < 12f ? 0.05f : 0.05f;
             var go = missions.Person(who[Random.Range(0, who.Length)], at);

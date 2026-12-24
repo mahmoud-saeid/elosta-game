@@ -24,10 +24,10 @@ namespace Elosta
             new object[] { "worker", new Vector3(16f, 0.05f, 89.4f), new Vector3(56f, 0.05f, 89.4f) },
             new object[] { "Megan", new Vector3(54f, 0.05f, 89.2f), new Vector3(14f, 0.05f, 89.2f) },
             // under the buildings on the corniche's north side
-            new object[] { "punk", new Vector3(-190f, 0.05f, 77.8f), new Vector3(-110f, 0.05f, 77.8f) },
+            new object[] { "Alex", new Vector3(-190f, 0.05f, 77.8f), new Vector3(-110f, 0.05f, 77.8f) },
             new object[] { "Alex", new Vector3(60f, 0.05f, 77.8f), new Vector3(180f, 0.05f, 77.8f) },
-            new object[] { "casual_hoodie", new Vector3(170f, 0.05f, 77.6f), new Vector3(70f, 0.05f, 77.6f) },
-            new object[] { "suit", new Vector3(-60f, 0.05f, 77.6f), new Vector3(-24f, 0.05f, 77.6f) },
+            new object[] { "Megan", new Vector3(170f, 0.05f, 77.6f), new Vector3(70f, 0.05f, 77.6f) },
+            new object[] { "worker", new Vector3(-60f, 0.05f, 77.6f), new Vector3(-24f, 0.05f, 77.6f) },
             // over the bridge and on the island
             new object[] { "Remy", new Vector3(6.2f, 0.4f, 94f), new Vector3(6.2f, 0.4f, 134f) },
             new object[] { "Kate", new Vector3(-6.2f, 0.4f, 132f), new Vector3(-6.2f, 0.4f, 94f) },
@@ -36,15 +36,15 @@ namespace Elosta
             new object[] { "Megan", new Vector3(-8f, 0.1f, 156f), new Vector3(-8f, 0.1f, 156f) },
             // Bab Zuweila
             new object[] { "Alex", new Vector3(-104f, 0.05f, 79f), new Vector3(-88f, 0.05f, 79f) },
-            new object[] { "suit", new Vector3(-99f, 0.05f, 80.5f), new Vector3(-99f, 0.05f, 80.5f) },
-            new object[] { "casual_hoodie", new Vector3(-93f, 0.05f, 80.2f), new Vector3(-93f, 0.05f, 80.2f) },
+            new object[] { "worker", new Vector3(-99f, 0.05f, 80.5f), new Vector3(-99f, 0.05f, 80.5f) },
+            new object[] { "Megan", new Vector3(-93f, 0.05f, 80.2f), new Vector3(-93f, 0.05f, 80.2f) },
             // the citadel approach
-            new object[] { "punk", new Vector3(126f, 0.05f, 82f), new Vector3(126f, 0.05f, 102f) },
+            new object[] { "Alex", new Vector3(126f, 0.05f, 82f), new Vector3(126f, 0.05f, 102f) },
             new object[] { "Kate", new Vector3(134f, 0.05f, 100f), new Vector3(134f, 0.05f, 84f) },
             // tourists at the pyramids, and a guide walking them along
             new object[] { "Kate", new Vector3(-128f, 0.05f, 224f), new Vector3(-128f, 0.05f, 224f) },
             new object[] { "Megan", new Vector3(-131f, 0.05f, 225.5f), new Vector3(-131f, 0.05f, 225.5f) },
-            new object[] { "suit", new Vector3(-125f, 0.05f, 226f), new Vector3(-125f, 0.05f, 226f) },
+            new object[] { "worker", new Vector3(-125f, 0.05f, 226f), new Vector3(-125f, 0.05f, 226f) },
             new object[] { "Remy", new Vector3(-112f, 0.05f, 222f), new Vector3(-112f, 0.05f, 222f) },
             new object[] { "worker", new Vector3(-170f, 0.05f, 216f), new Vector3(-108f, 0.05f, 216f) },
             new object[] { "casual_2", new Vector3(-176f, 0.05f, 220f), new Vector3(-176f, 0.05f, 220f) },

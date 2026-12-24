@@ -92,3 +92,24 @@ Text-to-speech lines generated for this project. No third-party recording and no
 - assets/signs/sign_*.png (16 files): AI-generated image created for this project, no third-party attribution.
 - assets/f/cairo.ttf (Cairo, The Cairo Project Authors) and assets/f/amiri_b.ttf (Amiri Bold, The Amiri Project Authors): SIL Open Font License 1.1, from https://github.com/google/fonts (ofl/cairo, ofl/amiri). Used for in-world landmark and shop lettering.
 - unity/Assets/Game/trees/tree_ficus_round.gltf, tree_ficus_broad.gltf (with their .bin, tree_leaf_atlas.png and tree_bark.png): the street ficus trees and their leaf and bark atlases, geometry and textures generated procedurally for this project. No third-party material.
+
+## Microsoft Rocketbox avatars (unity/Assets/Game/rb/)
+The game's cast besides the hero (from version 1.6): المعلم صقر, الباشا زكي, نور, the police, the detectives, the pasha's guards, the thief and his gang, and the people in the street.
+- Author: Microsoft (Microsoft Rocketbox Avatar Library). https://github.com/microsoft/Microsoft-Rocketbox
+- Licence: MIT License, Copyright (c) 2020 Microsoft. The licence text is kept next to the files in `unity/Assets/Game/rb/LICENSE.txt`.
+- Changes made for this project: the 2048 TGA textures were converted to JPEG (colour and normal maps) and PNG (opacity maps); only the high-detail mesh of each FBX is used; on Police_Male_03 the English word POLICE on the cap, chest badge and back of the vest was painted over with the Arabic word «شرطة» (files `m172_head_color.jpg`, `m172_body_color.jpg`). The walk, run and idle takes were retargeted onto each avatar in the editor.
+- Files (each folder holds the avatar's `.fbx` and its `*_color.jpg`, `*_normal.jpg` and, where it has one, `*_opacity.png`):
+  - `Business_Male_02/`: Business_Male_02.fbx m008_body_color.jpg m008_body_normal.jpg m008_head_color.jpg m008_head_normal.jpg m008_opacity_color.png
+  - `Business_Male_04/`: Business_Male_04.fbx m015_body_color.jpg m015_body_normal.jpg m015_head_color.jpg m015_head_normal.jpg
+  - `Construction_Male_02/`: Construction_Male_02.fbx m101_body_color.jpg m101_body_normal.jpg m101_head_color.jpg m101_head_normal.jpg m101_helmet_color.jpg m101_helmet_normal.jpg
+  - `Delivery_Male_01/`: Delivery_Male_01.fbx m112_body_color.jpg m112_body_normal.jpg m112_head_color.jpg m112_head_normal.jpg
+  - `Female_Adult_02/`: Female_Adult_02.fbx f002_body_color.jpg f002_body_normal.jpg f002_head_color.jpg f002_head_normal.jpg f002_opacity_color.png
+  - `Female_Adult_06/`: Female_Adult_06.fbx f202_body_color.jpg f202_body_normal.jpg f202_head_color.jpg f202_head_normal.jpg f202_opacity_color.png
+  - `Female_Adult_10/`: Female_Adult_10.fbx f201_body_color.jpg f201_body_normal.jpg f201_head_color.jpg f201_head_normal.jpg f201_opacity_color.png
+  - `Male_Adult_02/`: Male_Adult_02.fbx m003_body_color.jpg m003_body_normal.jpg m003_head_color.jpg m003_head_normal.jpg m003_opacity_color.png
+  - `Male_Adult_07/`: Male_Adult_07.fbx m013_body_color.jpg m013_body_normal.jpg m013_head_color.jpg m013_head_normal.jpg m013_opacity_color.png
+  - `Male_Adult_14/`: Male_Adult_14.fbx m012_body_color.jpg m012_body_normal.jpg m012_head_color.jpg m012_head_normal.jpg
+  - `Male_Adult_15/`: Male_Adult_15.fbx m204_body_color.jpg m204_body_normal.jpg m204_head_color.jpg m204_head_normal.jpg
+  - `Male_Adult_18/`: Male_Adult_18.fbx m023_body_color.jpg m023_body_normal.jpg m023_head_color.jpg m023_head_normal.jpg
+  - `Police_Male_03/`: Police_Male_03.fbx m172_body_color.jpg m172_body_normal.jpg m172_equipment_color.jpg m172_equipment_normal.jpg m172_head_color.jpg m172_head_normal.jpg
+  - `_anim/`: f_idle_neutral_01.fbx f_run_neutral_01.fbx f_walk_neutral_01.fbx m_idle_neutral_01.fbx m_run_neutral_01.fbx m_walk_neutral_01.fbx

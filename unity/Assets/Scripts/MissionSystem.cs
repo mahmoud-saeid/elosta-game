@@ -807,7 +807,8 @@ namespace Elosta
             if (an.runtimeAnimatorController != null)
                 foreach (var c in an.runtimeAnimatorController.animationClips)
                     if (c != null && c.name.EndsWith("_" + s)) { clip = c; break; }
-            if (clip != null)
+            // a humanoid take (the 1.6 cast) needs its animator to pose: Play and Update above did it
+            if (clip != null && !clip.humanMotion)
             {
                 an.enabled = false;
                 clip.SampleAnimation(an.gameObject, at * clip.length);
@@ -845,6 +846,7 @@ namespace Elosta
                 Kill(f.gameObject);
             }
             m3foes.Clear();
+            if (noor != null) { Kill(noor); noor = null; }
             strip = 0f;
             foreach (var g in guests) if (g != null) Kill(g);
             guests.Clear();
@@ -1167,7 +1169,20 @@ namespace Elosta
             strip = 0f;
             SetPhase("workshop", "روح ورشة نور وشوف أثر الحرامية");
             SetTarget(W_SHOP);
+            // 1.6: Noor herself waits on the pavement by her workshop
+            if (noor == null)
+            {
+                noor = SpawnPerson("noor", new Vector3(-7.8f, 0.16f, 36f));
+                if (noor != null)
+                {
+                    noor.name = "noor";
+                    noor.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                    var na = noor.GetComponentInChildren<Animator>();
+                    if (na != null) na.Play("Idle", 0, 0f);
+                }
+            }
         }
+        GameObject noor;
 
         void M3(float dt)
         {
@@ -1271,8 +1286,9 @@ namespace Elosta
             m3car.hp = 100f;
 
             // two thieves stripping it, one more runs
-            MakeFoe("worker", new Vector3(131f, 0.16f, 268f), 3.4f + 0.3f * missionIdx);
-            MakeFoe("casual_hoodie", new Vector3(137f, 0.16f, 273f), 3.4f + 0.3f * missionIdx);
+            // 1.6: the thief's gang all wear his look (the user's pick for the thief and the gang)
+            MakeFoe("punk", new Vector3(131f, 0.16f, 268f), 3.4f + 0.3f * missionIdx);
+            MakeFoe("punk", new Vector3(137f, 0.16f, 273f), 3.4f + 0.3f * missionIdx);
 
             thief = SpawnPerson("punk", new Vector3(100f, 0.16f, 226f));
             thiefWp = 1;
@@ -1724,7 +1740,7 @@ namespace Elosta
             int ng = 2 + (missionIdx >= 3 ? 1 : 0);
             for (int k = 0; k < ng; k++)
             {
-                var gn = SpawnPerson(k % 2 == 0 ? "suit" : "punk", routes[k][0]);
+                var gn = SpawnPerson("guard", routes[k][0]);   // 1.6: the pasha's guards
                 if (gn == null) continue;
                 var ga2 = gn.GetComponentInChildren<Animator>();
                 if (ga2 != null) ga2.speed = 1f;
@@ -2130,9 +2146,9 @@ namespace Elosta
                 zcc.hp = 100f;
                 zakiCar = zc;
             }
-            var zaki = MakeFoe("suit", new Vector3(2f, 0.16f, 124f), 6f + missionIdx);
+            var zaki = MakeFoe("pasha", new Vector3(2f, 0.16f, 124f), 6f + missionIdx);
             if (zaki != null) { zaki.st = "fight"; zaki.ft = 10f; }
-            var zakiGoon = MakeFoe("punk", new Vector3(-2f, 0.16f, 126f), 3f);
+            var zakiGoon = MakeFoe("guard", new Vector3(-2f, 0.16f, 126f), 3f);
             if (zakiGoon != null) { zakiGoon.st = "fight"; zakiGoon.ft = 10f; }
             root.heat = 0f;
             root.stars = 0;
@@ -2282,6 +2298,7 @@ namespace Elosta
                 Kill(f.gameObject);
             }
             m3foes.Clear();
+            if (noor != null) { Kill(noor); noor = null; }
             strip = 0f;
             foreach (var g in guests) if (g != null) Kill(g);
             guests.Clear();

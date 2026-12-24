@@ -668,73 +668,24 @@ namespace Elosta
 
             // ---- pedestrians ----
             Random.InitState(7);
-            string[] people = { "Remy", "Kate", "Megan", "Alex" };
-            var walkClips = new Dictionary<string, AnimationClip>();
-            var walkCtrls = new Dictionary<string, AnimatorController>();
+            // 1.6: the people in the street are the realistic cast the user picked (RbCast)
+            string[] people = { "Remy", "Kate", "Megan", "Alex", "worker", "casual_2" };
             for (int i = 0; i < 14; i++)
             {
                 string nm = people[i % people.Length];
-                var srcP = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + nm + ".glb");
-                if (srcP == null) { Debug.LogWarning("SETUP missing person " + nm); continue; }
-                var npc = (GameObject)Object.Instantiate(srcP);
+                bool female = nm == "Kate" || nm == "Megan";
+                float target = female ? Random.Range(1.58f, 1.68f) : Random.Range(1.68f, 1.84f);
+                var npc = RbCast.Make(nm, target, false);
+                if (npc == null) { Debug.LogWarning("SETUP missing person " + nm); continue; }
                 npc.name = "npc_" + nm + "_" + i;
                 float side = (i % 2 == 0) ? 1f : -1f;
                 float gx = side * Random.Range(7.0f, 8.2f);
                 float gz = Random.Range(-72f + 4f, 72f - 4f);
                 npc.transform.position = new Vector3(gx, 0.16f, -gz);
-
-                var rendsP = npc.GetComponentsInChildren<Renderer>();
-                if (rendsP.Length > 0)
-                {
-                    Bounds pb = rendsP[0].bounds;
-                    foreach (var r in rendsP) pb.Encapsulate(r.bounds);
-                    bool female = nm == "Kate" || nm == "Megan";
-                    float target = female ? Random.Range(1.58f, 1.68f) : Random.Range(1.68f, 1.84f);
-                    if (pb.size.y > 0.01f)
-                    {
-                        float sc = target / pb.size.y;
-                        npc.transform.localScale = Vector3.one * sc;
-                        npc.transform.position += new Vector3(0f, -pb.min.y * sc + 0.16f, 0f);
-                    }
-                }
-
                 var an = npc.GetComponentInChildren<Animator>();
-                if (an == null) an = npc.AddComponent<Animator>();
-                if (an.avatar == null) an.avatar = AvatarFor("Assets/Game/h/" + nm + ".glb");
-                if (an.avatar == null)
-                {
-                    // glTFast leaves the avatar null, so build a generic one from the rig
-                    // and save it, otherwise the walk clip has nothing to bind to.
-                    var av = AvatarBuilder.BuildGenericAvatar(npc, "");
-                    if (av != null)
-                    {
-                        string ap = "Assets/Scenes/" + nm + "Avatar_" + i + ".asset";
-                        AssetDatabase.DeleteAsset(ap);
-                        AssetDatabase.CreateAsset(av, ap);
-                        an.avatar = av;
-                        Debug.Log("SETUP avatar built for " + nm + " valid=" + av.isValid + " human=" + av.isHuman);
-                    }
-                    else Debug.LogWarning("SETUP avatar build failed for " + nm);
-                }
-                an.applyRootMotion = false;
-                // one controller per model, built once: rebuilding it per pedestrian
-                // deletes the asset the earlier ones point at and drops them to bind pose
-                if (!walkClips.ContainsKey(nm))
-                {
-                    // the model's own take first: every crowd glb carries a Walk and a Run, and those
-                    // are real assets, so the controller can keep them. The retarget of A_Walk is the
-                    // fallback for the hero models whose only clip is one mixamo take.
-                    var ownWalk = BakeClip(OwnClip("Assets/Game/h/" + nm + ".glb", "Walk"), nm + "_OwnWalk", true, true);
-                    walkClips[nm] = ownWalk != null ? ownWalk : RetargetWalk(npc, nm);
-                    Debug.Log("SETUP walkclip " + nm + " own=" + (ownWalk != null));
-                }
-                if (!walkCtrls.ContainsKey(nm)) walkCtrls[nm] = BuildWalkController(nm, walkClips[nm], RetargetMoves(npc, nm));
-                an.runtimeAnimatorController = walkCtrls[nm];
-                CheckBindings(npc, walkClips[nm], nm);
-                Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an.avatar != null)
-                    + " ctrl=" + (an.runtimeAnimatorController != null)
+                Debug.Log("SETUP anim " + nm + " animator=" + (an != null) + " avatar=" + (an != null && an.avatar != null)
+                    + " ctrl=" + (an != null && an.runtimeAnimatorController != null)
                     + " skinned=" + (npc.GetComponentInChildren<SkinnedMeshRenderer>() != null));
-
                 var n = npc.AddComponent<Npc>();
                 n.dir = Random.value < 0.5f ? 1f : -1f;
                 n.ring = Random.value * Mathf.PI * 2f;
@@ -769,39 +720,20 @@ namespace Elosta
 
             // ---- mission giver at the hub, with his beam and ring ----
             var peopleTpl = new Dictionary<string, GameObject>();
-            foreach (var pn in new[] { "Remy", "Kate", "Megan", "Alex" })
-                peopleTpl[pn] = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + pn + ".glb");
             Transform giverT = null;
-            if (peopleTpl["Remy"] != null)
+            // 1.6: el-Moallem Saqr is the realistic man in the galabeya, standing at ease
             {
-                var gv = (GameObject)Object.Instantiate(peopleTpl["Remy"]);
-                gv.name = "giver";
-                gv.transform.position = new Vector3(MissionSystem.Hub.x, 0.16f, MissionSystem.Hub.z);
-                gv.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-                var gr = gv.GetComponentInChildren<Renderer>();
-                if (gr != null)
+                var gv = RbCast.Make("saqr", 1.76f, true);
+                if (gv != null)
                 {
-                    Bounds gb = gr.bounds;
-                    foreach (var r in gv.GetComponentsInChildren<Renderer>()) gb.Encapsulate(r.bounds);
-                    if (gb.size.y > 0.01f)
-                    {
-                        float sc = 1.76f / gb.size.y;
-                        gv.transform.localScale = Vector3.one * sc;
-                        gv.transform.position += new Vector3(0f, -gb.min.y * sc + 0.16f, 0f);
-                    }
+                    gv.name = "giver";
+                    gv.transform.position = new Vector3(MissionSystem.Hub.x, 0.16f, MissionSystem.Hub.z);
+                    gv.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                    var gan = gv.GetComponentInChildren<Animator>();
+                    if (gan != null) { gan.Play("Idle", 0, 0.3f); gan.Update(0f); }
+                    giverT = gv.transform;
                 }
-                var gan = gv.GetComponentInChildren<Animator>();
-                if (gan == null) gan = gv.AddComponent<Animator>();
-                if (gan.avatar == null) gan.avatar = AvatarBuilder.BuildGenericAvatar(gv, "");
-                gan.applyRootMotion = false;
-                if (!walkClips.ContainsKey("Remy")) walkClips["Remy"] = RetargetWalk(gv, "Remy");
-                if (!walkCtrls.ContainsKey("Remy")) walkCtrls["Remy"] = BuildWalkController("Remy", walkClips["Remy"]);
-                gan.runtimeAnimatorController = walkCtrls["Remy"];
-                gan.Play("Walk", 0, 0.5f);
-                gan.Update(0f);
-                giverT = gv.transform;
             }
-
             GameObject beamGo = null, ringGo = null;
             // his beam and ring are one unshaded emissive material (missions.gd _build_giver):
             // albedo (1, 0.8, 0.2, 0.28), emission (1, 0.72, 0.12) at energy 2, cull disabled
@@ -830,66 +762,21 @@ namespace Elosta
                 ringGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
-            // the crowd models the missions spawn (the thief and the gang) ship as hidden
-            // templates, each playing its own walk take
-            foreach (var fn in new[] { "Remy", "Kate", "Megan", "Alex", "punk", "worker", "casual_hoodie", "casual_2", "suit" })
+            // the people the missions spawn ship as hidden templates. 1.6: the realistic cast
+            // (RbCast): passengers, guests, the thief and his gang, the pasha, his guards, Noor, the
+            // police and the detectives
+            foreach (var fn in new[] { "Remy", "Kate", "Megan", "Alex", "punk", "worker", "casual_hoodie", "casual_2", "suit", "police", "guard", "pasha", "noor" })
             {
-                var srcF = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/h/" + fn + ".glb");
-                if (srcF == null) { Debug.LogWarning("SETUP missing crowd model " + fn); continue; }
-                var wrap = new GameObject("Tpl_" + fn);
-                var fo = (GameObject)Object.Instantiate(srcF);
-                fo.name = fn;
-                fo.transform.SetParent(wrap.transform, false);
-                var fr = fo.GetComponentsInChildren<Renderer>();
-                if (fr.Length > 0)
-                {
-                    Bounds fb = fr[0].bounds;
-                    foreach (var r in fr) fb.Encapsulate(r.bounds);
-                    float fsc = fb.size.y > 0.01f ? 1.76f / fb.size.y : 1f;
-                    fo.transform.localScale = Vector3.one * fsc;
-                    fo.transform.localPosition = new Vector3(0f, -fb.min.y * fsc, 0f);
-                }
-                var fan = fo.GetComponentInChildren<Animator>();
-                if (fan == null) fan = fo.AddComponent<Animator>();
-                if (fan.avatar == null)
-                {
-                    var fav = AvatarBuilder.BuildGenericAvatar(fo, "");
-                    if (fav != null)
-                    {
-                        // saved as an asset, or the scene drops it and every clone stands in bind pose
-                        string fap = "Assets/Scenes/TplAvatar_" + fn + ".asset";
-                        AssetDatabase.DeleteAsset(fap);
-                        AssetDatabase.CreateAsset(fav, fap);
-                        fan.avatar = fav;
-                    }
-                }
-                fan.applyRootMotion = false;
-                // the crowd models carry their own walk take; the four hero models get
-                // his A_Walk retargeted onto them, the same clip the street pedestrians use
-                AnimationClip fwalk = walkClips.ContainsKey(fn) ? walkClips[fn] : null;
-                if (fwalk == null)
-                {
-                    foreach (var a in AssetDatabase.LoadAllAssetsAtPath("Assets/Game/h/" + fn + ".glb"))
-                        if (a is AnimationClip && a.name == "Walk") { fwalk = (AnimationClip)a; break; }
-                    // a saved, looping copy: the imported take's own loop flag is the importer's choice
-                    if (fwalk != null) fwalk = BakeClip(fwalk, "Tpl" + fn + "_Walk", true, true);
-                }
-                if (fwalk == null) fwalk = RetargetWalk(fo, fn);
-                if (fwalk != null)
-                {
-                    // its own controller name, so it never rebuilds the street pedestrians'
-                    var moves = walkClips.ContainsKey(fn) ? RetargetMoves(fo, "Tpl" + fn) : OwnMoves("Assets/Game/h/" + fn + ".glb", "Tpl" + fn);
-                    if (moves["Idle"] == null || moves["Run"] == null) moves = RetargetMoves(fo, "Tpl" + fn);
-                    if (!moves.ContainsKey("Kick") || moves["Kick"] == null) moves["Kick"] = RetargetWalk(fo, "Tpl" + fn, "Kick", false);
-                    fan.runtimeAnimatorController = BuildWalkController("Tpl" + fn, fwalk, moves);
-                    CheckBindings(fo, fwalk, "Tpl" + fn);
-                    fan.Play("Walk", 0, 0f);
-                }
-                else Debug.LogWarning("SETUP no walk take in " + fn);
+                bool fem = fn == "Kate" || fn == "Megan" || fn == "noor";
+                var wrap = RbCast.Make(fn, fem ? 1.66f : 1.76f, false);
+                if (wrap == null) { Debug.LogWarning("SETUP missing crowd model " + fn); continue; }
+                wrap.name = "Tpl_" + fn;
+                var fan = wrap.GetComponentInChildren<Animator>();
+                if (fan != null) fan.Play("Walk", 0, 0f);
                 wrap.transform.position = new Vector3(0f, -60f, 0f);
                 wrap.SetActive(false);
                 peopleTpl[fn] = wrap;
-                Debug.Log("SETUP crowd template " + fn + " walk=" + (fwalk != null));
+                Debug.Log("SETUP crowd template " + fn + " animator=" + (fan != null));
             }
 
             // the mission sedan is cloned at runtime too, and painted per spawn
