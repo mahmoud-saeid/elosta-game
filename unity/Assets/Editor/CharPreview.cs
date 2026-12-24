@@ -62,39 +62,37 @@ public static class CharPreview
             Face(go, spot, Vector3.left);
             Transform head = Bone(go.transform, "Bip01 Head");
             float headY = head != null ? head.position.y : spot.y + 1.6f;
-            Vector3 chest = spot + Vector3.up * ((headY - spot.y) * 0.55f);
-            // three quarters from the front, from the road side
-            Vector3 dirA = Quaternion.Euler(0f, 28f, 0f) * Vector3.left;
-            Render(cam, chest + dirA * 4.3f + Vector3.up * 0.15f, chest, 28f, "/tmp/cp_" + go.name + "_a.jpg", 768, 1024);
-            // three quarters from behind
-            Vector3 dirB = Quaternion.Euler(0f, 150f, 0f) * Vector3.left;
-            Render(cam, chest + dirB * 4.3f + Vector3.up * 0.15f, chest, 28f, "/tmp/cp_" + go.name + "_b.jpg", 768, 1024);
+            float tall = headY - spot.y + 0.14f;
+            // a portrait for a post: the whole figure, a little from the front-left, centred
+            Vector3 mid = spot + Vector3.up * (tall * 0.5f);
+            Vector3 dirP = Quaternion.Euler(0f, 14f, 0f) * Vector3.left;
+            Render(cam, mid + dirP * 4.9f + Vector3.up * 0.35f, mid, 30f, "/tmp/cp_" + go.name + "_p.jpg", 1080, 1350);
             // the face up close
             Vector3 face = new Vector3(spot.x, headY + 0.03f, spot.z);
             Vector3 dirF = Quaternion.Euler(0f, 18f, 0f) * Vector3.left;
-            Render(cam, face + dirF * 1.05f + Vector3.up * 0.04f, face, 26f, "/tmp/cp_" + go.name + "_f.jpg", 768, 768);
+            Render(cam, face + dirF * 1.05f + Vector3.up * 0.04f, face, 26f, "/tmp/cp_" + go.name + "_f.jpg", 1080, 1080);
             go.SetActive(false);
         }
 
         // everyone in a row on the pavement, seen from the road
-        int half = (made.Count + 1) / 2;
-        for (int part = 0; part < 2; part++)
+        int half = made.Count;
+        for (int part = 0; part < 1; part++)
         {
             int from = part * half;
             int to = Mathf.Min(made.Count, from + half);
             if (from >= to) break;
-            float z0 = Hub.z + 4.5f;
+            float z0 = Hub.z + 6.0f;
             for (int i = from; i < to; i++)
             {
                 var go = made[i];
                 go.SetActive(true);
-                Vector3 p = new Vector3(Hub.x + 0.8f, 0f, z0 - (i - from) * 1.0f);
+                Vector3 p = new Vector3(Hub.x + 0.8f, 0f, z0 - (i - from) * 0.95f);
                 p.y = GroundAt(p);
                 Face(go, p, Vector3.left);
             }
-            float midZ = z0 - (to - from - 1) * 0.5f;
+            float midZ = z0 - (to - from - 1) * 0.475f;
             Vector3 look = new Vector3(Hub.x + 0.8f, ground + 0.95f, midZ);
-            Render(cam, look + new Vector3(-7.2f, 0.5f, 0f), look, 40f, "/tmp/cp_lineup_" + (part + 1) + ".jpg", 1600, 900);
+            Render(cam, look + new Vector3(-8.6f, 0.5f, 0f), look, 44f, "/tmp/cp_lineup_" + (part + 1) + ".jpg", 1920, 1080);
             for (int i = from; i < to; i++) made[i].SetActive(false);
         }
         Log("done " + made.Count);
@@ -272,6 +270,11 @@ public static class CharPreview
         cam.transform.position = at;
         cam.transform.LookAt(look);
         cam.fieldOfView = fov;
+        cam.ResetProjectionMatrix();
+        cam.usePhysicalProperties = false;
+        cam.lensShift = Vector2.zero;
+        cam.rect = new Rect(0f, 0f, 1f, 1f);
+        cam.aspect = w / (float)h;
         var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
         rt.antiAliasing = 4;
         var post = cam.GetComponent<PostFX>();
