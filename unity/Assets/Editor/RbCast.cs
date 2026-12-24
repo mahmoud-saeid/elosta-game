@@ -418,15 +418,7 @@ namespace Elosta
             // pose it once so the feet and the facing can be measured
             an.Play(idleFirst ? "Idle" : "Walk", 0, 0.2f);
             an.Update(0f);
-            var foot = Find(inst.transform, "Bip01 L Foot", false);
-            var toe = Find(inst.transform, "Bip01 L Toe0", false);
-            if (foot != null && toe != null)
-            {
-                Vector3 f = toe.position - foot.position;
-                f.y = 0f;
-                if (f.sqrMagnitude > 1e-8f)
-                    inst.transform.localRotation = Quaternion.FromToRotation(f.normalized, Vector3.forward) * inst.transform.localRotation;
-            }
+            // every baked take already faces the model's +z (Bake takes the source's own facing out)
             an.Update(0f);
             Bounds b = Bounds(inst);
             float s = b.size.y > 0.5f ? height / b.size.y : 1f;
