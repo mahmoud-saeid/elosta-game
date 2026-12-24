@@ -32,6 +32,56 @@ namespace Elosta
             catch (System.Exception e) { Log("frame " + name + " failed: " + e.Message); }
         }
 
+        // 1.6: one frame for each of the new people the user picked, where the game puts them
+        static GameObject CastOne(string key, Vector3 at, float yaw, string state, float t)
+        {
+            var go = M.Person(key, at);
+            if (go == null) { Bug("cast: no " + key); return null; }
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.SetActive(false);
+            go.SetActive(true);
+            var an = go.GetComponentInChildren<Animator>();
+            if (an == null) { Bug("cast: " + key + " has no animator"); return go; }
+            an.enabled = true;
+            an.speed = 1f;
+            an.Play(state, 0, t);
+            an.Update(0f);
+            if (an.avatar == null || !an.avatar.isHuman) Bug("cast: " + key + " avatar is not humanoid");
+            return go;
+        }
+
+        static void CastShots()
+        {
+            var made = new List<GameObject>();
+            Transform g = M.giver;
+            if (g != null)
+            {
+                var keepRot = g.rotation;
+                g.rotation = Quaternion.Euler(0f, 270f, 0f);
+                var gan = g.GetComponentInChildren<Animator>();
+                if (gan != null) { gan.Play("Idle", 0, 0.3f); gan.Update(0f); }
+                Physics.SyncTransforms();
+                Snap("unity_cast_saqr", g.position + new Vector3(-3.2f, 1.55f, 0.6f), g.position + new Vector3(0f, 1.05f, 0f));
+                g.rotation = keepRot;
+            }
+            made.Add(CastOne("police", new Vector3(-7.6f, 0.16f, -10.2f), 90f, "Idle", 0.2f));
+            made.Add(CastOne("police", new Vector3(-7.9f, 0.16f, -8.8f), 100f, "Walk", 0.35f));
+            made.Add(CastOne("suit", new Vector3(-7.3f, 0.16f, -7.4f), 80f, "Idle", 0.6f));
+            Snap("unity_cast_police", new Vector3(-3.2f, 1.6f, -8.2f), new Vector3(-7.5f, 1.05f, -8.9f));
+            made.Add(CastOne("noor", new Vector3(-7.8f, 0.16f, 36f), 90f, "Idle", 0.4f));
+            Snap("unity_cast_noor", new Vector3(-4.7f, 1.55f, 35.0f), new Vector3(-7.8f, 1.05f, 36f));
+            made.Add(CastOne("pasha", new Vector3(7.5f, 0.16f, 10f), 270f, "Idle", 0.1f));
+            made.Add(CastOne("guard", new Vector3(8.2f, 0.16f, 8.7f), 270f, "Idle", 0.5f));
+            made.Add(CastOne("guard", new Vector3(8.2f, 0.16f, 11.3f), 270f, "Idle", 0.8f));
+            Snap("unity_cast_pasha", new Vector3(3.6f, 1.6f, 10.4f), new Vector3(7.8f, 1.1f, 10f));
+            made.Add(CastOne("punk", new Vector3(-7.4f, 0.16f, -30f), 90f, "Idle", 0.3f));
+            made.Add(CastOne("punk", new Vector3(-7.9f, 0.16f, -28.4f), 120f, "Punch", 0.45f));
+            made.Add(CastOne("punk", new Vector3(-7.9f, 0.16f, -31.6f), 60f, "Kick", 0.45f));
+            Snap("unity_cast_thief", new Vector3(-3.4f, 1.6f, -29.4f), new Vector3(-7.6f, 1.0f, -30f));
+            foreach (var m in made) if (m != null) Object.DestroyImmediate(m);
+            Physics.SyncTransforms();
+        }
+
         public static void Run(GameRoot root, MissionSystem ms)
         {
             R = root; M = ms;
@@ -43,6 +93,8 @@ namespace Elosta
             catch (System.Exception e) { Bug("corner check threw " + e.Message); }
             try { FeetCheck(); }
             catch (System.Exception e) { Bug("feet check exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
+            try { CastShots(); }
+            catch (System.Exception e) { Bug("cast shots exception " + e.GetType().Name + ": " + e.Message + " @ " + Short(e.StackTrace)); }
             for (int i = 0; i < 5; i++)
             {
                 try { PlayMission(i); }
